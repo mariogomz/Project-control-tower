@@ -223,6 +223,53 @@ Faro, semana 6: debían ir en al menos 60% y van en 31%. La sesión 1 muestra el
 - Si el primer dato real ya cae en rojo, el límite no se mueve. Se usa «Los límites cuentan desde la semana…» y se dice qué se espera a media carrera.
 - Si se cruza el límite y no cambia el color, casi siempre es porque los límites aún no cuentan: para la prueba se pone la semana actual y luego se regresa.
 
+## Revisión 2: lo que cambió después de la segunda crítica
+
+Cinco personas nuevas (una novata que construyó de verdad, un escéptico de banca, una avanzada, una instructora
+sustituta y una diseñadora de talleres). La lista completa está en `pruebas/SEGUNDA-CRITICA.md`. Lo que sigue manda
+sobre todo lo anterior de este documento.
+
+### Reglas de la torre (las mismas en la del curso, la de rescate y `referencia/reglas.md`)
+
+1. Mismos conteos con los mismos datos. Las dos torres dan el mismo color y el mismo número de asuntos críticos en Faro.
+2. Costo previsto mayor que el techo es crítico.
+3. «Esta semana no necesitamos nada de ti» sale solo si no hay petición abierta, ni crítico, ni entrega atrasada, ni costo
+   previsto arriba del techo, ni indicador en rojo. Si hay algo y nadie ha pedido nada: «Todavía no te pedimos nada.
+   Vigilamos N asuntos», con la lista a la vista.
+4. Un riesgo «Con señales» se dice en ¿Qué viene?: «1 riesgo da señales». Nunca «Nada avisa todavía».
+5. Un riesgo de impacto 5 nunca es menor que medio.
+6. «Por confirmar» en un impacto cuenta como vacío: «Aprobar» sigue apagado y dice qué falta. Escribir «No cambia» sí vale.
+7. Al aprobar un cambio se pregunta «¿Cabe en el margen del equipo?». Si cabe, queda la decisión y no nace otra versión
+   del acta. Si no cabe, sí. Ningún cambio sin decisión, quepa o no.
+8. Mover una meta o un límite se ve en «Qué cambió esta semana»: «Se movió un límite: rojo de 60 a 20. Sin decisión
+   registrada», o con la decisión si la hay.
+9. El respaldo guarda la semana en pantalla (campo opcional `semana`; un respaldo sin él sigue abriendo).
+10. En la vista del patrocinador: estado, petición con opciones y después las cuatro preguntas.
+11. Las cuatro preguntas se ven al abrir en una laptop de 1366 por 650, sin bajar.
+
+### Clase
+
+- En sala solo se usa la torre del equipo o la de rescate. La torre del curso la maneja quien da la clase.
+- Todo botón que se dicte existe con ese nombre en la torre de rescate. «Sesión nueva» siempre, nunca «conversación nueva».
+- A la mitad de cada ronda con Claude cambia quien escribe.
+- Los datos que faltan por llenar (enlaces, nombres de botones de la app, fechas) viven en un solo archivo,
+  `sesiones/fuente/enlaces.yaml`; armar.py los pone en su lugar y dice cuáles faltan.
+- La diagonal: «/construir es una skill: instrucciones guardadas en su carpeta, que Claude sigue cada vez que las llaman».
+
+### Las ocho ideas, y de dónde sale el tiempo
+
+| Sesión | Entra | Sale |
+|---|---|---|
+| 1 | La mano en alto: la historia invitada va por semanas y cada quien levanta la mano cuando habría avisado | El formato libre |
+| 1 | A la de tres: seis torres se abren al mismo tiempo ante todos, con la de rescate lista | Láminas 30 y 31 |
+| 3 | La segunda vuelta usa `/semana` con un mensaje propio | La segunda vuelta de copiar y pegar |
+| 4 | Volver del descanso dibujando; la demo construye un dibujo de los equipos; galería de las seis tarjetas | Láminas 18, 20, 30 y 31 |
+| 5 | Engaña a tu torre: cuatro minutos para lograr un verde que no merece | Dos de los tres ejemplos explicados |
+| 5 | El mismo lector vuelve a leer la versión corregida; esa noche la petición sale a un jefe real, en PDF | Un acomodo de salas y el primer encargo de la tarea |
+| 6 | Tu propia receta: cada equipo convierte en skill algo que repite cada semana | Dos de las tres reglas |
+| 6 | La silla de quien decide: alguien de fuera que aprueba dinero contesta con una letra a los seis equipos. Si no hay invitado, contesta otro equipo ante todos | La muestra en tres salas; la encuesta va por correo |
+| 6 | La tarjeta del método: siete pasos y «Mi siguiente problema es…» | Pendientes después del aplauso |
+
 ## Contrato de la torre (lo que las láminas pueden dar por hecho)
 
 Vale para la torre del curso, la de rescate y la que construye cada equipo.
