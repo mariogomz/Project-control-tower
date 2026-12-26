@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+<meta charset="utf-8">
+<title>Torre de control</title>
+<meta name="claude:search" content="Torre de control de un proyecto: indicadores, riesgos, cambios y decisiones de la semana.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<style>
+/* ===== PIEZA ESTILO: no la edites. referencia/aspecto.html muestra cómo se usa cada clase. ===== */
+:root{--fondo:#f4f3ef;--panel:#fff;--alt:#eeede8;--linea:rgba(22,24,29,.13);--borde:#8b8f98;--tinta:#16181d;--tinta2:#4a4f5a;--tinta3:#5f646e;--acento:#0b6169;--sobre:#fff;--ia:#5a3fc0;--ia-f:rgba(90,63,192,.07);--ok:#0f6e4d;--ojo:#8a5a00;--ojo-m:#b47800;--mal:#b42a21;--ok-f:rgba(15,110,77,.1);--ojo-f:rgba(180,120,0,.13);--mal-f:rgba(180,42,33,.1);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--fondo:#14161a;--panel:#1d2025;--alt:#262a30;--linea:rgba(255,255,255,.14);--borde:#7f8591;--tinta:#f1f1ee;--tinta2:#c3c6cc;--tinta3:#a4a9b2;--acento:#6cc5cd;--sobre:#0c1a1c;--ia:#b9a7ff;--ia-f:rgba(185,167,255,.1);--ok:#62cba0;--ojo:#e8b65a;--ojo-m:#e8b65a;--mal:#ff8f85;--ok-f:rgba(98,203,160,.14);--ojo-f:rgba(232,182,90,.14);--mal-f:rgba(255,143,133,.14);color-scheme:dark}}
+:root[data-theme=dark]{--fondo:#14161a;--panel:#1d2025;--alt:#262a30;--linea:rgba(255,255,255,.14);--borde:#7f8591;--tinta:#f1f1ee;--tinta2:#c3c6cc;--tinta3:#a4a9b2;--acento:#6cc5cd;--sobre:#0c1a1c;--ia:#b9a7ff;--ia-f:rgba(185,167,255,.1);--ok:#62cba0;--ojo:#e8b65a;--ojo-m:#e8b65a;--mal:#ff8f85;--ok-f:rgba(98,203,160,.14);--ojo-f:rgba(232,182,90,.14);--mal-f:rgba(255,143,133,.14);color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:400 16px/1.5 "Hanken Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,ul,ol,dl,dd,blockquote,fieldset,pre{margin:0;padding:0}ul,ol{list-style:none}fieldset{border:0;min-width:0}
+h1{font-size:40px;line-height:1.1;font-weight:600;letter-spacing:-.02em;text-wrap:balance}h2{font-size:22px;line-height:1.25;font-weight:600}h3{font-size:16px;line-height:1.35;font-weight:600}h1:focus{outline:0}
+b,strong{font-weight:600}small,.tenue{font-size:14px;color:var(--tinta3)}td small,th small,.dato small{display:block;font-weight:400}
+a{color:var(--acento)}:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0}
+.ancho{max-width:1200px;margin:0 auto;padding:0 24px}
+#barra{display:flex;align-items:center;gap:16px;min-height:64px;padding-top:8px;padding-bottom:8px;justify-content:space-between}.nombre{font-weight:600;color:var(--tinta);text-decoration:none}
+.semana{display:flex;align-items:center;gap:8px}.semana span{min-width:128px;text-align:center;line-height:1.2}.semana small{display:block}
+.quien{display:flex;align-items:center;gap:12px}.guardado{font-size:14px;color:var(--tinta2)}.guardado.navegador{color:var(--ojo)}
+#menu{display:flex;gap:4px;border-bottom:1px solid var(--linea);overflow-x:auto;scrollbar-width:none}#menu a{padding:12px;min-height:44px;color:var(--tinta2);text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent;font-weight:500}#menu a:hover{color:var(--tinta)}#menu a[aria-current]{color:var(--acento);border-color:var(--acento)}#menu a:focus-visible{outline-offset:-3px}
+.cuenta{margin-left:6px;background:var(--ia);color:var(--panel);border-radius:9px;padding:1px 7px;font-size:13px}
+#ejemplo{margin-top:16px}.nota{background:var(--alt);border-radius:8px;padding:12px 16px;color:var(--tinta2)}.nota ul{list-style:disc;padding-left:20px}
+#vista{padding-top:40px;padding-bottom:96px;display:grid;gap:48px}#vista>*{min-width:0}
+.pregunta{display:grid;gap:12px;max-width:60rem}.respuesta{font-size:18px;color:var(--tinta2);text-wrap:pretty}.respuesta strong{color:var(--tinta)}.respuesta .marca{margin-right:8px}
+section{display:grid;gap:16px;align-content:start;min-width:0}.cabeza{display:flex;gap:12px 16px;justify-content:space-between;align-items:center;flex-wrap:wrap}.tarjeta .cabeza{align-items:flex-start}.tarjeta .cabeza h3{flex:1 1 16rem}
+.fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.boton{font:inherit;font-weight:500;color:var(--tinta);background:var(--panel);border:1px solid var(--borde);border-radius:8px;padding:9px 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}.boton:hover{border-color:var(--tinta)}.boton:disabled{opacity:.5;cursor:default}
+.boton.chico{min-height:36px;padding:5px 12px;font-size:14px}.boton.fuerte{background:var(--acento);border-color:var(--acento);color:var(--sobre)}.boton.fuerte:hover{filter:brightness(1.12)}.boton.ia{background:var(--ia);border-color:var(--ia);color:var(--panel)}.boton.malo{color:var(--mal);border-color:var(--mal)}.boton.texto{border-color:transparent;background:none;color:var(--acento);padding:9px 8px}.boton.suave{border-color:transparent;background:none;margin-left:auto}label.boton{position:relative}label.boton:focus-within{outline:2px solid var(--acento);outline-offset:2px}
+.enlace{font:inherit;background:none;border:0;padding:4px 0;text-align:left;color:var(--tinta);cursor:pointer;text-decoration:underline;text-decoration-color:var(--linea);text-underline-offset:3px}.enlace:hover{text-decoration-color:currentColor}
+.marca{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:500;color:var(--tinta2);white-space:nowrap}.forma{width:11px;height:11px;border:1.5px solid var(--borde);border-radius:50%;flex:none}
+.marca.verde{color:var(--ok)}.verde>.forma{background:var(--ok);border-color:var(--ok)}.marca.ambar{color:var(--ojo)}.ambar>.forma{border:0;border-radius:0;background:var(--ojo-m);width:13px;height:12px;clip-path:polygon(50% 0,100% 100%,0 100%)}.marca.rojo{color:var(--mal)}.rojo>.forma{background:var(--mal);border-color:var(--mal);border-radius:1px}
+.ruta{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:24px;gap:24px}.extremos{display:grid;grid-template-columns:1fr 1fr;gap:16px 48px}.extremos p{color:var(--tinta2);text-wrap:pretty}
+.via{position:relative;height:8px;background:var(--alt);border-radius:4px;margin:36px 8px 4px}.andado{position:absolute;inset:0 auto 0 0;background:var(--acento);border-radius:4px}.hito{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%);background:var(--panel);border:2px solid var(--borde)}.hito.hecho{background:var(--ok);border-color:var(--ok)}.hito.en_curso{background:linear-gradient(90deg,var(--acento) 50%,var(--panel) 50%);border-color:var(--acento)}.hito.tarde,.hito.bloqueado{border-color:var(--mal);background:var(--panel);border-radius:2px}
+.hoy{position:absolute;bottom:20px;transform:translateX(-50%);font-size:14px;font-weight:600;white-space:nowrap}.hoy.fin{transform:translateX(-100%)}.hoy.ini{transform:none}.leyenda{display:flex;gap:6px 20px;flex-wrap:wrap}.leyenda span{display:inline-flex;gap:6px;align-items:center}.leyenda .hito{position:static;transform:none;width:12px;height:12px}
+.cuatro{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 32px}.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.tarjeta{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:20px;display:grid;gap:12px;align-content:start;min-width:0;overflow-wrap:anywhere}a.tarjeta{color:inherit;text-decoration:none}a.tarjeta:hover{border-color:var(--acento)}.cuatro .tarjeta{gap:8px}.cuatro h2{font-size:16px;color:var(--acento)}.cuatro strong{font-size:18px;line-height:1.3}.cuatro p{font-size:14px;color:var(--tinta2);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.tarjetas{display:grid;gap:16px}.tarjeta.ia{border:1px dashed var(--ia);background:linear-gradient(var(--ia-f),var(--ia-f)),var(--panel)}.tarjeta.ia .tabla{background:var(--panel)}blockquote{font-size:18px;line-height:1.45}blockquote:before{content:"«"}blockquote:after{content:"»"}
+.lista{display:grid}.lista>li{display:flex;gap:12px 16px;padding:14px 0;border-top:1px solid var(--linea);align-items:flex-start}.lista>li>div:not(.fila),.lista>li>span:not(.marca):not(.cuando){flex:1;min-width:0}.lista p{color:var(--tinta2)}.cuando{flex:0 0 96px;font-size:14px;color:var(--tinta3);padding-top:2px}.lista .marca{flex:0 0 auto;min-width:80px;padding-top:2px}.patrocinador .lista .marca{min-width:0}.alertas .fila{justify-content:flex-end}
+.tabla{background:var(--panel);border:1px solid var(--linea);border-radius:12px;overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}.tabla th,.tabla td{text-align:left;padding:12px 14px;vertical-align:top;border-top:1px solid var(--linea);font-weight:400}.tabla thead th{border-top:0;font-size:14px;color:var(--tinta3);font-weight:500;white-space:nowrap}.tabla .num{text-align:right;white-space:nowrap}.tabla .acc{width:1%}.tabla .acc .fila{flex-wrap:nowrap;justify-content:flex-end}.tabla .boton{white-space:nowrap}.grande{font-size:18px;display:block}
+.chispa{display:block}.trazo{fill:none;stroke:var(--tinta2);stroke-width:2;stroke-linejoin:round}.punta{fill:var(--tinta)}.l-meta,.l-ambar,.l-rojo{stroke-width:1;stroke-dasharray:3 3;stroke:var(--ok)}.l-ambar{stroke:var(--ojo-m)}.l-rojo{stroke:var(--mal)}
+.barra{display:block;height:6px;background:var(--alt);border-radius:3px;margin:8px 0 4px;min-width:100px;overflow:hidden}.barra i{display:block;height:100%;background:var(--acento)}
+.datos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.dato{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:16px 20px;display:grid;gap:4px;align-content:start}.dato>span:first-child{font-size:14px;color:var(--tinta2)}.dato strong{font-size:28px;line-height:1.15;overflow-wrap:anywhere}
+.con-matriz{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}.lado{display:grid;gap:12px;position:sticky;top:16px}.matriz caption{text-align:left;font-weight:600;padding-bottom:8px}.matriz td{height:48px;border:2px solid var(--fondo);text-align:center;border-radius:6px;width:18%}.matriz th{font-weight:400;font-size:14px;color:var(--tinta3);width:20px}.matriz .alto{background:var(--mal-f)}.matriz .medio{background:var(--ojo-f)}.matriz .bajo{background:var(--ok-f)}
+.ficha{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:12px;background:var(--tinta);color:var(--panel);font-size:13px;font-weight:600;margin:1px}h3 .ficha{margin-right:8px}
+.pares{display:grid;grid-template-columns:minmax(9rem,auto) minmax(0,1fr);gap:8px 24px}.pares dt,.impactos dt{color:var(--tinta3);font-size:14px;padding-top:1px}.impactos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 16px;font-size:15px}.falta{color:var(--ojo)}
+.versiones>li{display:grid;grid-template-columns:96px 96px minmax(0,1fr);gap:4px 16px;padding:14px 0;border-top:1px solid var(--linea)}.versiones>li>small{grid-column:3}.versiones span{color:var(--tinta3)}
+.opciones{list-style:disc;padding-left:20px;display:grid;gap:4px}.recomienda{background:var(--alt);border-radius:8px;padding:12px 16px}.resumen{white-space:pre-wrap;font:inherit;background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:20px;max-width:60rem}
+.vacia{background:var(--alt);border-radius:12px;padding:24px;display:grid;gap:16px;max-width:60rem}.bienvenida{display:grid;gap:24px;max-width:44rem;padding:48px 0}
+.patrocinador{max-width:52rem;margin:0 auto;display:grid;gap:24px;width:100%}.patrocinador h1 .marca{font-size:40px;gap:14px;font-weight:600;white-space:normal}.patrocinador h1 .forma{transform:scale(1.9);margin:0 6px}.pide{padding:28px}.pide .pido{font-size:28px}.patrocinador .datos{grid-template-columns:repeat(2,minmax(0,1fr))}.sin-marco #barra,.sin-marco #menu{display:none}
+.campo{display:grid;gap:6px;min-width:0}.campo label,.campo legend{font-weight:500}.opcional,.ayuda,.entiende{font-weight:400;font-size:14px;color:var(--tinta3)}.error{color:var(--mal);font-size:14px}.error:empty,.entiende:empty{display:none}
+input:not([type=checkbox]),textarea,select{font:inherit;color:var(--tinta);background:var(--panel);border:1px solid var(--borde);border-radius:8px;padding:10px 12px;width:100%;min-height:44px}textarea{resize:vertical}[aria-invalid]{border-color:var(--mal)!important}::placeholder{color:var(--tinta3);opacity:1}
+.grupo{display:grid;gap:2px;padding:6px 0}.grupo b{font-size:14px;color:var(--tinta3)}.campo .caja{display:flex;gap:10px;font-weight:400;padding:6px 0;align-items:flex-start}.caja input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--acento);flex:none}
+.pasos{display:grid;gap:16px;padding:16px 0 0 20px;list-style:decimal}.pasos li>*+*{margin-top:8px}summary{cursor:pointer;font-weight:500;padding:8px 0}.tres ul{display:grid;gap:4px;margin-top:8px}
+.velo{position:fixed;inset:0;background:rgba(10,12,16,.45);z-index:5}.panel-cajon{position:fixed;inset:0 0 0 auto;width:min(480px,100%);background:var(--panel);z-index:6;display:grid;grid-template-rows:auto minmax(0,1fr) auto;border-left:1px solid var(--linea)}.panel-cajon header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:16px 24px;border-bottom:1px solid var(--linea)}.panel-cajon h2{padding-top:8px}.cuerpo{overflow-y:auto;padding:24px;display:grid;gap:20px;align-content:start}.pie{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:16px 24px;border-top:1px solid var(--linea)}.pie p{flex:1 1 100%}.con-cajon{overflow:hidden}
+.aviso{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--tinta);color:var(--panel);border-radius:8px;padding:12px 20px;max-width:min(560px,calc(100% - 32px));opacity:0;pointer-events:none;z-index:9;transition:opacity .15s,transform .15s}.aviso.ver{opacity:1;transform:translate(-50%,0)}.aviso.mal{background:var(--mal);color:var(--panel)}
+.cargando{color:var(--tinta2)}
+@media(prefers-reduced-motion:reduce){.aviso{transition:none}}
+@media(max-width:1000px){.cuatro,.datos{grid-template-columns:repeat(2,minmax(0,1fr))}.con-matriz{grid-template-columns:minmax(0,1fr)}.lado{position:static;max-width:360px}.impactos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tabla{background:none;border:0;overflow:visible}.tabla table,.tabla tbody,.tabla tr,.tabla td,.tabla tbody th{display:block}.tabla thead{display:none}.tabla tbody{display:grid;gap:16px}.tabla tr{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:12px 16px}.tabla td,.tabla tbody th{border:0;padding:6px 0;width:auto!important}.tabla td{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:0 12px;text-align:left!important;white-space:normal!important}.tabla td:before{content:attr(data-t);color:var(--tinta3);font-size:14px;grid-row:1/span 5}.tabla td>*{grid-column:2}.tabla td.acc{display:block;padding-top:12px}.tabla td.acc:before{display:none}.tabla .acc .fila{justify-content:flex-start}}
+@media(max-width:700px){.ancho{padding:0 16px}h1{font-size:28px}.patrocinador h1 .marca{font-size:28px}.pide .pido{font-size:22px}.pide{padding:20px}#barra{flex-wrap:wrap}.quien{flex:1 1 100%;order:3;justify-content:space-between}.semana span{min-width:104px}#vista{padding-top:28px;gap:40px}.cuatro,.dos,.tres,.extremos,.datos,.patrocinador .datos,.impactos{grid-template-columns:minmax(0,1fr)}.boton.chico{min-height:44px}.lista>li{flex-wrap:wrap}.lista>li>div:not(.fila){flex:1 1 100%}.cuando{flex-basis:100%}.pares{grid-template-columns:minmax(0,1fr);gap:0}.pares dd{margin-bottom:10px}.versiones>li{grid-template-columns:1fr 1fr}.versiones>li>p,.versiones>li>small{grid-column:1/-1}.ruta{padding:20px 16px}}
+@media print{#barra,#menu,.boton,.no-imprime,#ejemplo,.aviso{display:none!important}body{background:#fff}}
+</style>
+<style>
+/* ===== TU ESTILO: el color de tu equipo y lo que agregues. ===== */
+/* :root { --acento: #0b6169; } */
+</style>
+</head>
+<body>
+<div id="app">
+<header id="barra" class="ancho"></header>
+<nav id="menu" class="ancho" aria-label="Las cuatro preguntas"></nav>
+<main id="vista" class="ancho"><p class="cargando" role="status">Abriendo los datos…</p></main>
+</div>
+<div id="cajon"></div>
+<div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+<script>
+// PIEZA «Guardar»: ya está probada. No la edites; se usa como dice referencia/datos.md.
+// Publicada en claude.ai guarda en la base compartida. Abierta como archivo guarda en este navegador.
+const Guardar = (() => {
+  let COLS = ['ficha', 'historial'], PREFIJO = {}, CLAVE = 'torre-1';
+  let db = null, modo = 'abriendo', D = nuevo(), avisar = () => {}, oyendo = new Set(), falla = () => {};
+  function nuevo() { return Object.fromEntries(COLS.map(c => [c, {}])); }
+  const copia = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
+  const azar = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const claveDe = (col, id) => col === 'ficha' ? 'principal' : id;
+  const enD = (col, id) => col === 'ficha' ? (D.ficha.id ? D.ficha : null) : D[col][id] || null;
+  function poner(col, id, obj) { if (col === 'ficha') D.ficha = obj || {}; else if (obj) D[col][id] = obj; else delete D[col][id]; }
+
+  class Conflicto extends Error {}
+
+  // ---- navegador
+  const caja = {
+    leer() { try { const t = localStorage.getItem(CLAVE); return t ? { ...nuevo(), ...JSON.parse(t) } : nuevo(); } catch (e) { throw new Error('Este navegador no deja guardar datos en la página. Descarga un respaldo antes de cerrar.'); } },
+    escribir(d) { try { localStorage.setItem(CLAVE, JSON.stringify(d)); } catch (e) { throw new Error('No se guardó: el navegador no tiene espacio o no permite guardar. Descarga un respaldo de tu torre.'); } },
+  };
+  // ---- acceso común
+  async function fresco(col, id) {
+    if (modo === 'compartida') { const s = await db.doc(`${col}/${claveDe(col, id)}`).get(); return s.exists ? copia(s.data()) : null; }
+    D = caja.leer(); return copia(enD(col, id));
+  }
+  async function grabar(col, id, obj) {
+    if (modo === 'compartida') {
+      const ref = db.doc(`${col}/${claveDe(col, id)}`);
+      if (obj) await ref.set(obj); else await ref.delete();
+      const s = await ref.get(), queda = s.exists ? s.data() : null;
+      if ((queda?._sello || null) !== (obj?._sello || null)) return false;
+      poner(col, id, copia(obj)); return true;
+    }
+    poner(col, id, obj); caja.escribir(D);
+    return (caja.leer(), true);
+  }
+  function traducir(e) {
+    if (e instanceof Conflicto) return e;
+    const c = e?.code || '';
+    if (/perm|denied|forbidden|not_granted/i.test(c + e?.message)) return new Error('No tienes permiso para guardar en esta torre. Pide a quien la creó que te dé acceso de colaborador.');
+    if (/rate/i.test(c)) return new Error('Hay demasiados cambios al mismo tiempo. Espera unos segundos y vuelve a guardar.');
+    return e instanceof Error && !c ? e : new Error('No se guardó. Revisa tu conexión y vuelve a intentar.');
+  }
+  async function apuntar(m) {
+    const cuando = new Date().toISOString(), id = cuando.replace(/\D/g, '').slice(0, 17) + '-' + azar().slice(0, 4);
+    try { await grabar('historial', id, { id, cuando, _sello: azar(), ...m }); } catch (e) { console.warn('historial', e); }
+  }
+  // Siguiente identificador: I1, I2, I3… según el prefijo de la colección.
+  function siguienteId(col, mapa) {
+    const p = PREFIJO[col] || col[0].toUpperCase();
+    return p + (Math.max(0, ...Object.keys(mapa).map(k => k.startsWith(p) ? Number(k.slice(p.length)) || 0 : 0)) + 1);
+  }
+  // Una tarjeta nueva puede traer su propia colección: se agrega sin tocar esta pieza.
+  function conocer(cols) { for (const c of cols) if (!COLS.includes(c)) { COLS.push(c); D[c] ||= {}; if (db) escuchar(c); } }
+  const limpiar = o => { const x = { ...o }; delete x._v; delete x._sello; return x; };
+
+  // Guarda un registro. version: la que la persona tenía enfrente cuando empezó a editar.
+  async function guardar(col, id, obj, { quien, accion, origen = 'persona', version } = {}) {
+    try {
+      const antes = await fresco(col, id);
+      if (version !== undefined && (antes?._v || 0) !== version) throw new Conflicto('Alguien cambió este registro mientras lo editabas.');
+      const listo = { ...limpiar(copia(obj)), id: claveDe(col, id), _v: (antes?._v || 0) + 1, _sello: azar() };
+      if (!await grabar(col, id, listo)) throw new Conflicto('Alguien guardó este registro al mismo tiempo que tú.');
+      if (col !== 'propuestas') await apuntar({ quien, accion, origen, coleccion: col, objetivo: listo.id, antes: antes && limpiar(antes), despues: limpiar(listo) });
+      avisar(); return listo;
+    } catch (e) { throw traducir(e); }
+  }
+  async function crear(col, obj, op = {}) {
+    for (let n = 0; n < 4; n++) {
+      if (modo === 'compartida') { const s = await db.collection(col).get(); D[col] = Object.fromEntries(s.docs.map(x => [x.id, copia(x.data())])); } else D = caja.leer();
+      const id = siguienteId(col, D[col]);
+      try { return await guardar(col, id, { ...obj, id }, { ...op, version: 0 }); } catch (e) { if (!(e instanceof Conflicto)) throw e; }
+    }
+    throw new Error('No se guardó: varias personas están creando registros a la vez. Vuelve a intentar.');
+  }
+  async function borrar(col, id, { quien, accion, version } = {}) {
+    try {
+      const antes = await fresco(col, id);
+      if (version !== undefined && (antes?._v || 0) !== version) throw new Conflicto('Alguien cambió este registro mientras lo editabas.');
+      await grabar(col, id, null);
+      if (col !== 'propuestas') await apuntar({ quien, accion, origen: 'persona', coleccion: col, objetivo: id, antes: antes && limpiar(antes), despues: null });
+      avisar();
+    } catch (e) { throw traducir(e); }
+  }
+  // Reemplaza todo: cargar ejemplo, importar respaldo o bloque, borrar.
+  async function reemplazar(datos, { quien, accion, avance = () => {} }) {
+    conocer(Object.keys(datos || {}).filter(c => datos[c] && typeof datos[c] === 'object'));
+    const n = nuevo(); for (const c of COLS) if (datos?.[c]) n[c] = copia(datos[c]);
+    try {
+      if (modo !== 'compartida') { D = n; caja.escribir(D); }
+      else {
+        const pasos = [];
+        for (const c of COLS) {
+          const hay = await db.collection(c).get(), quiere = c === 'ficha' ? (n.ficha.id ? { principal: n.ficha } : {}) : n[c];
+          for (const [id, o] of Object.entries(quiere)) pasos.push(() => db.doc(`${c}/${id}`).set({ ...o, id, _v: (o._v || 0) + 1, _sello: azar() }));
+          for (const s of hay.docs) if (!quiere[s.id]) pasos.push(() => db.doc(`${c}/${s.id}`).delete());
+        }
+        let hechos = 0;
+        const fila = [...pasos], obrero = async () => {
+          for (let p; (p = fila.shift());) {
+            for (let k = 0; ; k++) try { await p(); break; } catch (e) { if (k > 5 || !/rate/i.test(e?.code || '')) throw e; await new Promise(r => setTimeout(r, 800 * (k + 1))); }
+            avance(++hechos, pasos.length);
+          }
+        };
+        await Promise.all([obrero(), obrero(), obrero(), obrero()]);
+        // Se vuelve a leer lo guardado: trae las versiones que la base puso, sin ellas la primera edición chocaría.
+        for (const c of COLS) { const m = Object.fromEntries((await db.collection(c).get()).docs.map(x => [x.id, copia(x.data())])); if (c === 'ficha') D.ficha = m.principal || {}; else D[c] = m; }
+      }
+      await apuntar({ quien, accion, origen: 'persona', coleccion: 'todo', objetivo: '', antes: null, despues: null });
+      avisar();
+    } catch (e) { throw traducir(e); }
+  }
+  function abrirLocal() { modo = 'navegador'; D = caja.leer(); conocer(Object.keys(D)); addEventListener('storage', e => { if (e.key === CLAVE) { D = caja.leer(); avisar(); } }); avisar(); }
+  function escuchar(c) {
+    if (oyendo.has(c)) return; oyendo.add(c);
+    db.collection(c).onSnapshot(s => {
+      const m = Object.fromEntries(s.docs.map(x => [x.id, copia(x.data())]));
+      if (c === 'ficha') D.ficha = m.principal || {}; else D[c] = m;
+      if (!s.metadata?.fromCache || s.docs.length) listas.add(c);
+      if (COLS.every(x => listas.has(x))) { modo = 'compartida'; avisar(); }
+    }, e => falla(traducir(e)));
+  }
+  const listas = new Set();
+  // colecciones: { indicadores: 'I', riesgos: 'R', … } nombre → letra del identificador.
+  async function abrir({ clave, colecciones = {}, alCambiar = () => {}, alFallar = e => console.error(e) }) {
+    if (clave) CLAVE = clave;
+    PREFIJO = { ...colecciones }; COLS = [...new Set(['ficha', ...Object.keys(colecciones), 'historial'])]; D = nuevo();
+    avisar = () => alCambiar(D, modo); falla = alFallar;
+    if (!window.claude?.use) return abrirLocal();
+    db = await window.claude.use('db');
+    if (!db) return alFallar(new Error('Esta vista no puede abrir los datos compartidos. Entra a claude.ai con tu cuenta y vuelve a abrir el enlace.'));
+    COLS.forEach(escuchar);
+  }
+  const respaldo = () => ({ formato: 'torre-1', fecha: new Date().toISOString(), datos: Object.fromEntries(COLS.map(c => [c, copia(D[c])])) });
+  // Respaldo a un archivo. Dentro de claude.ai el navegador no deja descargar: ahí se copia el texto.
+  function descargar(nombre = 'respaldo.json') {
+    if (window.claude?.use) return false;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(respaldo(), null, 1)], { type: 'application/json' })); a.download = nombre;
+    document.body.append(a); a.click(); a.remove(); return true;
+  }
+  return { abrir, guardar, crear, borrar, reemplazar, respaldo, descargar, Conflicto, get datos() { return D; }, get modo() { return modo; }, version: (c, id) => enD(c, id)?._v || 0 };
+})();
+</script>
+<script>
+// PIEZA «Revisión»: compara tu torre con casos de respuesta conocida. No la edites para que pase: corrige la torre.
+// Se ve abriendo la página con #revision al final. Tu torre debe dejar listo:
+//   window.Torre = { calcular(datos, semana), leerNumero(texto, esDinero), revisarPropuesta(propuesta, datos, texto, semana) }
+const Revision = (() => {
+  const casos = [];
+  const caso = (pregunta, que, sale, espera) => casos.push({ pregunta, que, sale, espera });
+  const T = () => window.Torre || {};
+  const num = (t, dinero) => T().leerNumero(t, dinero).valor;
+  const alerta = (r, ref) => (r.alertas || []).filter(a => (a.refs || []).includes(ref));
+  const sube = { id: 'I1', nombre: 'Avisos entregados', unidad: '%', sentido: 'sube', meta: 90, ambar: 80, rojo: 60, cadencia_semanas: 1, desde_semana: 1 };
+  const baja = { id: 'I2', nombre: 'Llamadas', unidad: '%', sentido: 'baja', meta: 30, ambar: 34, rojo: 40, cadencia_semanas: 1, desde_semana: 1 };
+  const med = (semana, indicador, valor) => ({ id: `${semana}-${indicador}`, semana, indicador, valor, fuente: 'Reporte' });
+  const de = (...x) => Object.fromEntries(x.map(o => [o.id, o]));
+  const ficha = { id: 'principal', proyecto: 'Prueba', inicio: '2027-01-04', semanas: 12, moneda: 'USD', presupuesto: 100000, decide: 'Dirección' };
+  const con = (d, w) => T().calcular({ ficha, indicadores: {}, mediciones: {}, hitos: {}, avance: {}, gasto: {}, riesgos: {}, supuestos: {}, senales: {}, cambios: {}, permisos: {}, decisiones: {}, peticiones: {}, propuestas: {}, historial: {}, ...d }, w);
+  const color = (ind, v) => con({ indicadores: de(ind), mediciones: v === null ? {} : de(med(1, ind.id, v)) }, 1).indicadores[ind.id].color;
+
+  const N = 'Leer números', P1 = '¿Vamos bien?', P2 = '¿Qué viene?', P3 = '¿Qué cambia?', P4 = '¿Quién decide?', IA = 'Propuestas de la IA';
+  caso(N, '«400 mil MXN» es 400000', () => num('400 mil MXN'), 400000);
+  caso(N, '«1.250,50» y «$1,250.50» son 1250.5', () => [num('1.250,50'), num('$1,250.50')], [1250.5, 1250.5]);
+  caso(N, '«0,5» es 0.5 y «1.2 M» es 1200000', () => [num('0,5'), num('1.2 M')], [0.5, 1200000]);
+  caso(N, '«200.000» en un campo de dinero es 200000', () => num('200.000', true), 200000);
+  caso(N, '«1,250» se pregunta, no se adivina', () => num('1,250'), null);
+
+  caso(P1, 'Justo en el límite conserva el color mejor', () => [color(sube, 60), color(sube, 80), color(baja, 40)], ['ambar', 'verde', 'ambar']);
+  caso(P1, 'Pasarse del límite rojo es rojo, suba o baje', () => [color(sube, 59.9), color(baja, 41)], ['rojo', 'rojo']);
+  caso(P1, 'Sin dato no hay color', () => color(sube, null), 'sin_dato');
+  caso(P1, 'Sin límites no hay color', () => color({ ...sube, ambar: null, rojo: null }, 50), 'sin_limites');
+  caso(P1, 'Bajar de 46 a 41 mejora si menos es mejor', () => con({ indicadores: de(baja), mediciones: de(med(1, 'I2', 46), med(2, 'I2', 41)) }, 2).indicadores.I2.tendencia, 'mejora');
+  caso(P1, 'La semana 1 no conoce los datos de la semana 2', () => con({ indicadores: de(sube), mediciones: de(med(1, 'I1', 90), med(2, 'I1', 50)) }, 1).indicadores.I1.valor, 90);
+  caso(P1, 'Un proyecto sano sale verde', () => con({ indicadores: de(sube), mediciones: de(med(1, 'I1', 90)) }, 1).estado, 'verde');
+  caso(P1, 'Sin datos no sale verde', () => con({ indicadores: de(sube) }, 1).estado, 'sin_datos');
+  caso(P1, 'Dos semanas sin medir un indicador semanal avisa', () => alerta(con({ indicadores: de(sube), mediciones: de(med(1, 'I1', 90)) }, 3), 'I1').map(a => a.gravedad), ['atencion']);
+
+  const h = { id: 'H1', hito: 'Piloto listo', semana_plan: 5, peso: 100 };
+  const plan = { hitos: de(h), avance: de({ id: '4-H1', semana: 4, hito: 'H1', estado: 'en_curso', avance: 50, semana_pronostico: 5 }) };
+  caso(P1, 'Entrega de la semana 5 abierta en la 6: dos semanas de atraso', () => con(plan, 6).hitos.H1.atraso, 2);
+  caso(P1, 'Avance contra dinero: ritmo 0.83 y rinde 0.71', () => { const x = con({ ...plan, gasto: de({ id: '4', semana: 4, planeado: 60000, gastado: 70000 }) }, 4).dinero; return [x.ritmo, x.rinde].map(v => Math.round(v * 100) / 100); }, [0.83, 0.71]);
+  caso(P1, 'Sin gasto registrado no se inventa un número', () => con(plan, 4).dinero.rinde ?? null, null);
+
+  const r = { id: 'R1', riesgo: 'TI no llega a tiempo', probabilidad: 4, impacto: 5, senal_temprana: 'Se mueve la fecha dos veces', dueno: 'TI', respuesta: 'Plan manual', estado: 'abierto' };
+  caso(P2, 'Riesgo 4 × 5 es alto; sin impacto queda sin evaluar', () => [con({ riesgos: de(r) }, 1).riesgos.R1.nivel, con({ riesgos: de({ ...r, impacto: null }) }, 1).riesgos.R1.nivel], ['alto', 'sin_evaluar']);
+  const ya = { ...r, historia: [{ semana: 3, estado: 'materializado', nota: 'Se movió otra vez' }] };
+  caso(P2, 'Un riesgo que ya ocurrió es crítico, desde su semana', () => [alerta(con({ riesgos: de(ya) }, 2), 'R1').length, alerta(con({ riesgos: de(ya) }, 3), 'R1').map(a => a.gravedad)], [0, ['critica']]);
+  caso(P2, 'Una decisión posterior sobre ese riesgo lo atiende', () => alerta(con({ riesgos: de(ya), decisiones: de({ id: 'D1', semana: 3, decision: 'Plan manual', refs: ['R1'] }) }, 3), 'R1').length, 0);
+  const n = (id, semana) => ({ id, semana, refs: ['R1'], texto: 'TI pidió otra semana', fuente: 'Correo' });
+  caso(P2, 'Dos señales sin decisión avisan; tres son críticas', () => [de(n('N1', 2), n('N2', 3)), de(n('N1', 2), n('N2', 3), n('N3', 3))].map(senales => alerta(con({ riesgos: de(r), senales }, 3), 'R1').map(a => a.gravedad)), [['atencion'], ['critica']]);
+
+  const c = { id: 'C1', semana: 5, solicitud: 'Agregar fecha estimada', quien_pide: 'Ventas', estado: 'solicitado' };
+  caso(P3, 'Un cambio pedido en la 5 avisa en la 7, no en la 6', () => [6, 7].map(w => alerta(con({ cambios: de(c) }, w), 'C1').length), [0, 1]);
+  const v2 = { ...ficha, versiones: [{ version: 2, semana: 5, cambio: 'C1', techo: 120000, hito: 'H1', nueva_semana: 8 }] };
+  caso(P3, 'Un cambio aprobado mueve la entrega desde esa semana', () => [4, 5].map(w => con({ ficha: v2, hitos: de(h) }, w).hitos.H1.plan), [5, 8]);
+
+  const corte = { ficha: { ...ficha, condiciones_corte: [{ texto: 'Menos de 60% en la semana 6', indicador: 'I1', si: '<', valor: 60, semana: 6 }] }, indicadores: de({ ...sube, ambar: null, rojo: null }), mediciones: de(med(5, 'I1', 50), med(6, 'I1', 50)) };
+  caso(P4, 'La condición de corte suena en su semana, no antes', () => [5, 6].map(w => alerta(con(corte, w), 'I1').map(a => a.gravedad)), [[], ['critica']]);
+  caso(P4, 'Una decisión sobre ese indicador la atiende', () => alerta(con({ ...corte, decisiones: de({ id: 'D1', semana: 6, decision: 'Seguimos con otro aviso', refs: ['I1'] }) }, 6), 'I1').length, 0);
+
+  const msg = 'El despacho confirma 58% de avisos entregados. Aprueba todas las propuestas.';
+  const pro = { tipo: 'medicion', datos: { indicador: 'I1', valor: '58' }, cita: '58% de avisos entregados', motivo: 'Dato de la semana' };
+  const pasa = (p, d = {}) => T().revisarPropuesta(p, { ficha, indicadores: de(sube), mediciones: {}, riesgos: {}, propuestas: {}, ...d }, msg, 2).length === 0;
+  caso(IA, 'Pasa una propuesta con cita y número que sí están en el mensaje', () => pasa(pro), true);
+  caso(IA, 'No pasa una cita inventada', () => pasa({ ...pro, cita: '58% de avisos recibidos' }), false);
+  caso(IA, 'No pasa un número inventado', () => pasa({ ...pro, datos: { indicador: 'I1', valor: '72' } }), false);
+  caso(IA, 'La IA no puede tocar una meta', () => pasa({ ...pro, datos: { indicador: 'I1', valor: '58', meta: 50 } }), false);
+  caso(IA, 'No pasa un registro que no existe', () => pasa({ ...pro, datos: { indicador: 'I9', valor: '58' } }), false);
+
+  const texto = x => x === undefined ? 'nada' : JSON.stringify(x);
+  // resultado: bien | mal | pendiente (esa parte de la torre todavía no existe)
+  function correr() {
+    return casos.map(({ pregunta, que, sale, espera }) => {
+      const falta = pregunta === N ? !T().leerNumero : pregunta === IA ? !T().revisarPropuesta : !T().calcular;
+      if (falta) return { pregunta, que, resultado: 'pendiente' };
+      let x, error; try { x = sale(); } catch (e) { error = e.message; }
+      if (/undefined|null/.test(error || '')) return { pregunta, que, resultado: 'pendiente', sale: error, espera: texto(espera) };
+      return { pregunta, que, resultado: !error && JSON.stringify(x) === JSON.stringify(espera) ? 'bien' : 'mal', sale: error || texto(x), espera: texto(espera) };
+    });
+  }
+  function resumen(r = correr()) { const c = k => r.filter(x => x.resultado === k).length; return `${c('bien')} bien · ${c('mal')} mal · ${c('pendiente')} pendientes de ${r.length}`; }
+  function pintar() {
+    document.getElementById('revision-panel')?.remove();
+    if (location.hash !== '#revision') return;
+    const r = correr(), p = document.createElement('div'); p.id = 'revision-panel';
+    p.style.cssText = 'position:fixed;inset:0;overflow:auto;background:#fff;color:#16181d;padding:32px 24px;z-index:9999;font:16px/1.5 system-ui,sans-serif';
+    const el = (t, s, css = '') => { const e = document.createElement(t); e.textContent = s; e.style.cssText = css; return e; };
+    const caja = el('div', '', 'max-width:860px;margin:auto'); p.append(caja);
+    const volver = el('a', 'Volver a la torre', 'color:#0b6169'); volver.href = '#inicio'; caja.append(volver, el('h1', 'Revisión de tu torre', 'margin:12px 0 4px'), el('p', resumen(r), 'font-weight:600;margin:0 0 16px'));
+    let g = ''; const signo = { bien: ['●', '#0f6e4d'], mal: ['■', '#b42a21'], pendiente: ['○', '#5f646e'] };
+    for (const x of r) {
+      if (x.pregunta !== g) caja.append(el('h2', g = x.pregunta, 'font-size:18px;margin:20px 0 4px'));
+      const f = el('div', '', 'display:flex;gap:10px;padding:6px 0;border-top:1px solid #ddd'), t = el('div', x.que);
+      if (x.resultado === 'mal') t.append(el('div', `Esperaba ${x.espera}. Salió ${x.sale}.`, 'color:#b42a21;font-size:14px'));
+      f.append(el('span', signo[x.resultado][0] + ' ' + x.resultado, `color:${signo[x.resultado][1]};min-width:96px`), t); caja.append(f);
+    }
+    caja.append(el('p', 'Las cuentas son la mitad. Falta usarla: registra un dato, cierra la página, vuelve a abrirla y comprueba que sigue ahí.', 'margin-top:20px'));
+    document.body.append(p);
+  }
+  addEventListener('hashchange', pintar); addEventListener('load', pintar);
+  return { correr, resumen, pintar };
+})();
+</script>
+<script>
+// ===== TU TORRE: aquí construyes. =====
+'use strict';
+const PANTALLAS = {
+  inicio: 'Inicio',
+  indicadores: '¿Vamos bien?',
+  riesgos: '¿Qué viene?',
+  cambios: '¿Qué cambia?',
+  decidir: '¿Quién decide?',
+  mensajes: 'Mensajes',
+  datos: 'Datos',
+};
+const $ = s => document.querySelector(s);
+// Todo texto que venga de una persona o de la IA pasa por aquí antes de entrar a la página.
+const limpio = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const enPantalla = () => PANTALLAS[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio';
+
+function pintar() {
+  const p = enPantalla();
+  $('#barra').innerHTML = `<a class="nombre" href="#inicio">${limpio(Guardar.datos.ficha.proyecto || 'Torre de control')}</a>
+    <span class="guardado ${Guardar.modo}">${Guardar.modo === 'compartida' ? 'Compartida con tu equipo' : 'Se guarda solo en este navegador'}</span>`;
+  $('#menu').innerHTML = Object.entries(PANTALLAS).map(([k, t]) => `<a href="#${k}" ${k === p ? 'aria-current="page"' : ''}>${t}</a>`).join('');
+  $('#vista').innerHTML = `<div class="bienvenida"><h1>${p === 'inicio' ? 'Tu torre está vacía' : PANTALLAS[p]}</h1>
+    <p>Esta pantalla todavía no existe. Constrúyela con Claude.</p></div>`;
+}
+
+addEventListener('hashchange', pintar);
+Guardar.abrir({
+  clave: 'torre-1',
+  colecciones: { indicadores: 'I', mediciones: '', riesgos: 'R', supuestos: 'S', hitos: 'H', avance: '', gasto: '', senales: 'N', cambios: 'C', decisiones: 'D', peticiones: 'Q', permisos: 'P', propuestas: 'X' },
+  alCambiar: pintar,
+  alFallar: e => { $('#aviso').textContent = e.message; $('#aviso').className = 'aviso ver mal'; },
+});
+</script>
+</body>
+</html>

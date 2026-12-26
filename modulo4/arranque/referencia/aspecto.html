@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="es-419"><head><meta charset="utf-8"><title>Cómo se ve una torre terminada</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{--fondo:#f4f3ef;--panel:#fff;--alt:#eeede8;--linea:rgba(22,24,29,.13);--borde:#8b8f98;--tinta:#16181d;--tinta2:#4a4f5a;--tinta3:#5f646e;--acento:#0b6169;--sobre:#fff;--ia:#5a3fc0;--ia-f:rgba(90,63,192,.07);--ok:#0f6e4d;--ojo:#8a5a00;--ojo-m:#b47800;--mal:#b42a21;--ok-f:rgba(15,110,77,.1);--ojo-f:rgba(180,120,0,.13);--mal-f:rgba(180,42,33,.1);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--fondo:#14161a;--panel:#1d2025;--alt:#262a30;--linea:rgba(255,255,255,.14);--borde:#7f8591;--tinta:#f1f1ee;--tinta2:#c3c6cc;--tinta3:#a4a9b2;--acento:#6cc5cd;--sobre:#0c1a1c;--ia:#b9a7ff;--ia-f:rgba(185,167,255,.1);--ok:#62cba0;--ojo:#e8b65a;--ojo-m:#e8b65a;--mal:#ff8f85;--ok-f:rgba(98,203,160,.14);--ojo-f:rgba(232,182,90,.14);--mal-f:rgba(255,143,133,.14);color-scheme:dark}}
+:root[data-theme=dark]{--fondo:#14161a;--panel:#1d2025;--alt:#262a30;--linea:rgba(255,255,255,.14);--borde:#7f8591;--tinta:#f1f1ee;--tinta2:#c3c6cc;--tinta3:#a4a9b2;--acento:#6cc5cd;--sobre:#0c1a1c;--ia:#b9a7ff;--ia-f:rgba(185,167,255,.1);--ok:#62cba0;--ojo:#e8b65a;--ojo-m:#e8b65a;--mal:#ff8f85;--ok-f:rgba(98,203,160,.14);--ojo-f:rgba(232,182,90,.14);--mal-f:rgba(255,143,133,.14);color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:400 16px/1.5 "Hanken Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,ul,ol,dl,dd,blockquote,fieldset,pre{margin:0;padding:0}ul,ol{list-style:none}fieldset{border:0;min-width:0}
+h1{font-size:40px;line-height:1.1;font-weight:600;letter-spacing:-.02em;text-wrap:balance}h2{font-size:22px;line-height:1.25;font-weight:600}h3{font-size:16px;line-height:1.35;font-weight:600}h1:focus{outline:0}
+b,strong{font-weight:600}small,.tenue{font-size:14px;color:var(--tinta3)}td small,th small,.dato small{display:block;font-weight:400}
+a{color:var(--acento)}:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0}
+.ancho{max-width:1200px;margin:0 auto;padding:0 24px}
+#barra{display:flex;align-items:center;gap:16px;min-height:64px;padding-top:8px;padding-bottom:8px;justify-content:space-between}.nombre{font-weight:600;color:var(--tinta);text-decoration:none}
+.semana{display:flex;align-items:center;gap:8px}.semana span{min-width:128px;text-align:center;line-height:1.2}.semana small{display:block}
+.quien{display:flex;align-items:center;gap:12px}.guardado{font-size:14px;color:var(--tinta2)}.guardado.navegador{color:var(--ojo)}
+#menu{display:flex;gap:4px;border-bottom:1px solid var(--linea);overflow-x:auto;scrollbar-width:none}#menu a{padding:12px;min-height:44px;color:var(--tinta2);text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent;font-weight:500}#menu a:hover{color:var(--tinta)}#menu a[aria-current]{color:var(--acento);border-color:var(--acento)}#menu a:focus-visible{outline-offset:-3px}
+.cuenta{margin-left:6px;background:var(--ia);color:var(--panel);border-radius:9px;padding:1px 7px;font-size:13px}
+#ejemplo{margin-top:16px}.nota{background:var(--alt);border-radius:8px;padding:12px 16px;color:var(--tinta2)}.nota ul{list-style:disc;padding-left:20px}
+#vista{padding-top:40px;padding-bottom:96px;display:grid;gap:48px}#vista>*{min-width:0}
+.pregunta{display:grid;gap:12px;max-width:60rem}.respuesta{font-size:18px;color:var(--tinta2);text-wrap:pretty}.respuesta strong{color:var(--tinta)}.respuesta .marca{margin-right:8px}
+section{display:grid;gap:16px;align-content:start;min-width:0}.cabeza{display:flex;gap:12px 16px;justify-content:space-between;align-items:center;flex-wrap:wrap}.tarjeta .cabeza{align-items:flex-start}.tarjeta .cabeza h3{flex:1 1 16rem}
+.fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.boton{font:inherit;font-weight:500;color:var(--tinta);background:var(--panel);border:1px solid var(--borde);border-radius:8px;padding:9px 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}.boton:hover{border-color:var(--tinta)}.boton:disabled{opacity:.5;cursor:default}
+.boton.chico{min-height:36px;padding:5px 12px;font-size:14px}.boton.fuerte{background:var(--acento);border-color:var(--acento);color:var(--sobre)}.boton.fuerte:hover{filter:brightness(1.12)}.boton.ia{background:var(--ia);border-color:var(--ia);color:var(--panel)}.boton.malo{color:var(--mal);border-color:var(--mal)}.boton.texto{border-color:transparent;background:none;color:var(--acento);padding:9px 8px}.boton.suave{border-color:transparent;background:none;margin-left:auto}label.boton{position:relative}label.boton:focus-within{outline:2px solid var(--acento);outline-offset:2px}
+.enlace{font:inherit;background:none;border:0;padding:4px 0;text-align:left;color:var(--tinta);cursor:pointer;text-decoration:underline;text-decoration-color:var(--linea);text-underline-offset:3px}.enlace:hover{text-decoration-color:currentColor}
+.marca{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:500;color:var(--tinta2);white-space:nowrap}.forma{width:11px;height:11px;border:1.5px solid var(--borde);border-radius:50%;flex:none}
+.marca.verde{color:var(--ok)}.verde>.forma{background:var(--ok);border-color:var(--ok)}.marca.ambar{color:var(--ojo)}.ambar>.forma{border:0;border-radius:0;background:var(--ojo-m);width:13px;height:12px;clip-path:polygon(50% 0,100% 100%,0 100%)}.marca.rojo{color:var(--mal)}.rojo>.forma{background:var(--mal);border-color:var(--mal);border-radius:1px}
+.ruta{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:24px;gap:24px}.extremos{display:grid;grid-template-columns:1fr 1fr;gap:16px 48px}.extremos p{color:var(--tinta2);text-wrap:pretty}
+.via{position:relative;height:8px;background:var(--alt);border-radius:4px;margin:36px 8px 4px}.andado{position:absolute;inset:0 auto 0 0;background:var(--acento);border-radius:4px}.hito{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%);background:var(--panel);border:2px solid var(--borde)}.hito.hecho{background:var(--ok);border-color:var(--ok)}.hito.en_curso{background:linear-gradient(90deg,var(--acento) 50%,var(--panel) 50%);border-color:var(--acento)}.hito.tarde,.hito.bloqueado{border-color:var(--mal);background:var(--panel);border-radius:2px}
+.hoy{position:absolute;bottom:20px;transform:translateX(-50%);font-size:14px;font-weight:600;white-space:nowrap}.hoy.fin{transform:translateX(-100%)}.hoy.ini{transform:none}.leyenda{display:flex;gap:6px 20px;flex-wrap:wrap}.leyenda span{display:inline-flex;gap:6px;align-items:center}.leyenda .hito{position:static;transform:none;width:12px;height:12px}
+.cuatro{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 32px}.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.tarjeta{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:20px;display:grid;gap:12px;align-content:start;min-width:0;overflow-wrap:anywhere}a.tarjeta{color:inherit;text-decoration:none}a.tarjeta:hover{border-color:var(--acento)}.cuatro .tarjeta{gap:8px}.cuatro h2{font-size:16px;color:var(--acento)}.cuatro strong{font-size:18px;line-height:1.3}.cuatro p{font-size:14px;color:var(--tinta2);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.tarjetas{display:grid;gap:16px}.tarjeta.ia{border:1px dashed var(--ia);background:linear-gradient(var(--ia-f),var(--ia-f)),var(--panel)}.tarjeta.ia .tabla{background:var(--panel)}blockquote{font-size:18px;line-height:1.45}blockquote:before{content:"«"}blockquote:after{content:"»"}
+.lista{display:grid}.lista>li{display:flex;gap:12px 16px;padding:14px 0;border-top:1px solid var(--linea);align-items:flex-start}.lista>li>div:not(.fila),.lista>li>span:not(.marca):not(.cuando){flex:1;min-width:0}.lista p{color:var(--tinta2)}.cuando{flex:0 0 96px;font-size:14px;color:var(--tinta3);padding-top:2px}.lista .marca{flex:0 0 auto;min-width:80px;padding-top:2px}.patrocinador .lista .marca{min-width:0}.alertas .fila{justify-content:flex-end}
+.tabla{background:var(--panel);border:1px solid var(--linea);border-radius:12px;overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}.tabla th,.tabla td{text-align:left;padding:12px 14px;vertical-align:top;border-top:1px solid var(--linea);font-weight:400}.tabla thead th{border-top:0;font-size:14px;color:var(--tinta3);font-weight:500;white-space:nowrap}.tabla .num{text-align:right;white-space:nowrap}.tabla .acc{width:1%}.tabla .acc .fila{flex-wrap:nowrap;justify-content:flex-end}.tabla .boton{white-space:nowrap}.grande{font-size:18px;display:block}
+.chispa{display:block}.trazo{fill:none;stroke:var(--tinta2);stroke-width:2;stroke-linejoin:round}.punta{fill:var(--tinta)}.l-meta,.l-ambar,.l-rojo{stroke-width:1;stroke-dasharray:3 3;stroke:var(--ok)}.l-ambar{stroke:var(--ojo-m)}.l-rojo{stroke:var(--mal)}
+.barra{display:block;height:6px;background:var(--alt);border-radius:3px;margin:8px 0 4px;min-width:100px;overflow:hidden}.barra i{display:block;height:100%;background:var(--acento)}
+.datos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.dato{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:16px 20px;display:grid;gap:4px;align-content:start}.dato>span:first-child{font-size:14px;color:var(--tinta2)}.dato strong{font-size:28px;line-height:1.15;overflow-wrap:anywhere}
+.con-matriz{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}.lado{display:grid;gap:12px;position:sticky;top:16px}.matriz caption{text-align:left;font-weight:600;padding-bottom:8px}.matriz td{height:48px;border:2px solid var(--fondo);text-align:center;border-radius:6px;width:18%}.matriz th{font-weight:400;font-size:14px;color:var(--tinta3);width:20px}.matriz .alto{background:var(--mal-f)}.matriz .medio{background:var(--ojo-f)}.matriz .bajo{background:var(--ok-f)}
+.ficha{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:12px;background:var(--tinta);color:var(--panel);font-size:13px;font-weight:600;margin:1px}h3 .ficha{margin-right:8px}
+.pares{display:grid;grid-template-columns:minmax(9rem,auto) minmax(0,1fr);gap:8px 24px}.pares dt,.impactos dt{color:var(--tinta3);font-size:14px;padding-top:1px}.impactos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 16px;font-size:15px}.falta{color:var(--ojo)}
+.versiones>li{display:grid;grid-template-columns:96px 96px minmax(0,1fr);gap:4px 16px;padding:14px 0;border-top:1px solid var(--linea)}.versiones>li>small{grid-column:3}.versiones span{color:var(--tinta3)}
+.opciones{list-style:disc;padding-left:20px;display:grid;gap:4px}.recomienda{background:var(--alt);border-radius:8px;padding:12px 16px}.resumen{white-space:pre-wrap;font:inherit;background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:20px;max-width:60rem}
+.vacia{background:var(--alt);border-radius:12px;padding:24px;display:grid;gap:16px;max-width:60rem}.bienvenida{display:grid;gap:24px;max-width:44rem;padding:48px 0}
+.patrocinador{max-width:52rem;margin:0 auto;display:grid;gap:24px;width:100%}.patrocinador h1 .marca{font-size:40px;gap:14px;font-weight:600;white-space:normal}.patrocinador h1 .forma{transform:scale(1.9);margin:0 6px}.pide{padding:28px}.pide .pido{font-size:28px}.patrocinador .datos{grid-template-columns:repeat(2,minmax(0,1fr))}.sin-marco #barra,.sin-marco #menu{display:none}
+.campo{display:grid;gap:6px;min-width:0}.campo label,.campo legend{font-weight:500}.opcional,.ayuda,.entiende{font-weight:400;font-size:14px;color:var(--tinta3)}.error{color:var(--mal);font-size:14px}.error:empty,.entiende:empty{display:none}
+input:not([type=checkbox]),textarea,select{font:inherit;color:var(--tinta);background:var(--panel);border:1px solid var(--borde);border-radius:8px;padding:10px 12px;width:100%;min-height:44px}textarea{resize:vertical}[aria-invalid]{border-color:var(--mal)!important}::placeholder{color:var(--tinta3);opacity:1}
+.grupo{display:grid;gap:2px;padding:6px 0}.grupo b{font-size:14px;color:var(--tinta3)}.campo .caja{display:flex;gap:10px;font-weight:400;padding:6px 0;align-items:flex-start}.caja input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--acento);flex:none}
+.pasos{display:grid;gap:16px;padding:16px 0 0 20px;list-style:decimal}.pasos li>*+*{margin-top:8px}summary{cursor:pointer;font-weight:500;padding:8px 0}.tres ul{display:grid;gap:4px;margin-top:8px}
+.velo{position:fixed;inset:0;background:rgba(10,12,16,.45);z-index:5}.panel-cajon{position:fixed;inset:0 0 0 auto;width:min(480px,100%);background:var(--panel);z-index:6;display:grid;grid-template-rows:auto minmax(0,1fr) auto;border-left:1px solid var(--linea)}.panel-cajon header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:16px 24px;border-bottom:1px solid var(--linea)}.panel-cajon h2{padding-top:8px}.cuerpo{overflow-y:auto;padding:24px;display:grid;gap:20px;align-content:start}.pie{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:16px 24px;border-top:1px solid var(--linea)}.pie p{flex:1 1 100%}.con-cajon{overflow:hidden}
+.aviso{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--tinta);color:var(--panel);border-radius:8px;padding:12px 20px;max-width:min(560px,calc(100% - 32px));opacity:0;pointer-events:none;z-index:9;transition:opacity .15s,transform .15s}.aviso.ver{opacity:1;transform:translate(-50%,0)}.aviso.mal{background:var(--mal);color:var(--panel)}
+.cargando{color:var(--tinta2)}
+@media(prefers-reduced-motion:reduce){.aviso{transition:none}}
+@media(max-width:1000px){.cuatro,.datos{grid-template-columns:repeat(2,minmax(0,1fr))}.con-matriz{grid-template-columns:minmax(0,1fr)}.lado{position:static;max-width:360px}.impactos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tabla{background:none;border:0;overflow:visible}.tabla table,.tabla tbody,.tabla tr,.tabla td,.tabla tbody th{display:block}.tabla thead{display:none}.tabla tbody{display:grid;gap:16px}.tabla tr{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:12px 16px}.tabla td,.tabla tbody th{border:0;padding:6px 0;width:auto!important}.tabla td{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:0 12px;text-align:left!important;white-space:normal!important}.tabla td:before{content:attr(data-t);color:var(--tinta3);font-size:14px;grid-row:1/span 5}.tabla td>*{grid-column:2}.tabla td.acc{display:block;padding-top:12px}.tabla td.acc:before{display:none}.tabla .acc .fila{justify-content:flex-start}}
+@media(max-width:700px){.ancho{padding:0 16px}h1{font-size:28px}.patrocinador h1 .marca{font-size:28px}.pide .pido{font-size:22px}.pide{padding:20px}#barra{flex-wrap:wrap}.quien{flex:1 1 100%;order:3;justify-content:space-between}.semana span{min-width:104px}#vista{padding-top:28px;gap:40px}.cuatro,.dos,.tres,.extremos,.datos,.patrocinador .datos,.impactos{grid-template-columns:minmax(0,1fr)}.boton.chico{min-height:44px}.lista>li{flex-wrap:wrap}.lista>li>div:not(.fila){flex:1 1 100%}.cuando{flex-basis:100%}.pares{grid-template-columns:minmax(0,1fr);gap:0}.pares dd{margin-bottom:10px}.versiones>li{grid-template-columns:1fr 1fr}.versiones>li>p,.versiones>li>small{grid-column:1/-1}.ruta{padding:20px 16px}}
+@media print{#barra,#menu,.boton,.no-imprime,#ejemplo,.aviso{display:none!important}body{background:#fff}}
+
+.muestra{padding-top:40px;padding-bottom:64px;display:grid;gap:48px;border-bottom:8px solid var(--alt)}.muestra>*{min-width:0}
+</style></head><body>
+<!-- Muestra fija del caso Faro en la semana 7. Los botones no hacen nada. Sirve para copiar la forma, no los datos. -->
+<header id="barra" class="ancho"><a class="nombre" href="#inicio">Torre de control</a><div class="semana" role="group" aria-label="Semana"><button type="button" class="boton chico" aria-label="Semana anterior">‹</button><span aria-live="polite"><b>Semana 7</b><small>cierra el 23 oct 2026</small></span><button type="button" class="boton chico" aria-label="Semana siguiente">›</button></div><div class="quien"><span class="guardado navegador">Se guarda solo en este navegador</span><button type="button" class="boton texto">Ana</button></div></header><nav id="menu" class="ancho" aria-label="Las cuatro preguntas"><a href="#inicio">Inicio</a><a href="#indicadores">¿Vamos bien?</a><a href="#riesgos">¿Qué viene?</a><a href="#cambios">¿Qué cambia?</a><a href="#decidir">¿Quién decide?</a><a href="#mensajes">Mensajes<span class="cuenta" aria-label="1 por decidir">1</span></a><a href="#datos">Datos</a></nav>
+<!-- ===== #inicio ===== -->
+<main class="ancho muestra"><div class="pregunta">
+<h1 tabindex="-1">Estatus sin llamar</h1>
+<p class="respuesta">
+<span class="marca rojo">
+<span class="forma" aria-hidden="true">
+</span>Fuera de tolerancia</span>
+</p>
+</div>
+<section class="ruta">
+<div class="extremos">
+<div>
+<b>Hoy estamos aquí</b>
+<p>Los clientes con siniestro activo no saben en qué estado está su trámite: 46% de los contactos preguntan por el estatus y los avisos automáticos están apagados desde febrero.</p>
+</div>
+<div>
+<b>Queremos llegar aquí</b>
+<p>El cliente con siniestro activo sabe cómo va su trámite sin llamar, y Grupo Industrial del Bajío se queda.</p>
+</div>
+</div>
+<div class="via" role="img" aria-label="Semana 7 de 12. Lista de entregas.">
+<span class="andado" style="width:58.33%">
+</span>
+<span class="hito hecho " style="left:16.66%" title="Ejecutivo asignado a la cuenta GIB · semana 2 · Hecha">
+</span>
+<span class="hito hecho " style="left:25%" title="Avisos encendidos en ambiente de prueba · semana 3 · Hecha">
+</span>
+<span class="hito hecho " style="left:33.33%" title="Tablero de SLA del despacho funcionando · semana 4 · Hecha">
+</span>
+<span class="hito hecho " style="left:41.66%" title="Prueba de 2 semanas con siniestros de autos · semana 5 · Hecha">
+</span>
+<span class="hito en_curso " style="left:91.66%" title="Avisos para todos los siniestros abiertos · semana 11 · En curso">
+</span>
+<span class="hito pendiente " style="left:100%" title="Reporte de beneficios y decisión sobre la fase 2 · semana 12 · No ha empezado">
+</span>
+<span class="hoy" style="left:58.33%">Semana 7 de 12</span>
+</div>
+<p class="tenue leyenda">
+<span>
+<i class="hito hecho">
+</i>Hecha</span>
+<span>
+<i class="hito en_curso">
+</i>En curso</span>
+<span>
+<i class="hito pendiente">
+</i>Sin empezar</span>
+<span>
+<i class="hito tarde">
+</i>Atrasada</span>
+<span>Sigue: Avisos para todos los siniestros abiertos, semana 11.</span>
+</p>
+</section>
+<div class="cuatro">
+<a class="tarjeta" href="#indicadores">
+<h2>¿Vamos bien?</h2>
+<span class="marca rojo">
+<span class="forma" aria-hidden="true">
+</span>
+</span>
+<strong>No. 5 de 5 indicadores en rojo.</strong>
+<p>Siniestros abiertos que reciben aviso: 34%, meta 90%.</p>
+</a>
+<a class="tarjeta" href="#riesgos">
+<h2>¿Qué viene?</h2>
+<span class="marca rojo">
+<span class="forma" aria-hidden="true">
+</span>
+</span>
+<strong>1 riesgo ya ocurrió.</strong>
+<p>Los avisos dicen «sigue en revisión» y las llamadas no bajan.</p>
+</a>
+<a class="tarjeta" href="#cambios">
+<h2>¿Qué cambia?</h2>
+<span class="marca verde">
+<span class="forma" aria-hidden="true">
+</span>
+</span>
+<strong>Nada espera respuesta.</strong>
+<p>El acta va en la versión 2.</p>
+</a>
+<a class="tarjeta" href="#decidir">
+<h2>¿Quién decide?</h2>
+<span class="marca ambar">
+<span class="forma" aria-hidden="true">
+</span>
+</span>
+<strong>Ya se decidió. Falta ver si sirve.</strong>
+<p>5 asuntos críticos tienen decisión tomada.</p>
+</a>
+</div>
+<div class="dos">
+<section>
+<div class="cabeza">
+<h2>Qué cambió esta semana</h2>
+<div class="fila">
+</div>
+</div>
+<ul class="lista">
+<li>
+<span class="marca ambar">
+<span class="forma" aria-hidden="true">
+</span>Nuevo</span>
+<span>Siniestros dentro del SLA de 10 días del despacho: sin dato reciente</span>
+</li>
+</ul>
+<details>
+<summary>12 avisos dejaron de sonar</summary>
+<ul class="lista">
+<li>
+<span class="marca verde">
+<span class="forma" aria-hidden="true">
+</span>
+</span>
+<span>Los avisos automáticos se pueden reactivar sobre el sistema migrado sin desarrollo nuevo.</span>
+</li>
+<li>
+<span class="marca verde">
+<span class="forma" aria-hidden="true">
+</span>
+</span>
+<span>El despacho sigue tardando 23 días.</span>
+</li>
+</ul>
+</details>
+</section>
+<section>
+<div class="cabeza">
+<h2>Lo que la torre todavía no puede ver</h2>
+<div class="fila">
+</div>
+</div>
+<p class="tenue">No falta nada: todo tiene dueño, límites y señal.</p>
+</section>
+</div></main>
+<!-- ===== #indicadores ===== -->
+<main class="ancho muestra"><div class="pregunta">
+<h1 tabindex="-1">¿Vamos bien?</h1>
+<p class="respuesta">
+<span class="marca rojo">
+<span class="forma" aria-hidden="true">
+</span>
+</span>
+<strong>No. 5 de 5 indicadores en rojo.</strong> Siniestros abiertos que reciben aviso: 34%, meta 90%.</p>
+</div>
+<section>
+<div class="cabeza">
+<h2>Indicadores</h2>
+<div class="fila">
+<button type="button" class="boton ">Agregar indicador</button>
+</div>
+</div>
+<div class="tabla">
+<table>
+<caption class="solo-lector">Indicadores del proyecto</caption>
+<thead>
+<tr>
+<th scope="col">Qué medimos</th>
+<th scope="col">Esta semana</th>
+<th scope="col" class="num">Meta</th>
+<th scope="col" class="num">Aviso</th>
+<th scope="col" class="num">Decisión</th>
+<th scope="col">Cómo ha ido</th>
+<th scope="col">De dónde sale</th>
+<th scope="col" class="acc">
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row" data-t="Qué medimos">
+<b>Siniestros abiertos que reciben aviso</b>
+<small>PM del proyecto</small>
+</th>
+<td data-t="Esta semana">
+<b class="grande">34%</b>
+<span class="marca rojo">
+<span class="forma" aria-hidden="true">
+</span>Fuera de tolerancia</span>
+</td>
+<td class="num" data-t="Meta">90%</td>
+<td class="num" data-t="Aviso">80%</td>
+<td class="num" data-t="Decisión">60%</td>
+<td data-t="Cómo ha ido">
+<svg viewBox="0 0 132 40" width="132" height="40" class="chispa" role="img" aria-label="Siniestros abiertos que reciben aviso: semana 4, 27%; semana 5, 29%; semana 6, 31%; semana 7, 34%">
+<line x1="0" x2="132" y1="5" y2="5" class="l-meta">
+</line>
+<line x1="0" x2="132" y1="9.76" y2="9.76" class="l-ambar">
+</line>
+<line x1="0" x2="132" y1="19.28" y2="19.28" class="l-rojo">
+</line>
+<polyline points="4.0,35.0 44.7,34.0 85.3,33.1 126.0,31.7" class="trazo">
+</polyline>
+<circle cx="126" cy="31.66" r="3.5" class="punta">
+</circle>
+</svg>
+<small>Mejora</small>
+</td>
+<td data-t="De dónde sale">Bitácora de envíos de la plataforma de avisos</td>
+<td class="acc" data-t="">
+<div class="fila">
+<button type="button" class="boton chico" aria-label="Registrar dato de Siniestros abiertos que reciben aviso">Registrar dato</button>
+<button type="button" class="boton chico" aria-label="Editar Siniestros abiertos que reciben aviso">Editar</button>
+</div>
+</td>
+</tr>
+<tr>
+<th scope="row" data-t="Qué medimos">
+<b>Contactos que preguntan por estatus</b>
+<small>Dirección de Siniestros</small>
+</th>
+<td data-t="Esta semana">
+<b class="grande">44%</b>
+<span class="marca rojo">
+<span class="forma" aria-hidden="true">
+</span>Fuera de tolerancia</span>
+</td>
+<td class="num" data-t="Meta">30%</td>
+<td class="num" data-t="Aviso">34%</td>
+<td class="num" data-t="Decisión">40%</td>
+<td data-t="Cómo ha ido">
+<svg viewBox="0 0 132 40" width="132" height="40" class="chispa" role="img" aria-label="Contactos que preguntan por estatus: semana 1, 46%; semana 2, 44%; semana 3, 45%; semana 4, 46%; semana 5, 45%; semana 6, 45%; semana 7, 44%">
+<line x1="0" x2="132" y1="35" y2="35" class="l-meta">
+</line>
+<line x1="0" x2="132" y1="27.5" y2="27.5" class="l-ambar">
+</line>
+<line x1="0" x2="132" y1="16.25" y2="16.25" class="l-rojo">
+</line>
+<polyline points="4.0,5.0 24.3,8.8 44.7,6.9 65.0,5.0 85.3,6.9 105.7,6.9 126.0,8.8" class="trazo">
+</polyline>
+<circle cx="126" cy="8.75" r="3.5" class="punta">
+</circle>
+</svg>
+<small>Mejora</small>
+</td>
+<td data-t="De dónde sale">Clasificación de contactos del call center</td>
+<td class="acc" data-t="">
+<div class="fila">
+<button type="button" class="boton chico" aria-label="Registrar dato de Contactos que preguntan por estatus">Registrar dato</button>
+<button type="button" class="boton chico" aria-label="Editar Contactos que preguntan por estatus">Editar</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="tenue">Aviso: el número donde el color pasa a ámbar. Decisión: el número donde pasa a rojo y el equipo ya no decide solo.</p>
+</section>
+<section>
+<div class="cabeza">
+<h2>Entregas y dinero</h2>
+<div class="fila">
+<button type="button" class="boton ">Agregar entrega</button>
+<button type="button" class="boton ">Registrar gasto</button>
+</div>
+</div>
+<div class="datos">
+<div class="dato">
+<span>Trabajo hecho</span>
+<strong>74%</strong>
+<small>El plan decía 79%</small>
+</div>
+<div class="dato">
+<span>Cada $1 gastado rinde</span>
+<strong>$0.82</strong>
+<small>de trabajo hecho</small>
+</div>
+<div class="dato">
+<span>Gastado</span>
+<strong>$362,000 MXN</strong>
+<small>El plan decía $315,000 MXN</small>
+</div>
+<div class="dato">
+<span>Si seguimos así, costará</span>
+<strong>$489,189 MXN</strong>
+<small>Techo aprobado: $520,000 MXN</small>
+</div>
+</div>
+<div class="tabla">
+<table>
+<caption class="solo-lector">Entregas del plan</caption>
+<thead>
+<tr>
+<th scope="col">Entrega</th>
+<th scope="col">Cómo va</th>
+<th scope="col" class="num">Plan</th>
+<th scope="col" class="num">Pronóstico</th>
+<th scope="col" class="acc">
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row" data-t="Entrega">
+<b>Acta firmada y línea base medida</b>
+<small>PM del proyecto</small>
+</th>
+<td data-t="Cómo va">
+<span class="marca verde">
+<span class="forma" aria-hidden="true">
+</span>Hecha</span>
+<span class="barra">
+<i style="width:100%">
+</i>
+</span>
+<small>100%</small>
+</td>
+<td class="num" data-t="Plan">Semana 1</td>
+<td class="num" data-t="Pronóstico">Semana 1</td>
+<td class="acc" data-t="">
+<div class="fila">
+<button type="button" class="boton chico" aria-label="Registrar avance de Acta firmada y línea base medida">Registrar avance</button>
+<button type="button" class="boton chico" aria-label="Editar Acta firmada y línea base medida">Editar</button>
+</div>
+</td>
+</tr>
+<tr>
+<th scope="row" data-t="Entrega">
+<b>Ejecutivo asignado a la cuenta GIB</b>
+<small>Director de Experiencia del Cliente</small>
+</th>
+<td data-t="Cómo va">
+<span class="marca verde">
+<span class="forma" aria-hidden="true">
+</span>Hecha</span>
+<span class="barra">
+<i style="width:100%">
+</i>
+</span>
+<small>100%</small>
+</td>
+<td class="num" data-t="Plan">Semana 2</td>
+<td class="num" data-t="Pronóstico">Semana 4</td>
+<td class="acc" data-t="">
+<div class="fila">
+<button type="button" class="boton chico" aria-label="Registrar avance de Ejecutivo asignado a la cuenta GIB">Registrar avance</button>
+<button type="button" class="boton chico" aria-label="Editar Ejecutivo asignado a la cuenta GIB">Editar</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section></main>
+<!-- ===== #riesgos ===== -->
+<main class="ancho muestra"><div class="pregunta">
+<h1 tabindex="-1">¿Qué viene?</h1>
+<p class="respuesta">
+<span class="marca rojo">
+<span class="forma" aria-hidden="true">
+</span>
+</span>
+<strong>1 riesgo ya ocurrió.</strong> Los avisos dicen «sigue en revisión» y las llamadas no bajan.</p>
+</div>
+<section>
+<div class="cabeza">
+<h2>Riesgos</h2>
+<div class="fila">
+<button type="button" class="boton ">Agregar riesgo</button>
+</div>
+</div>
+<div class="con-matriz">
+<ol class="tarjetas">
+<li class="tarjeta">
+<div class="cabeza">
+<h3>
+<span class="ficha">1</span>El despacho sigue tardando 23 días.</h3>
+<span class="marca ambar">
+<span class="forma" aria-hidden="true">
+</span>En vigilancia</span>
+</div>
+<dl class="pares">
+<dt>Señal temprana</dt>
+<dd>Menos de 45% de los siniestros dentro del SLA de 10 días.</dd>
+<dt>Qué haremos</dt>
+<dd>Escalar a Compras y abrir la renegociación del contrato como proyecto aparte.</dd>
+<dt>Quién lo vigila</dt>
+<dd>Dirección de Siniestros</dd>
+<dt>Tamaño</dt>
+<dd>Alto: 4 × 5 = 20</dd>
+</dl>
+<div class="fila">
+<button type="button" class="boton chico" aria-label="Cambiar estado de El despacho sigue tardando 23 días.">Cambiar estado</button>
+<button type="button" class="boton chico" aria-label="Editar El despacho sigue tardando 23 días.">Editar</button>
+</div>
+</li>
+<li class="tarjeta">
+<div class="cabeza">
+<h3>
+<span class="ficha">2</span>Los avisos dicen «sigue en revisión» y las llamadas no bajan.</h3>
+<span class="marca rojo">
+<span class="forma" aria-hidden="true">
+</span>Ya ocurrió</span>
+</div>
+<dl class="pares">
+<dt>Señal temprana</dt>
+<dd>Los contactos de estatus no bajan dos semanas después de encender avisos.</dd>
+<dt>Qué haremos</dt>
+<dd>Aviso con fecha estimada y siguiente paso, no solo el estatus.</dd>
+<dt>Quién lo vigila</dt>
+<dd>PM del proyecto</dd>
+<dt>Tamaño</dt>
+<dd>Alto: 4 × 4 = 16</dd>
+<dt>Qué lo demuestra</dt>
+<dd>Los avisos «sigue en revisión» no bajan las llamadas y suben las quejas.</dd>
+</dl>
+<div class="fila">
+<button type="button" class="boton chico" aria-label="Cambiar estado de Los avisos dicen «sigue en revisión» y las llamadas no bajan.">Cambiar estado</button>
+<button type="button" class="boton chico" aria-label="Editar Los avisos dicen «sigue en revisión» y las llamadas no bajan.">Editar</button>
+</div>
+</li>
+</ol>
+<div class="lado">
+<table class="matriz">
+<caption>Probabilidad contra impacto</caption>
+<tbody>
+<tr>
+<th scope="row">5</th>
+<td class="bajo">
+</td>
+<td class="medio">
+</td>
+<td class="alto">
+</td>
+<td class="alto">
+</td>
+<td class="alto">
+</td>
+</tr>
+<tr>
+<th scope="row">4</th>
+<td class="bajo">
+</td>
+<td class="medio">
+</td>
+<td class="medio">
+</td>
+<td class="alto">
+<span class="ficha" title="Los avisos dicen «sigue en revisión» y las llamadas no bajan.">2</span>
+</td>
+<td class="alto">
+<span class="ficha" title="El despacho sigue tardando 23 días.">1</span>
+</td>
+</tr>
+</tbody>
+</table>
+<p class="tenue">Los números son los riesgos de la lista. Vertical: probabilidad. Horizontal: impacto.</p>
+</div>
+</div>
+</section></main>
+<!-- ===== #cambios ===== -->
+<main class="ancho muestra"><div class="pregunta">
+<h1 tabindex="-1">¿Qué cambia?</h1>
+<p class="respuesta">
+<span class="marca verde">
+<span class="forma" aria-hidden="true">
+</span>
+</span>
+<strong>Nada espera respuesta.</strong> El acta va en la versión 2.</p>
+</div>
+<section>
+<div class="cabeza">
+<h2>Esperan respuesta</h2>
+<div class="fila">
+<button type="button" class="boton ">Registrar solicitud</button>
+</div>
+</div>
+<div class="vacia">
+<p>Un cambio entra cuando alguien pide algo distinto a lo que dice el acta. Se revisa lo que le hace al alcance, al tiempo, al costo, al riesgo y al valor, y alguien decide.</p>
+</div>
+</section>
+<section>
+<div class="cabeza">
+<h2>El acta vigente</h2>
+<div class="fila">
+</div>
+</div>
+<ol class="versiones">
+<li>
+<b>Versión 2</b>
+<span>Semana 7</span>
+<p>Aviso con fecha estimada. Techo de 520,000 MXN. Avisos completos en la semana 11.</p>
+<small>Autorizó Director de Experiencia del Cliente · Techo $520,000 MXN · Avisos para todos los siniestros abiertos: semana 11</small>
+</li>
+<li>
+<b>Versión 1</b>
+<span>Inicio</span>
+<p>El cliente con siniestro activo sabe cómo va su trámite sin llamar, y Grupo Industrial del Bajío se queda.</p>
+<small>Techo $400,000 MXN</small>
+</li>
+</ol>
+</section>
+<section>
+<div class="cabeza">
+<h2>Ya resueltos</h2>
+<div class="fila">
+</div>
+</div>
+<ul class="tarjetas">
+<li class="tarjeta">
+<div class="cabeza">
+<h3>Aviso con fecha estimada y siguiente paso, alimentado por un archivo diario del despacho</h3>
+<span class="marca verde">
+<span class="forma" aria-hidden="true">
+</span>Aprobado</span>
+</div>
+<p class="tenue">Lo pide Revisión con el patrocinador, semana 7.</p>
+<dl class="impactos">
+<div>
+<dt>Alcance</dt>
+<dd>El aviso agrega fecha estimada y siguiente paso. Primero autos y los siniestros de GIB.</dd>
+</div>
+<div>
+<dt>Tiempo</dt>
+<dd>Los avisos completos pasan de la semana 8 a la 11.</dd>
+</div>
+<div>
+<dt>Costo</dt>
+<dd>El techo sube de 400,000 a 520,000 MXN.</dd>
+</div>
+<div>
+<dt>Riesgo</dt>
+<dd>Aumenta la dependencia del archivo diario del despacho (R2).</dd>
+</div>
+<div>
+<dt>Valor</dt>
+<dd>En la prueba las llamadas bajaron 31% con fecha estimada y 9% sin ella.</dd>
+</div>
+</dl>
+<p>
+<b>Decidió Director de Experiencia del Cliente, con visto bueno de TI, semana 7. </b>La integración con el despacho no estaba en el estimado y el aviso sin fecha casi no baja las llamadas.</p>
+<div class="fila">
+<button type="button" class="boton chico" aria-label="Editar Aviso con fecha estimada y siguiente paso, alimentado por un archivo diario del despacho">Editar</button>
+</div>
+</li>
+</ul>
+</section></main>
+<!-- ===== #decidir ===== -->
+<main class="ancho muestra"><div class="pregunta">
+<h1 tabindex="-1">¿Quién decide?</h1>
+<p class="respuesta">
+<span class="marca ambar">
+<span class="forma" aria-hidden="true">
+</span>
+</span>
+<strong>Ya se decidió. Falta ver si sirve.</strong> 5 asuntos críticos tienen decisión tomada.</p>
+</div>
+<section>
+<div class="cabeza">
+<h2>Lo que pido</h2>
+<div class="fila">
+<button type="button" class="boton fuerte">Pedir decisión</button>
+<button type="button" class="boton ">Ver como patrocinador</button>
+</div>
+</div>
+<p class="tenue">Ya te respondieron: Cambiar el aviso: fecha estimada y siguiente paso, alimentado por un archivo diario del despacho. Primero autos y los siniestros de GIB.</p>
+</section>
+<section>
+<div class="cabeza">
+<h2>Lo que se salió de su margen</h2>
+<div class="fila">
+</div>
+</div>
+<ul class="lista alertas">
+<li class="alerta">
+<span class="marca rojo">
+<span class="forma" aria-hidden="true">
+</span>Crítico</span>
+<div>
+<b>Siniestros abiertos que reciben aviso: 34%</b>
+<p>Límite rojo 60%, meta 90%. Responde: PM del proyecto.</p>
+<small>Desde la semana 4 · Decidido en la semana 7: Cambiar el aviso: fecha estimada y siguiente paso, alimentado por un archivo diario del despacho. Primero autos y los siniestros de GIB.</small>
+</div>
+<div class="fila">
+</div>
+</li>
+<li class="alerta">
+<span class="marca rojo">
+<span class="forma" aria-hidden="true">
+</span>Crítico</span>
+<div>
+<b>Contactos que preguntan por estatus: 44%</b>
+<p>Límite rojo 40%, meta 30%. Responde: Dirección de Siniestros.</p>
+<small>Desde la semana 6 · Decidido en la semana 7: Cambiar el aviso: fecha estimada y siguiente paso, alimentado por un archivo diario del despacho. Primero autos y los siniestros de GIB.</small>
+</div>
+<div class="fila">
+</div>
+</li>
+</ul>
+</section>
+<section>
+<div class="cabeza">
+<h2>Decisiones tomadas</h2>
+<div class="fila">
+<button type="button" class="boton ">Registrar decisión</button>
+</div>
+</div>
+<ul class="lista">
+<li>
+<span class="cuando">Semana 7</span>
+<div>
+<b>Cambiar el aviso: fecha estimada y siguiente paso, alimentado por un archivo diario del despacho. Primero autos y los siniestros de GIB.</b>
+<p>Director de Experiencia del Cliente. La prueba mostró que el aviso «sigue en revisión» baja las llamadas 9%; con fecha estimada, 31%.</p>
+<p class="sirvio"> Todavía no hay un dato nuevo de «Contactos que preguntan por estatus». Se revisa en la semana 11.</p>
+</div>
+<button type="button" class="boton chico" aria-label="Editar Cambiar el aviso: fecha estimada y siguiente paso, alimentado por un archivo diario del despacho. Primero autos y los siniestros de GIB.">Editar</button>
+</li>
+<li>
+<span class="cuando">Semana 7</span>
+<div>
+<b>Subir el techo de 400 a 520 mil MXN y mover los avisos completos de la semana 8 a la 11.</b>
+<p>Director de Experiencia del Cliente, con visto bueno de TI. La integración con el despacho no estaba en el estimado.</p>
+<p class="sirvio"> Todavía no hay un dato nuevo de «Siniestros abiertos que reciben aviso». Se revisa en la semana 11.</p>
+</div>
+<button type="button" class="boton chico" aria-label="Editar Subir el techo de 400 a 520 mil MXN y mover los avisos completos de la semana 8 a la 11.">Editar</button>
+</li>
+</ul>
+</section>
+<section>
+<div class="cabeza">
+<h2>Resumen para enviar</h2>
+<div class="fila">
+<button type="button" class="boton ">Copiar resumen</button>
+<button type="button" class="boton ">Imprimir</button>
+</div>
+</div>
+<pre class="resumen">Estatus sin llamar · Semana 7 · Fuera de tolerancia
+
+¿Vamos bien? No. 5 de 5 indicadores en rojo. Siniestros abiertos que reciben aviso: 34%, meta 90%.
+¿Qué viene? 1 riesgo ya ocurrió. Los avisos dicen «sigue en revisión» y las llamadas no bajan.
+¿Qué cambia? Nada espera respuesta. El acta va en la versión 2.
+¿Quién decide? Ya se decidió. Falta ver si sirve. 5 asuntos críticos tienen decisión tomada.
+
+Por qué:
+- Siniestros abiertos que reciben aviso: 34%. Límite rojo 60%, meta 90%. Responde: PM del proyecto.
+- Contactos que preguntan por estatus: 44%. Límite rojo 40%, meta 30%. Responde: Dirección de Siniestros.
+- Abandono de llamadas: 19%. Límite rojo 17%, meta 10%. Responde: Dirección de Siniestros.
+
+Decisión tomada esta semana (Director de Experiencia del Cliente): Cambiar el aviso: fecha estimada y siguiente paso, alimentado por un archivo diario del despacho. Primero autos y los siniestros de GIB.</pre>
+</section></main>
+<!-- ===== #mensajes ===== -->
+<main class="ancho muestra"><div class="pregunta">
+<h1 tabindex="-1">Mensajes</h1>
+<p class="respuesta">Pega un correo, una minuta o un chat. Claude propone qué registrar y cita de dónde lo sacó. Tú decides qué entra.</p>
+</div>
+<div class="dos">
+<section>
+<div class="cabeza">
+<h2>1. El mensaje</h2>
+<div class="fila">
+</div>
+</div>
+<div class="campo">
+<label for="m-fuente">De dónde viene</label>
+<input id="m-fuente" placeholder="Correo de TI, 12 de octubre">
+</div>
+<div class="campo">
+<label for="m-texto">Texto completo</label>
+<span class="ayuda">Quita antes nombres de clientes, cuentas y datos personales.</span>
+<textarea id="m-texto" rows="9">
+</textarea>
+</div>
+</section>
+<section>
+<div class="cabeza">
+<h2>2. Lo que propone Claude</h2>
+<div class="fila">
+</div>
+</div>
+<details open="">
+<summary>Hacerlo con Claude en otra ventana</summary>
+<ol class="pasos">
+<li>
+<button type="button" class="boton ">Copiar instrucción para Claude</button>
+</li>
+<li>Pégala en Claude y copia su respuesta.</li>
+<li>
+<label for="m-resp">Pega aquí la respuesta</label>
+<textarea id="m-resp" rows="4">
+</textarea>
+<div class="fila">
+<button type="button" class="boton fuerte">Revisar propuestas</button>
+<label class="boton">Abrir archivo<input type="file" class="solo-lector" accept=".json,.txt">
+</label>
+</div>
+</li>
+</ol>
+</details>
+</section>
+</div>
+<div class="nota" role="status">
+<b>1 propuesta por decidir.</b>
+</div>
+<section>
+<div class="cabeza">
+<h2>Por decidir</h2>
+<div class="fila">
+</div>
+</div>
+<ul class="tarjetas">
+<li class="tarjeta ia">
+<div class="cabeza">
+<h3>Registrar una señal</h3>
+<small>Correo del despacho · semana 7</small>
+</div>
+<blockquote>Perdimos a dos ajustadores</blockquote>
+<p>Es la señal del riesgo del despacho.</p>
+<div class="tabla">
+<table>
+<caption class="solo-lector">Antes y después</caption>
+<thead>
+<tr>
+<th scope="col">Campo</th>
+<th scope="col">Hoy</th>
+<th scope="col">Quedaría</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row" data-t="Campo">Toca</th>
+<td data-t="Hoy">Nada</td>
+<td data-t="Quedaría">
+<b>Los avisos dicen «sigue en revisión» y las llamadas no bajan.</b>
+</td>
+</tr>
+<tr>
+<th scope="row" data-t="Campo">Qué se vio</th>
+<td data-t="Hoy">Nada</td>
+<td data-t="Quedaría">
+<b>El despacho perdió a dos ajustadores</b>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="fila">
+<button type="button" class="boton chico fuerte">Aprobar</button>
+<button type="button" class="boton chico">Corregir y aprobar</button>
+<button type="button" class="boton chico">Rechazar</button>
+</div>
+</li>
+</ul>
+</section>
+<section>
+<div class="cabeza">
+<h2>Lo que la IA puede hacer aquí</h2>
+<div class="fila">
+<button type="button" class="boton ">Agregar permiso</button>
+</div>
+</div>
+</section></main>
+<!-- ===== #patrocinador ===== -->
+<main class="ancho muestra"><div class="patrocinador">
+<div class="cabeza">
+<p class="tenue">Estatus sin llamar · Semana 7</p>
+<button type="button" class="boton chico no-imprime">Volver</button>
+</div>
+<h1 tabindex="-1">
+<span class="marca rojo">
+<span class="forma" aria-hidden="true">
+</span>Fuera de tolerancia</span>
+</h1>
+<div class="tarjeta pide">
+<h2>Esta semana ya se decidió.</h2>
+<p>Cambiar el aviso: fecha estimada y siguiente paso, alimentado por un archivo diario del despacho. Primero autos y los siniestros de GIB.</p>
+<p class="tenue">Decidió Director de Experiencia del Cliente.</p>
+</div>
+<h2>Por qué</h2>
+<ul class="lista">
+<li>
+<span class="marca rojo">
+<span class="forma" aria-hidden="true">
+</span>
+</span>
+<div>
+<b>Siniestros abiertos que reciben aviso: 34%</b>
+<p>Límite rojo 60%, meta 90%. Responde: PM del proyecto.</p>
+</div>
+</li>
+<li>
+<span class="marca rojo">
+<span class="forma" aria-hidden="true">
+</span>
+</span>
+<div>
+<b>Contactos que preguntan por estatus: 44%</b>
+<p>Límite rojo 40%, meta 30%. Responde: Dirección de Siniestros.</p>
+</div>
+</li>
+</ul>
+<h2>Los números</h2>
+<div class="datos">
+<div class="dato">
+<span>Siniestros abiertos que reciben aviso</span>
+<strong>34%</strong>
+<span class="marca rojo">
+<span class="forma" aria-hidden="true">
+</span>Fuera de tolerancia</span>
+<small>Meta 90%</small>
+</div>
+<div class="dato">
+<span>Contactos que preguntan por estatus</span>
+<strong>44%</strong>
+<span class="marca rojo">
+<span class="forma" aria-hidden="true">
+</span>Fuera de tolerancia</span>
+<small>Meta 30%</small>
+</div>
+<div class="dato">
+<span>Abandono de llamadas</span>
+<strong>19%</strong>
+<span class="marca rojo">
+<span class="forma" aria-hidden="true">
+</span>Fuera de tolerancia</span>
+<small>Meta 10%</small>
+</div>
+<div class="dato">
+<span>Siniestros dentro del SLA de 10 días del despacho</span>
+<strong>41%</strong>
+<span class="marca rojo">
+<span class="forma" aria-hidden="true">
+</span>Fuera de tolerancia</span>
+<small>Meta 80%</small>
+</div>
+</div>
+</div></main>
+</body></html>

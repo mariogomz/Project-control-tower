@@ -1,0 +1,40 @@
+# Los mensajes que escribes
+
+Copia, cambia lo que está entre corchetes y envía. La torre se hace con tres mensajes; los demás la mejoran.
+
+## 1 · Que Claude te entreviste
+
+> /entrevista
+> En `datos/` está el bloque POS de mi equipo. Pregúntame lo que falte.
+
+## 2 · Que la construya (sesión nueva)
+
+> /construir todo
+> Constrúyela completa según SPEC.md. Ábrela, úsala como la usaría yo y no me digas que terminaste hasta que pase «Queda terminado cuando».
+
+Si vas a trabajar una sesión por pregunta, cambia `todo` por `indicadores`, `riesgos`, `cambios`, `decidir` o `mensajes`.
+
+## 3 · Que alguien que no la hizo la critique
+
+> /critica
+
+## Cuando algo no quedó
+
+> Esperaba [qué] y pasó [qué]. Lo hice así: [pasos]. Encuentra la causa, corrígela y pruébala tú antes de avisarme.
+
+Si a la segunda no queda, abre una sesión nueva y pregunta: «¿Qué te faltaba saber para hacerlo bien a la primera?». Luego:
+
+> Guarda esa regla en MEMORIA.md para que no vuelva a pasar.
+
+## Cuando quieres algo tuyo
+
+> /tarjeta Quiero vigilar [qué] porque cuando falla decidimos [qué].
+
+## Cada semana
+
+> /semana
+> Es la semana [número]. Los mensajes están en `datos/mensajes/`.
+
+## Para enseñarla
+
+> Publica torre.html como una página privada mía, con datos compartidos y permiso para usar Claude dentro de la página. Dime el enlace y cómo la comparto con mi equipo.
