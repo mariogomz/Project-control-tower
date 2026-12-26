@@ -14,6 +14,19 @@ Agentes sin contexto hicieron de equipo: recibieron la carpeta inicial, contesta
 
 La entrevista ocupó 32 segundos de trabajo de Claude cuando recibió las respuestas juntas. En clase manda el tiempo que tarde el equipo en contestar.
 
+## Con carpeta y sin carpeta, usadas por un patrocinador
+
+Otro agente usó las dos torres de Opus en un navegador, sin saber cómo se hizo cada una.
+
+| | Con la carpeta | Solo con un párrafo |
+|---|---|---|
+| Leer un correo y proponer registros con cita | Sí; detectó una orden escondida y rechazó una cita falsa | No existe |
+| Avisar cuando un dato pasa a ámbar | Sí | El estado general siguió «sin alertas» |
+| Pantalla para el patrocinador | Aparte y corta | Mezclada con tablas largas |
+| Abrir con el proyecto ya cargado | No: había que teclear parte | Sí |
+
+La segunda tardó la mitad y se ve bien. Lo que le falta no se nota hasta que se usa. De ella tomamos la última fila: ahora `/construir todo` deja `datos/mi-torre.json` con el proyecto del equipo. También aclaramos que un riesgo alto nunca deja «¿Qué viene?» en verde.
+
 ## Por partes
 
 | Parte | Minutos |

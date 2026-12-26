@@ -75,7 +75,7 @@ Un cambio `solicitado` que lleva dos semanas sin respuesta es `atencion` (`refs:
 
 ## Las cuatro tarjetas del inicio
 
-Cada una responde con una frase y un dato, no con un número suelto: «No. 4 de 5 indicadores en rojo.» · «1 riesgo ya ocurrió.» · «Nada espera respuesta. El acta va en la versión 2.» · «Falta pedir una decisión.» Si no hay datos, dice qué falta. El patrocinador sin nada pendiente lee «Esta semana no necesitamos nada de ti.»
+Cada una responde con una frase y un dato, no con un número suelto: «No. 4 de 5 indicadores en rojo.» · «1 riesgo ya ocurrió.» · «Nada espera respuesta. El acta va en la versión 2.» · «Falta pedir una decisión.» Si no hay datos, dice qué falta. «¿Qué viene?» nombra el riesgo alto abierto aunque nada avise, y entonces no queda en verde. «¿Quién decide?» queda en rojo si hay una alerta crítica sin atender y nadie ha pedido la decisión. El patrocinador sin nada pendiente lee «Esta semana no necesitamos nada de ti.»
 
 ## Propuestas de la IA
 

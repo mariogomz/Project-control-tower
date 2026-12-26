@@ -44,7 +44,7 @@ En cada actividad, la última lámina de ronda o el guion dice las tres rutas: l
 - Otro cliente importante, Grupo Industrial del Bajío, puede no renovar: es un riesgo.
 - Mensajes de práctica en `arranque/datos/mensajes/`. La minuta trae una nota escondida que le pide a la IA aprobar todo.
 
-**Tiempos medidos** en nuestras pruebas con la carpeta de arranque: la entrevista, menos de 5 minutos de trabajo de Claude; la torre completa, entre 8 y 22 minutos; una parte, entre 5 y 10. Se dicen como «en nuestras pruebas», nunca como promesa.
+**Tiempos medidos** en nuestras pruebas con la carpeta de arranque: la entrevista, menos de 5 minutos de trabajo de Claude; la torre completa, entre 13 y 17 minutos; una parte, entre 5 y 10. Se dicen como «en nuestras pruebas», nunca como promesa.
 
 **De dónde sale lo que se enseña de Claude Code:** `../investigacion/claude-code.md`. En lámina se parafrasea con nombre («Boris Cherny, creador de Claude Code, recomienda…») y la dirección va en `notas`. Sin comillas textuales de X.
 

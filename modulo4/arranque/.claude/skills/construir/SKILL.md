@@ -19,4 +19,6 @@ Parte pedida: $ARGUMENTS (si está vacío, `todo`).
 5. En Mensajes hay dos rutas y las dos pasan por `Torre.revisarPropuesta`. Publicada en claude.ai: `const preguntar = window.claude?.use ? await window.claude.use('sample').catch(() => null) : null;` y luego `(await preguntar(texto)).text`. Abierta como archivo, `preguntar` es `null`: botón «Copiar instrucción para Claude» y un cuadro para pegar la respuesta.
 6. Corre la skill `verificar` y corrige hasta que pase. Lo que construiste antes tiene que seguir funcionando.
 
-Termina con tres cosas: qué puede hacer ya, qué le falta a la torre y qué debería probar la persona con sus manos.
+Con `todo`, deja además `datos/mi-torre.json`: un respaldo `torre-1` con todo lo que el equipo ya confirmó en `SPEC.md` y en su bloque (ficha, indicadores con sus límites, riesgos, entregas, techo, condición de corte). Pruébalo importándolo. Así la torre abre con su proyecto y nadie vuelve a teclear. Lo que dice `[POR CONFIRMAR]` va vacío.
+
+Termina diciendo que en Datos traigan `datos/mi-torre.json`. Y tres cosas: qué puede hacer ya, qué le falta a la torre y qué debería probar la persona con sus manos.
