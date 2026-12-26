@@ -8,6 +8,7 @@ Agentes sin contexto hicieron de equipo: recibieron la carpeta inicial, contesta
 |---|---|---|---|
 | Carpeta inicial, con navegador | Opus | 16.4 | 24 de 24 |
 | Carpeta inicial corregida, con navegador | Opus | 15.4 | 24 de 24 |
+| La misma, segunda corrida | Opus | 15.7 | 24 de 24 |
 | Carpeta inicial, sin navegador | Opus | 15.9 | 24 de 24 |
 | Carpeta inicial, sin navegador | Sonnet | 12.8 | 24 de 24 |
 | Carpeta sin los cimientos (guardado, autorrevisión y aspecto) | Opus | 16.5 | 21 de 24 |
