@@ -48,13 +48,13 @@ const Almacen = (() => {
   const limpiar = o => { const x = { ...o }; delete x._v; delete x._sello; return x; };
 
   // Guarda un registro. version: la que la persona tenía enfrente cuando empezó a editar.
-  async function guardar(col, id, obj, { quien, accion, origen = 'persona', version } = {}) {
+  async function guardar(col, id, obj, { quien, accion, origen = 'persona', version, grupo } = {}) {
     try {
       const antes = await fresco(col, id);
       if (version !== undefined && (antes?._v || 0) !== version) throw new Conflicto('Alguien cambió este registro mientras lo editabas.');
       const listo = { ...limpiar(copia(obj)), id: claveDe(col, id), _v: (antes?._v || 0) + 1, _sello: azar() };
       if (!await grabar(col, id, listo)) throw new Conflicto('Alguien guardó este registro al mismo tiempo que tú.');
-      if (col !== 'propuestas') await apuntar({ quien, accion, origen, coleccion: col, objetivo: listo.id, antes: antes && limpiar(antes), despues: limpiar(listo) });
+      if (col !== 'propuestas') await apuntar({ quien, accion, origen, ...(grupo && { grupo }), coleccion: col, objetivo: listo.id, antes: antes && limpiar(antes), despues: limpiar(listo) });
       avisar(); return listo;
     } catch (e) { throw traducir(e); }
   }
@@ -66,12 +66,12 @@ const Almacen = (() => {
     }
     throw new Error('No se guardó: varias personas están creando registros a la vez. Vuelve a intentar.');
   }
-  async function borrar(col, id, { quien, accion, version } = {}) {
+  async function borrar(col, id, { quien, accion, version, grupo } = {}) {
     try {
       const antes = await fresco(col, id);
       if (version !== undefined && (antes?._v || 0) !== version) throw new Conflicto('Alguien cambió este registro mientras lo editabas.');
       await grabar(col, id, null);
-      if (col !== 'propuestas') await apuntar({ quien, accion, origen: 'persona', coleccion: col, objetivo: id, antes: antes && limpiar(antes), despues: null });
+      if (col !== 'propuestas') await apuntar({ quien, accion, origen: 'persona', ...(grupo && { grupo }), coleccion: col, objetivo: id, antes: antes && limpiar(antes), despues: null });
       avisar();
     } catch (e) { throw traducir(e); }
   }

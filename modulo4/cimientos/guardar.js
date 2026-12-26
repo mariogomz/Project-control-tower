@@ -10,7 +10,13 @@ const Guardar = (() => {
   const enD = (col, id) => col === 'ficha' ? (D.ficha.id ? D.ficha : null) : D[col][id] || null;
   function poner(col, id, obj) { if (col === 'ficha') D.ficha = obj || {}; else if (obj) D[col][id] = obj; else delete D[col][id]; }
 
-  class Conflicto extends Error {}
+  // Lleva quién lo cambió y, en .actual, cómo quedó: sirve para mostrar las dos versiones sin perder lo escrito.
+  class Conflicto extends Error {
+    constructor(col, id, actual) {
+      const h = Object.values(D.historial).filter(x => x.coleccion === col && x.objetivo === id).sort((a, b) => a.cuando < b.cuando ? -1 : 1).at(-1);
+      super(`${h?.quien || 'Otra persona'} cambió este registro mientras lo editabas. Lo que escribiste sigue aquí: compáralo y decide.`); this.actual = actual ? limpiar(actual) : null;
+    }
+  }
 
   // ---- navegador
   const caja = {
@@ -40,9 +46,12 @@ const Guardar = (() => {
     if (/rate/i.test(c)) return new Error('Hay demasiados cambios al mismo tiempo. Espera unos segundos y vuelve a guardar.');
     return e instanceof Error && !c ? e : new Error('No se guardó. Revisa tu conexión y vuelve a intentar.');
   }
+  let grupo = null; // la decisión que se está guardando: varios registros que se deshacen juntos
   async function apuntar(m) {
     const cuando = new Date().toISOString(), id = cuando.replace(/\D/g, '').slice(0, 17) + '-' + azar().slice(0, 4);
-    try { await grabar('historial', id, { id, cuando, _sello: azar(), ...m }); } catch (e) { console.warn('historial', e); }
+    const x = { id, cuando, _sello: azar(), ...m, ...(grupo ? { grupo: grupo.id, paso: grupo.pasos.length, decision: grupo.accion } : {}) };
+    if (grupo && !m.deshace) grupo.pasos.push(x);
+    try { await grabar('historial', id, x); } catch (e) { console.warn('historial', e); }
   }
   // Siguiente identificador: I1, I2, I3… según el prefijo de la colección.
   function siguienteId(col, mapa) {
@@ -55,12 +64,13 @@ const Guardar = (() => {
 
   // Guarda un registro. version: la que la persona tenía enfrente cuando empezó a editar.
   async function guardar(col, id, obj, { quien, accion, origen = 'persona', version } = {}) {
+    quien ||= grupo?.quien; accion ||= grupo?.accion;
     try {
       const antes = await fresco(col, id);
-      if (version !== undefined && (antes?._v || 0) !== version) throw new Conflicto('Alguien cambió este registro mientras lo editabas.');
+      if (version !== undefined && (antes?._v || 0) !== version) throw new Conflicto(col, claveDe(col, id), antes);
       const listo = { ...limpiar(copia(obj)), id: claveDe(col, id), _v: (antes?._v || 0) + 1, _sello: azar() };
-      if (!await grabar(col, id, listo)) throw new Conflicto('Alguien guardó este registro al mismo tiempo que tú.');
-      if (col !== 'propuestas') await apuntar({ quien, accion, origen, coleccion: col, objetivo: listo.id, antes: antes && limpiar(antes), despues: limpiar(listo) });
+      if (!await grabar(col, id, listo)) throw new Conflicto(col, listo.id, await fresco(col, id));
+      if (col !== 'propuestas' || grupo) await apuntar({ quien, accion, origen, coleccion: col, objetivo: listo.id, antes: antes && limpiar(antes), despues: limpiar(listo) });
       avisar(); return listo;
     } catch (e) { throw traducir(e); }
   }
@@ -73,13 +83,39 @@ const Guardar = (() => {
     throw new Error('No se guardó: varias personas están creando registros a la vez. Vuelve a intentar.');
   }
   async function borrar(col, id, { quien, accion, version } = {}) {
+    quien ||= grupo?.quien; accion ||= grupo?.accion;
     try {
       const antes = await fresco(col, id);
-      if (version !== undefined && (antes?._v || 0) !== version) throw new Conflicto('Alguien cambió este registro mientras lo editabas.');
+      if (version !== undefined && (antes?._v || 0) !== version) throw new Conflicto(col, claveDe(col, id), antes);
       await grabar(col, id, null);
-      if (col !== 'propuestas') await apuntar({ quien, accion, origen: 'persona', coleccion: col, objetivo: id, antes: antes && limpiar(antes), despues: null });
+      if (col !== 'propuestas' || grupo) await apuntar({ quien, accion, origen: 'persona', coleccion: col, objetivo: id, antes: antes && limpiar(antes), despues: null });
       avisar();
     } catch (e) { throw traducir(e); }
+  }
+  // Una decisión toca varios registros (la propuesta y su dato; el cambio y el acta). Lo que se guarda adentro queda junto:
+  // si algo falla no queda a medias, y «Deshacer» regresa todo de una vez.
+  async function decidir({ quien, accion }, pasos) {
+    if (grupo) return pasos();
+    const g = grupo = { id: azar(), quien, accion, pasos: [] };
+    try { const r = await pasos(); grupo = null; avisar(); return r; } catch (e) { grupo = null; await regresar(g.pasos, { quien, accion: 'No se completó: ' + accion, deshace: g.id }).catch(() => {}); throw e; }
+  }
+  const sinLlaves = o => { if (!o) return 'null'; const x = limpiar(o); return JSON.stringify(Object.keys(x).sort().map(k => [k, x[k]])); };
+  async function regresar(pasos, m) {
+    const alReves = [...pasos].sort((a, b) => b.paso - a.paso), ultimo = {};
+    for (const p of alReves) ultimo[p.coleccion + '/' + p.objetivo] ||= p;
+    for (const p of Object.values(ultimo)) if (sinLlaves(await fresco(p.coleccion, p.objetivo)) !== sinLlaves(p.despues)) throw new Error('No se puede deshacer: uno de esos registros ya cambió después. Corrígelo a mano.');
+    for (const p of alReves) { const hay = await fresco(p.coleccion, p.objetivo); await grabar(p.coleccion, p.objetivo, p.antes ? { ...p.antes, _v: (hay?._v || 0) + 1, _sello: azar() } : null); }
+    await apuntar({ ...m, origen: 'persona', coleccion: 'todo', objetivo: '', antes: null, despues: null }); avisar();
+  }
+  // La última decisión que todavía se puede deshacer: { grupo, accion, quien, cuando } o null.
+  function ultima() {
+    const h = Object.values(D.historial), ya = new Set(h.map(x => x.deshace).filter(Boolean));
+    const p = h.filter(x => x.grupo && !ya.has(x.grupo)).sort((a, b) => a.cuando < b.cuando ? -1 : 1).at(-1);
+    return p ? { grupo: p.grupo, accion: p.decision, quien: p.quien, cuando: p.cuando } : null;
+  }
+  async function deshacer({ quien } = {}) {
+    const u = ultima(); if (!u) throw new Error('No hay ninguna decisión que deshacer.');
+    try { await regresar(Object.values(D.historial).filter(x => x.grupo === u.grupo), { quien, accion: 'Deshizo: ' + u.accion, deshace: u.grupo }); return u; } catch (e) { throw traducir(e); }
   }
   // Reemplaza todo: cargar ejemplo, importar respaldo o bloque, borrar.
   async function reemplazar(datos, { quien, accion, avance = () => {} }) {
@@ -133,11 +169,11 @@ const Guardar = (() => {
   }
   const respaldo = () => ({ formato: 'torre-1', fecha: new Date().toISOString(), datos: Object.fromEntries(COLS.map(c => [c, copia(D[c])])) });
   // Respaldo a un archivo. Dentro de claude.ai el navegador no deja descargar: ahí se copia el texto.
-  function descargar(nombre = 'respaldo.json') {
+  function descargar(nombre = Ayuda.nombreRespaldo(D.ficha.proyecto)) {
     if (window.claude?.use) return false;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(respaldo(), null, 1)], { type: 'application/json' })); a.download = nombre;
     document.body.append(a); a.click(); a.remove(); return true;
   }
-  return { abrir, guardar, crear, borrar, reemplazar, respaldo, descargar, Conflicto, get datos() { return D; }, get modo() { return modo; }, version: (c, id) => enD(c, id)?._v || 0 };
+  return { abrir, guardar, crear, borrar, decidir, ultima, deshacer, reemplazar, respaldo, descargar, Conflicto, get datos() { return D; }, get modo() { return modo; }, version: (c, id) => enD(c, id)?._v || 0 };
 })();

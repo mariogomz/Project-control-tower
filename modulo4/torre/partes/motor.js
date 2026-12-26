@@ -11,6 +11,7 @@ const Motor = (() => {
     if (typeof texto === 'number') return { valor: Number.isFinite(texto) ? texto : null };
     let t = llano(texto);
     if (!t) return { valor: null };
+    const pte = parte(t); if (pte) return { valor: null, propone: pte.valor, error: `¿Quieres decir ${pte.valor}%? Escríbelo así.` };
     // en dinero, tres cifras tras la coma o el punto son miles: «$200,000» = 200000
     const pesos = dinero || /\$|€|\b(mxn|usd|cop|clp|ars|pen|eur|pesos?|dolar(es)?|euros?|soles)\b/.test(t);
     let factor = 1;
@@ -35,6 +36,12 @@ const Motor = (() => {
     }
     const valor = Number(n) * factor;
     return Number.isFinite(valor) ? { valor: Math.round(valor * 1e6) / 1e6 } : { valor: null, error: 'No entiendo ese número.' };
+  }
+  // «2 de 5» o «2/5»: se propone 40 y una persona lo confirma. Solo sirve para lo que se mide en porcentaje.
+  function parte(texto) {
+    const m = llano(texto).match(/^(\d+(?:[.,]\d+)?)\s*(?:de(?:\s+(?:cada|los|las|un total de))?|\/)\s*(\d+(?:[.,]\d+)?)\b/);
+    const [a, b] = m ? [Number(m[1].replace(',', '.')), Number(m[2].replace(',', '.'))] : [];
+    return m && b > 0 && a <= b ? { valor: Math.round(a / b * 1000) / 10, escrito: `${m[1]} de ${m[2]}` } : null;
   }
   const PALABRAS = { un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20, treinta: 30 };
   function numerosEn(texto) {
@@ -70,11 +77,17 @@ const Motor = (() => {
   // ---------- reglas de color
   function colorIndicador(ind, valor) {
     if (vacio(valor)) return 'sin_dato';
+    if (vacio(ind.meta)) return 'sin_meta';
     if (vacio(ind.ambar) && vacio(ind.rojo)) return 'sin_limites';
     const s = ind.sentido === 'baja' ? -1 : 1;           // justo en el límite conserva el color mejor
     if (!vacio(ind.rojo) && s * valor < s * ind.rojo) return 'rojo';
     if (!vacio(ind.ambar) && s * valor < s * ind.ambar) return 'ambar';
     return 'verde';
+  }
+  // sin color no hay opinión: la razón siempre se dice completa
+  const GRISES = ['sin_dato', 'sin_meta', 'sin_limites', 'no_aplica'];
+  function razonGris(color, ind) {
+    return { sin_dato: 'falta el dato', sin_meta: 'falta la meta', sin_limites: 'faltan los límites', no_aplica: `los límites cuentan desde la semana ${ind.desde_semana || 1}` }[color] || '';
   }
   function tendencia(ind, serie) {
     if (serie.length < 2) return 'sin tendencia';
@@ -192,7 +205,9 @@ const Motor = (() => {
 
     alertas.sort((a, b) => (a.sev === b.sev ? 0 : a.sev === 'critica' ? -1 : 1));
     const hayPulso = [...lista(d.mediciones), ...lista(d.avance), ...lista(d.gasto), ...lista(d.senales)].some(x => x.semana <= w);
-    const estado = !hayPulso ? 'sin_datos' : alertas.some(a => a.sev === 'critica') ? 'rojo' : alertas.length ? 'ambar' : 'verde';
+    // si ningún indicador puede opinar todavía, la torre tampoco opina
+    const mudos = indicadores.length > 0 && indicadores.every(i => GRISES.includes(i.color));
+    const estado = !hayPulso || mudos ? 'sin_datos' : alertas.some(a => a.sev === 'critica') ? 'rojo' : alertas.length ? 'ambar' : 'verde';
     return { semana: w, estado, alertas, indicadores, hitos, riesgos, supuestos, cambios, decisiones: decs, senales: sen,
       plan: { total, real, planeado, gastado, valor, ritmo, rinde, costoFinal, finPlan, finPron, pesoTotal } };
   }
@@ -202,12 +217,41 @@ const Motor = (() => {
   const versionEn = (f, w) => Math.max(1, ...(f?.versiones || []).filter(v => v.semana <= w).map(v => v.version));
   // lo que se le pide al que decide: abierta hasta la semana en que se cierra
   const peticionesEn = (d, w) => lista(d.peticiones).filter(p => p.semana <= w).map(p => ({ ...p, abierta: p.estado === 'abierta' || (p.semana_cierre ?? 0) > w }));
+  const ultimoDato = (d, ind, w) => lista(d.mediciones).filter(m => m.indicador === ind && m.semana <= w && !vacio(m.valor)).sort((a, b) => a.semana - b.semana).at(-1) || null;
+  // con qué dato se escribió una petición; si es vieja y no lo guardó, se busca el que había esa semana
+  function datoDePeticion(d, p, w) {
+    const id = p.dato?.indicador || (p.refs || []).find(k => d.indicadores?.[k]), ind = d.indicadores?.[id];
+    if (!ind) return null;
+    const m = p.dato || ultimoDato(d, id, p.semana), hoy = ultimoDato(d, id, w);
+    if (!m || vacio(m.valor)) return null;
+    return { ind, valor: m.valor, semana: m.semana, hoy: hoy?.valor ?? null, semana_hoy: hoy?.semana ?? null, cambio: !!hoy && hoy.valor !== m.valor };
+  }
+  // las opciones se escriben una por línea; la letra sale del orden y no se guarda
+  const opcionesDe = t => String(t || '').split('\n').map(x => limpio(x).replace(/^(?:opci[oó]n\s+)?[a-h][).:]\s+/i, '').replace(/^[-•]\s*/, '')).filter(Boolean).map((texto, i) => ({ letra: String.fromCharCode(65 + i), texto }));
+  const esPregunta = t => /\?\s*$/.test(limpio(t));
+  // lo que hay que decidir: peticiones abiertas y asuntos críticos que nadie ha pedido ni decidido
+  function porDecidir(d, e) {
+    const abiertas = peticionesEn(d, e.semana).filter(p => p.abierta), pedidos = new Set(abiertas.flatMap(p => p.refs || []));
+    const sueltos = e.alertas.filter(a => a.sev === 'critica' && !a.decision && !(a.refs || []).some(k => pedidos.has(k)));
+    return { abiertas, sueltos };
+  }
+  // datos de personas que no deberían pegarse en un chat
+  function delicados(texto) {
+    const t = llano(texto).replace(/\b\d{4}-\d{2}-\d{2}\b/g, ' '), s = [];
+    if (/[\w.+-]+@[\w-]+\.[a-z]{2,}/.test(t)) s.push('un correo');
+    if ([...t.matchAll(/(\$\s*)?\+?\(?\d[\d\s().-]{6,}\d/g)].some(m => { const n = m[0].replace(/\D/g, '').length; return !m[1] && n >= 8 && n <= 15; })) s.push('un teléfono');
+    if (/\b(enferm|embaraz|cancer|diabet|vih\b|discapacidad|incapacidad medica|licencia medica|cirugia|hospital|medicament|depresion|ansiedad|historia clinica|expediente (medico|clinico)|diagnostico (medico|clinico)|diagnosticaron|padecimiento|tratamiento medico|lesion)/.test(t)) s.push('datos de salud');
+    return s;
+  }
   // cada decisión puede decir qué indicador debía moverse y cuándo revisarlo: así la semana siguiente se comprueba si sirvió
   function revisionesEn(d, w) {
-    return lista(d.decisiones).filter(x => x.semana <= w && x.indicador && d.indicadores?.[x.indicador]).map(x => {
-      const ind = d.indicadores[x.indicador], val = k => lista(d.mediciones).filter(m => m.indicador === ind.id && m.semana <= k && !vacio(m.valor)).sort((a, b) => a.semana - b.semana).at(-1);
+    return lista(d.decisiones).filter(x => x.semana <= w && (d.indicadores?.[x.indicador] || !vacio(x.revisar))).map(x => {
+      const ind = d.indicadores?.[x.indicador] || null, contestada = !vacio(x.sirvio) && (x.sirvio_semana ?? 0) <= w, toca = !vacio(x.revisar) && w >= x.revisar;
+      const base = { ...x, ind, contestada, toca, pendiente: toca && !(contestada && x.sirvio !== 'todavia_no') };
+      if (!ind) return { ...base, antes: null, ahora: null, movio: 'sin_dato' };
+      const val = k => lista(d.mediciones).filter(m => m.indicador === ind.id && m.semana <= k && !vacio(m.valor)).sort((a, b) => a.semana - b.semana).at(-1);
       const a = val(x.semana), b = val(w), nuevo = a && b && b.semana > a.semana, dif = nuevo ? (b.valor - a.valor) * (ind.sentido === 'baja' ? -1 : 1) : null;
-      return { ...x, ind, antes: a?.valor ?? null, ahora: b?.valor ?? null, toca: !vacio(x.revisar) && w >= x.revisar, movio: dif === null ? 'sin_dato' : dif > 0 ? 'mejoro' : dif < 0 ? 'empeoro' : 'igual' };
+      return { ...base, antes: a?.valor ?? null, ahora: b?.valor ?? null, movio: dif === null ? 'sin_dato' : dif > 0 ? 'mejoro' : dif < 0 ? 'empeoro' : 'igual' };
     });
   }
   const nombresDe = d => Object.fromEntries([...lista(d.indicadores).map(x => [x.id, x.nombre]), ...lista(d.riesgos).map(x => [x.id, x.riesgo]), ...lista(d.supuestos).map(x => [x.id, x.supuesto]), ...lista(d.hitos).map(x => [x.id, x.hito]), ...lista(d.cambios).map(x => [x.id, x.solicitud])]);
@@ -234,6 +278,7 @@ const Motor = (() => {
     falta(f.inicio, 'La fecha de inicio', 'datos', 'ficha', 'principal');
     falta(f.presupuesto, 'El techo de presupuesto', 'datos', 'ficha', 'principal');
     for (const i of lista(d.indicadores)) {
+      if (vacio(i.meta)) h.push({ texto: `La meta de «${i.nombre}»`, vista: 'indicadores', col: 'indicadores', id: i.id });
       if (vacio(i.ambar) && vacio(i.rojo)) h.push({ texto: `Los límites de «${i.nombre}»`, vista: 'indicadores', col: 'indicadores', id: i.id });
       falta(i.dueno, `Quién responde por «${i.nombre}»`, 'indicadores', 'indicadores', i.id);
     }
@@ -319,12 +364,14 @@ REGLAS
 - Usa los registros que ya existen antes de crear otros. Máximo 4 propuestas; si no hay nada que registrar, devuelve [].
 - Escribe en español claro.${lista(d.permisos).filter(p => p.nivel === 'nunca').map(p => `\n- Nunca: ${p.accion}`).join('')}
 
-PROYECTO: ${f.proyecto || ''}. Semana ${w}. De: ${f.a || ''} A: ${f.b || ''}
+SEMANA QUE SE ESTÁ REGISTRANDO: ${w}
+PROYECTO: ${f.proyecto || ''}. De: ${f.a || ''} A: ${f.b || ''}
 INDICADORES\n${fila(e.indicadores, i => `${i.id} · ${i.nombre} (${i.unidad || ''}) último: ${formato(i.valor, i.unidad)}`)}
 RIESGOS\n${fila(e.riesgos, r => `${r.id} · ${r.riesgo} · señal temprana: ${r.senal_temprana || ''} · ${r.estado}`)}
 SUPUESTOS\n${fila(e.supuestos, s => `${s.id} · ${s.supuesto} · ${s.estado}`)}
 ENTREGAS\n${fila(e.hitos, h => `${h.id} · ${h.hito} · ${h.estado} ${h.avance}% · plan semana ${h.semana_plan}`)}
 CAMBIOS\n${fila(e.cambios, c => `${c.id} · ${c.solicitud} · ${c.estado}`)}
+PETICIONES ABIERTAS (ya se pidieron; si el mensaje las contesta, dilo en "pregunta": la respuesta la registra una persona)\n${fila(peticionesEn(d, w).filter(p => p.abierta), p => `${p.id} · ${p.pido} · a: ${p.a_quien || 'por confirmar'} · para: ${p.para_cuando || 'por confirmar'}`)}
 
 TIPOS PERMITIDOS y campos de "datos"
 medicion {indicador, valor} · senal {refs: ["R1"], texto} · riesgo_nuevo {riesgo, senal_temprana, respuesta, dueno} · riesgo_estado {estado: con_senales|materializado|mitigado, nota} con "objetivo" · supuesto_estado {estado: validado|en_duda|roto, nota} con "objetivo" · cambio_nuevo {solicitud, quien_pide, impacto_alcance, impacto_tiempo, impacto_costo, impacto_riesgo, impacto_valor} · avance {hito, avance, estado: en_curso|hecho|bloqueado, semana_pronostico}
@@ -372,13 +419,16 @@ ${texto}
     igual('«$200,000» son 200000', numero('$200,000').valor, 200000);
     igual('«200.000» en un campo de dinero son 200000', numero('200.000', true).valor, 200000);
     igual('«1,250» se pregunta', numero('1,250').valor, null);
-    const sube = { sentido: 'sube', ambar: 80, rojo: 60 }, baja = { sentido: 'baja', ambar: 34, rojo: 40 };
+    const sube = { sentido: 'sube', meta: 90, ambar: 80, rojo: 60 }, baja = { sentido: 'baja', meta: 30, ambar: 34, rojo: 40 };
     igual('Justo en el límite rojo queda ámbar', colorIndicador(sube, 60), 'ambar');
     igual('Abajo del límite rojo queda rojo', colorIndicador(sube, 59.9), 'rojo');
     igual('Justo en el límite ámbar queda verde', colorIndicador(sube, 80), 'verde');
     igual('Si menos es mejor, 41 contra 40 es rojo', colorIndicador(baja, 41), 'rojo');
     igual('Sin dato no hay color', colorIndicador(sube, null), 'sin_dato');
-    igual('Sin límites no hay color', colorIndicador({ sentido: 'sube' }, 5), 'sin_limites');
+    igual('Sin límites no hay color', colorIndicador({ sentido: 'sube', meta: 90 }, 5), 'sin_limites');
+    igual('Sin meta no hay color', colorIndicador({ sentido: 'sube', ambar: 80, rojo: 60 }, 5), 'sin_meta');
+    igual('«2 de 5» se propone como 40', parte('2 de 5')?.valor, 40);
+    igual('«7 de 5» no se propone', parte('7 de 5'), null);
     igual('Bajar de 46 a 41 mejora si menos es mejor', tendencia(baja, [{ valor: 46 }, { valor: 41 }]), 'mejora');
     igual('Riesgo 4 × 5 es alto', nivelRiesgo(exposicion({ probabilidad: 4, impacto: 5 })), 'alto');
     igual('Riesgo sin evaluar no se inventa', nivelRiesgo(exposicion({ probabilidad: 4 })), 'sin evaluar');
@@ -386,6 +436,9 @@ ${texto}
     const sano = { ficha: { presupuesto: 100 }, indicadores: { I1: { id: 'I1', ...sube } }, mediciones: { a: { semana: 1, indicador: 'I1', valor: 90 } }, hitos: { H1: { id: 'H1', hito: 'x', semana_plan: 5, peso: 100 } } };
     igual('Un proyecto sano sale verde', calcular(sano, 1).estado, 'verde');
     igual('Sin datos no sale verde', calcular({ indicadores: sano.indicadores }, 1).estado, 'sin_datos');
+    igual('Si los límites aún no cuentan, el estado es gris', calcular({ ...sano, indicadores: { I1: { id: 'I1', ...sube, desde_semana: 4 } }, mediciones: { a: { semana: 1, indicador: 'I1', valor: 10 } } }, 1).estado, 'sin_datos');
+    igual('Las opciones salen con letra', opcionesDe('Sí\nB) No').map(o => o.letra + o.texto), ['ASí', 'BNo']);
+    igual('Un correo y un teléfono se avisan; una fecha no', [delicados('ana@x.com, 55 1234 5678').length, delicados('El 2027-01-04 van 1,250,000').length], [2, 0]);
     igual('Dos cadencias sin medir avisan', calcular(sano, 3).alertas.some(a => a.clave === 'tarde-I1'), true);
     const at0 = { H1: { id: 'H1', hito: 'x', semana_plan: 5, peso: 100 } }, at = calcular({ hitos: at0 }, 6).hitos[0];
     igual('Entrega de la semana 5 abierta en la 6: atraso 2', at.atraso, 2);
@@ -414,5 +467,5 @@ ${texto}
     }
     return r;
   }
-  return { vacio, limpio, llano, lista, numero, numerosEn, formato, plural, cierreSemana, semanaDe, fechaCorta, colorIndicador, exposicion, nivelRiesgo, estadoEn, ultimaSemana, calcular, conHistoria, techoEn, versionEn, peticionesEn, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, revisarPropuesta, instruccionIA, leerRespuestaIA, desdeBloque, autoprueba };
+  return { vacio, limpio, llano, lista, numero, parte, numerosEn, formato, plural, cierreSemana, semanaDe, fechaCorta, colorIndicador, GRISES, razonGris, exposicion, nivelRiesgo, estadoEn, ultimaSemana, calcular, conHistoria, techoEn, versionEn, peticionesEn, ultimoDato, datoDePeticion, opcionesDe, esPregunta, porDecidir, delicados, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, revisarPropuesta, instruccionIA, leerRespuestaIA, desdeBloque, autoprueba };
 })();

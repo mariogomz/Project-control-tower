@@ -18,6 +18,10 @@ Si vas a trabajar una sesión por pregunta, cambia `todo` por `indicadores`, `ri
 
 > /critica
 
+Antes descarga tu respaldo en Datos y muévelo a `datos/`: Claude no ve lo que está en tu navegador. También puedes guardar ahí una captura y decir cuál es:
+
+> /critica datos/captura.png
+
 ## Cuando algo no quedó
 
 > Esperaba [qué] y pasó [qué]. Lo hice así: [pasos]. Encuentra la causa, corrígela y pruébala tú antes de avisarme.
@@ -34,7 +38,11 @@ Si la respuesta es una regla y no una disculpa:
 
 > /tarjeta Quiero vigilar [qué] porque cuando falla decidimos [qué].
 
+Te va a preguntar desde qué número harían algo distinto. Ese límite lo pone el equipo.
+
 ## Cada semana
+
+La rutina completa está en `tu-lunes.md`. Con el respaldo de hoy en `datos/`:
 
 > /semana
 > Es la semana [número]. Los mensajes están en `datos/mensajes/`.

@@ -1,60 +1,71 @@
 sesion: 6
 titulo: Una semana real
 fecha: 2027-02-03
-resultado: Una semana completa cerrada con mensajes reales y tres lecciones guardadas como reglas.
+resultado: Una semana completa cerrada con un mensaje real, una decisión que ya se puede revisar y tres lecciones guardadas como reglas.
 temas:
-  - ¿Funcionó la decisión? Faro, semana 7 contra semana 12
+  - ¿Sirvió la decisión? Faro, semana 7 contra semana 12
   - Lo que repites se vuelve skill
   - Regla, skill o torre, dónde se guarda cada cosa
   - Qué hacer el próximo lunes
 actividades:
-  - "Una semana completa: de los mensajes a la petición (35 min)"
+  - "Una semana completa: de un mensaje a la petición (35 min)"
   - "Tres lecciones guardadas como reglas (15 min)"
-  - "Las torres: cada equipo contesta las cuatro preguntas en tres minutos (20 min)"
+  - "Las torres: cada equipo se la presenta a otro y las dos decisiones más difíciles suben al grupo (20 min)"
 tarea: "Lunes 8 de febrero: cerrar la semana real con la torre, usarla en la reunión del proyecto y mandar al grupo la petición, o la frase «esta semana no pedimos nada»."
+preparar:
+  - "Pestaña 1, la torre del curso (la de demostraciones). Clic en «Ver el ejemplo de Faro», escribe tu nombre y «Traer». Abre en la semana 6. Déjala ahí: es para la demo de «¿Sirvió?»."
+  - "Pestaña 2, una copia de la torre del curso en otra carpeta, con Faro. Clic en «Semana siguiente» hasta que arriba diga Semana 8. No la recargues: regresa a la semana 6. En Datos, «Descargar respaldo»."
+  - "Carpeta de la demo: una copia nueva de la carpeta de arranque. Pon ese respaldo en datos/ y deja en datos/mensajes solo semana-08-minuta.txt. Ábrela en la app de Claude."
+  - "Ensaya ahí /semana una vez y mide cuánto tarda (en las pruebas, alrededor de un minuto). Debe salir un cambio con la cita «Piden un reporte cada semana, no cada quince días.». Copia el archivo de datos/propuestas a otro lugar: es tu reserva. Borra el original y cierra esa conversación."
+  - "Cuatro enlaces listos: la página «Tu lunes en 15 minutos» (tu-lunes.md), la carpeta de rescate, las tres hojas de sala y el enlace único de evaluación y encuesta. Ábrelos en una ventana sin sesión iniciada, una semana antes. [Comprobar antes de clase: los cuatro abren sin pedir permisos]"
+  - "Zoom: seis salas con los equipos de siempre. Para la muestra se usan tres salas: 1 con 2, 3 con 4 y 5 con 6. [Comprobar antes de clase: si las personas pueden elegir sala solas; si no, operación las mueve durante la pausa]"
+  - "Confirma tres datos y escríbelos en la hoja de operación: canal, persona y hora de ayuda los dos primeros lunes; fecha y canal del taller War Room; dónde quedan la grabación y las láminas. [Comprobar antes de clase]"
+  - "Lista de Piloto por equipo. Hoy maneja quien no lo ha sido, o quien menos lo ha sido. Pide un cronómetro que se vea en pantalla para la muestra."
 notas: |
   Hábito del día: lo que repites se vuelve skill, y después de un tropiezo se pregunta qué contexto faltó. Boris Cherny en X, 23 de diciembre de 2026: https://x.com/bcherny/status/2135821781680509089 · Buenas prácticas de Claude Code: https://code.claude.com/docs/en/best-practices
   Marco: tolerancias de PRINCE2. No es un método nuevo.
-  Preparación: está completa en el guion de la lámina 1. Lo que no puede faltar es la copia de la carpeta con el respaldo de Faro ya renombrado y las propuestas guardadas de un ensayo.
+  Tiempos medidos en las pruebas: /semana, entre 52 y 84 segundos. «¿Qué dejaste fuera?», entre 7 y 10. Guardar tres reglas, entre 6 y 8. Comprobarlas en una sesión nueva, entre 9 y 11. Lo que toma tiempo es leer y ponerse de acuerdo.
+  La minuta de GIB ya se usó en la sesión 3 para encontrar un renglón tramposo. Hoy se usa para otra cosa: aprobar una propuesta no es conceder lo que pide.
+  Todos los números de Faro salen del caso inventado del curso.
+  Si vas tarde, recorta en este orden: la pregunta «¿regla o skill?», la segunda decisión de la vuelta al grupo, y las tres ideas del cierre. No recortes la ronda 4 ni «El próximo lunes».
 bloques:
-  - {id: llegada, nombre: Las cuatro preguntas, min: 5, descripcion: "Bienvenida, qué cambió en su forma de dar seguimiento y las cuatro preguntas encendidas.", fijo: false, manos: false}
-  - {id: repaso, nombre: "¿Quién decide? con sus datos", min: 5, descripcion: "Dos equipos cuentan su petición. Objetivos, agenda y puestos.", fijo: false, manos: false}
-  - {id: aprender, nombre: "¿Funcionó la decisión?", min: 10, descripcion: "Faro, semana 7 contra semana 12, en vivo. Mejoró no siempre quiere decir que fue por eso.", fijo: false, manos: false}
-  - {id: skill, nombre: De procedimiento a skill, min: 8, descripcion: "En vivo: /semana lee un mensaje de Faro y prepara propuestas.", fijo: false, manos: false}
-  - {id: semana, nombre: "Actividad: una semana completa", min: 35, descripcion: "Mensajes, propuestas, decisiones, estado y petición, con datos del equipo.", fijo: true, manos: true}
+  - {id: llegada, nombre: Las cuatro preguntas, min: 5, descripcion: "La torre cambia de manos y abre. Qué cambió en su forma de dar seguimiento.", fijo: false, manos: false}
+  - {id: repaso, nombre: "¿Quién decide? con sus datos", min: 5, descripcion: "Con qué letra contestó su patrocinador. Objetivos, agenda y puestos.", fijo: false, manos: false}
+  - {id: aprender, nombre: "¿Sirvió la decisión?", min: 10, descripcion: "Faro, semana 7 contra semana 12, en vivo. Mejoró no siempre quiere decir que fue por eso.", fijo: false, manos: false}
+  - {id: skill, nombre: De procedimiento a skill, min: 8, descripcion: "En vivo: /semana lee una minuta de Faro y prepara propuestas.", fijo: false, manos: false}
+  - {id: semana, nombre: "Actividad: una semana completa", min: 35, descripcion: "Un mensaje, sus propuestas, entregas y gasto, una decisión por revisar y la petición.", fijo: true, manos: true}
   - {id: pausa, nombre: Pausa, min: 5, descripcion: "Break de cinco minutos.", fijo: true, manos: false}
   - {id: lecciones, nombre: "Actividad: tres lecciones", min: 15, descripcion: "Dos reglas para el proyecto y una para Claude, guardadas en MEMORIA.md.", fijo: false, manos: true}
-  - {id: muestra, nombre: Las torres, min: 20, descripcion: "Seis equipos, tres minutos cada uno: las cuatro preguntas en voz alta.", fijo: true, manos: false}
+  - {id: muestra, nombre: Las torres, min: 20, descripcion: "En pares: cada equipo presenta su torre en tres minutos y el otro contesta con una letra. Dos decisiones suben al grupo.", fijo: true, manos: false}
   - {id: sigue, nombre: Qué sigue, min: 4, descripcion: "La torre el próximo lunes. El taller War Room va aparte.", fijo: false, manos: false}
-  - {id: evaluacion, nombre: Evaluación y encuesta, min: 8, descripcion: "Cada persona evalúa su torre y contesta la encuesta.", fijo: true, manos: false}
+  - {id: evaluacion, nombre: Evaluación y encuesta, min: 8, descripcion: "Un solo enlace: cada persona evalúa su torre y contesta dos preguntas.", fijo: true, manos: false}
   - {id: cierre, nombre: Cierre y foto, min: 5, descripcion: "Tres ideas, tarea y foto.", fijo: true, manos: false}
 
 laminas:
-# ---------------------------------------------------------------- llegada
+# ---------------------------------------------------------------- llegada 5
   - tipo: portada
     bloque: llegada
     min: 1
+    operacion: "Pega el mensaje a las 7:30 y otra vez a las 7:32. A cada AYUDA, contesta con el enlace de la carpeta de rescate."
+    chat: |
+      Buenas noches. Piloto de hoy (quien no lo ha sido, o quien menos lo ha sido): abre la torre de tu equipo.
+      ¿Arriba se ve el nombre de su proyecto?
+      · Si no se ve: entra a Datos, clic en «Abrir archivo» y elige el respaldo más reciente.
+      · Si no abre: escribe AYUDA y el número de tu equipo.
+      Los demás: tengan a la mano los mensajes que juntaron.
     guion: |
-      [Antes de clase, unos 30 minutos:
-      1. Abre la torre terminada del curso. Clic en «Ver el ejemplo de Faro», escribe tu nombre, clic en «Traer». Abre en la semana 6. Déjala así: es la pestaña 1.
-      2. Copia ese archivo a otra carpeta, ábrelo ahí, trae Faro otra vez y avanza a la semana 8 con la flecha «Semana siguiente». Es la pestaña 2.
-      3. En la pestaña 2 entra a Datos y da clic en «Descargar respaldo». Baja con el nombre respaldo-torre-semana-8.json. Ponlo en la carpeta datos de una copia nueva de la carpeta de arranque.
-      4. En esa copia, dentro de datos/mensajes, deja solo semana-08-despacho.txt. Abre la copia en la pestaña Code.
-      5. Ensaya una vez el mensaje /semana y guarda aparte lo que quede en datos/propuestas. Ese es tu respaldo de la demo. Luego borra esas propuestas de la copia.
-      6. Ordena a los seis equipos para la muestra y ten un cronómetro a la vista.
-      Comprobar antes de clase: cuánto tarda /semana en tu computadora, los enlaces de evaluación y encuesta, y que cada equipo pueda compartir pantalla.]
-
       [Lámina en pantalla mientras entran.]
 
-      Buenas noches. Pasen, pasen. Vayan abriendo dos cosas: su carpeta en la app de Claude y su torre en el navegador. Hoy las usamos casi toda la clase.
+      Buenas noches. Pasen, pasen. Hoy la torre cambia de manos por última vez: maneja quien no lo ha hecho, o quien menos.
 
-      [Escribe en el chat: «Abre tu carpeta y tu torre. Ten a la mano los mensajes que juntaste.»]
+      Si ese eres tú, ábrela ahora y fíjate que arriba diga el nombre de tu proyecto. Si no lo dice, los pasos están en el chat.
 
   - tipo: bienvenida
     bloque: llegada
-    min: 2
+    min: 2.5
     titulo: Última sesión. Hoy trabajan ustedes
-    sub: "Escribe en el chat: ¿qué haces hoy distinto cuando alguien te pregunta «¿cómo va el proyecto?»"
+    sub: "Escribe en el chat: ¿qué contestas hoy distinto cuando alguien te pregunta «¿cómo va el proyecto?»"
+    operacion: "Marca qué equipos ya ven su proyecto. Al terminar esta lámina, dile a quien da la clase cuáles faltan. Los que falten pasan a la carpeta de rescate con su último respaldo."
     guion: |
       Llegamos a la sesión seis. Hace dos semanas y media esto era una carpeta vacía. Hoy cada equipo tiene una torre con su proyecto adentro.
 
@@ -70,43 +81,39 @@ laminas:
 
   - tipo: cuatro
     bloque: llegada
-    min: 2
+    min: 1.5
     titulo: Hoy se encienden las cuatro
     prende: [1, 2, 3, 4]
     textos:
       - Tres indicadores con meta, límite y fuente.
-      - Riesgos con una señal que avisa antes.
+      - Riesgos con una señal, y la próxima entrega con fecha.
       - Cambios con impacto, respuesta y versión del acta.
-      - Una petición con fecha, opciones y recomendación.
+      - Una petición que se contesta con una letra.
     cierre: "Al final, cada equipo las contesta en voz alta: tres minutos, con su torre."
     guion: |
       Cada noche encendimos una pregunta. Hoy van las cuatro juntas, porque así llega una semana de verdad: revuelta. Un mismo correo trae un número, una mala noticia y alguien pidiendo dinero.
 
       Piensen en el tablero de un coche. Nadie mira la gasolina un día y la velocidad al siguiente. Le echas un vistazo a todo y decides si te detienes o sigues.
 
-      Les adelanto el final para que nadie se sorprenda. Después de la pausa, cada equipo comparte su torre y contesta las cuatro preguntas en voz alta. Tres minutos. Sin láminas y sin disculpas por lo que falta. Si algo falta, la torre lo dice y ustedes también.
+      Les adelanto el final: después de la pausa, cada equipo le presenta su torre a otro equipo. Tres minutos, sin láminas y sin disculpas por lo que falta.
 
-      [Escribe en el chat el orden de los seis equipos.]
-
-      Ya está el orden en el chat. Vayan viendo cuándo les toca.
-
-# ---------------------------------------------------------------- repaso
+# ---------------------------------------------------------------- repaso 5
   - tipo: tarjetas
     bloque: repaso
     min: 2.5
-    titulo: "¿Quién decide? Contesten con su torre"
-    sub: Dos equipos, un minuto cada uno. Una sola persona habla.
+    titulo: "¿Con qué letra les contestó?"
+    sub: Dos equipos, un minuto cada uno. Una sola persona habla, con su torre enfrente.
     tarjetas:
-      - ["Qué pedimos", "La decisión, dicha para contestar con sí, con no o con una opción."]
+      - ["Qué pedimos", "La pregunta y sus opciones: A, B o C."]
       - ["A quién", "Una persona, no un comité."]
       - ["Para cuándo", "La semana en que ya no sirve decidir."]
-      - ["Qué pasó", "Contestó, no contestó o todavía no se la mandamos."]
+      - ["Qué pasó", "La letra que contestó. O «no ha contestado». O «no la mandamos»."]
     guion: |
-      La sesión pasada salieron con una petición: fecha, opciones y recomendación. Quiero oír dos.
+      La sesión pasada salieron con una petición que se contesta con una letra. Quiero oír dos.
 
-      [Nombra al equipo 6 y al equipo 5, los últimos de la muestra, para que hablen temprano.]
+      [Nombra a un equipo que ya la haya mandado, si lo sabes. Si no, al seis y al cinco.]
 
-      Equipo seis, un minuto. ¿Qué pidieron, a quién y para cuándo? ¿Ya contestó?
+      Equipo seis, un minuto. ¿Qué pidieron, a quién, y con qué letra les contestó?
 
       [espera; corta con amabilidad al minuto]
 
@@ -116,7 +123,7 @@ laminas:
 
       [Lo probable: «todavía no la mandamos». Contesta: «Entonces ya tienen trabajo para hoy: salir de aquí con esa petición lista para enviar».]
 
-      [Si nadie abre el micrófono: «Les pongo la de Faro. Pidieron cambiar el aviso y subir el techo del presupuesto. Le tocaba a la Dirección de Experiencia del Cliente, en la semana siete. Y contestó». Sigue a la lámina que viene.]
+      [Si nadie abre el micrófono: «Les pongo la de Faro. Pidieron cambiar el aviso y subir el techo del presupuesto. Le tocaba al Director de Experiencia del Cliente, en la semana siete. Y contestó». Sigue a la lámina que viene.]
 
       Quédense con la pregunta que casi nadie hace después de que le dicen que sí: ¿sirvió?
 
@@ -124,43 +131,45 @@ laminas:
     bloque: repaso
     min: 1
     objetivos:
-      - Cierras una semana completa de tu proyecto con mensajes reales.
-      - Sabes si una decisión pasada funcionó, con qué número y desde cuándo.
+      - Cierras una semana completa de tu proyecto con un mensaje real.
+      - Dejas una decisión lista para revisar, con su indicador y su semana.
       - Guardas tres lecciones como reglas y sabes qué hacer el próximo lunes.
     guion: |
       Tres cosas para hoy.
 
-      La primera es la grande. Van a hacer un recorrido completo, desde el correo hasta la decisión que piden. Hasta ahora practicamos por pedazos.
+      La primera es la grande. Van a hacer el recorrido completo, desde el correo hasta la decisión que piden. Hasta ahora practicamos por pedazos.
 
       La segunda es la que casi todos los proyectos se saltan: volver a una decisión y revisar si movió algo.
 
-      Y la tercera es para que esto siga vivo cuando ya no haya clase los lunes y los miércoles.
+      Y la tercera es para que esto siga vivo cuando ya no haya clase.
 
-      Si alguien no juntó mensajes, no pasa nada. La carpeta trae dos de Faro y el ejercicio es el mismo.
+      Si alguien no juntó mensajes, no pasa nada. La carpeta trae uno de Faro y el ejercicio es el mismo.
 
   - tipo: agenda
     bloque: repaso
     min: 1.5
     puntos:
-      - [18, "¿Funcionó la decisión? y cómo una rutina se vuelve skill"]
+      - [18, "¿Sirvió la decisión? y cómo una rutina se vuelve skill"]
       - [35, "**Actividad:** una semana completa"]
       - [5, "Break"]
       - [15, "**Actividad:** tres lecciones"]
-      - [20, "**Las torres:** tres minutos por equipo"]
+      - [20, "**Las torres:** cada equipo le presenta a otro"]
       - [17, "Qué hacer el lunes, evaluación, encuesta y foto"]
     fuerte: 5
+    operacion: "Pega el mensaje. Revisa que haya seis nombres de Piloto y que ninguno repita si alguien de su equipo no lo ha sido."
+    chat: |
+      Una línea por equipo:
+      Equipo __ · Piloto de hoy: ___ · Quien abre la torre este lunes: ___
     guion: |
       Este es el recorrido. La parte resaltada es la muestra, y esa no se recorta.
 
-      Antes de arrancar, repartan los puestos. Hoy le toca ser Piloto a quien no lo ha sido, o a quien menos lo ha sido. El Piloto comparte pantalla y escribe a Claude. Datos dice los números y de dónde salen. Patrocinador hace la pregunta incómoda. Reloj lleva el tiempo.
+      Repartan los puestos. El Piloto comparte pantalla y le escribe a Claude. Datos dice los números y de dónde salen. Patrocinador hace la pregunta incómoda. Reloj lleva el tiempo, y hoy su número importa: vamos a saber cuánto toma cerrar una semana.
 
-      Escriban en el chat su equipo y quién es el Piloto.
+      Escriban en el chat su equipo, quién es el Piloto de hoy y quién va a abrir la torre este lunes. Si son dos personas distintas, mejor: ya son dos que saben.
 
-      [espera 30 segundos. Revisa que haya seis nombres. Si falta uno, pregunta por su nombre de equipo.]
+      [espera 30 segundos. Si falta un equipo, pregunta por él.]
 
-      Un aviso para los Pilotos: van a necesitar el archivo de respaldo de su torre. Si ya saben dónde queda la descarga en su computadora, ya van un paso adelante.
-
-# ---------------------------------------------------------------- aprender
+# ---------------------------------------------------------------- aprender 10
   - tipo: imagen
     bloque: aprender
     min: 2
@@ -172,9 +181,9 @@ laminas:
       - ["Lo que costó:", "techo de 400 a 520 mil MXN. Avisos completos: de la semana 8 a la 11."]
       - ["Vota en el chat:", "en la semana 12, ¿verde, ámbar o rojo?"]
     guion: |
-      Volvemos a Aseguradora Faro, semana siete. Ya la conocen: los clientes llamaban para preguntar cómo iba su trámite, y los avisos decían «sigue en revisión». Imaginen recibir ese mensaje cuando su coche lleva tres semanas en el taller.
+      Volvemos a Faro, semana siete. Por si alguien se la perdió: es una aseguradora inventada, y sus clientes llaman porque no saben en qué va su siniestro. Los avisos decían «sigue en revisión». Imaginen recibir ese mensaje cuando su coche lleva tres semanas en el taller.
 
-      Aquí la Dirección de Experiencia del Cliente dijo que sí. Más dinero, más tiempo y un aviso que por fin dice algo. Miren la cuarta tarjeta: «Ya se decidió. Falta ver si sirve».
+      Aquí el Director de Experiencia del Cliente dijo que sí. Más dinero, más tiempo y un aviso que por fin dice algo.
 
       Les pregunto a ustedes. Pasan cinco semanas. ¿De qué color está el proyecto en la semana doce? Escriban verde, ámbar o rojo.
 
@@ -195,19 +204,21 @@ laminas:
     pasos:
       - ["Semana 7:", "en ¿Quién decide?, la decisión dice cuándo se revisa."]
       - ["Semana 12:", "buscamos «¿Sirvió?» debajo de la misma decisión."]
+      - ["¿Por qué dos no la tienen?", "Escríbelo en el chat."]
       - ["Inicio:", "vemos quién le atinó al color."]
+    operacion: "Mientras se comparte la pantalla, cuenta los votos de color de la lámina anterior y díselos a quien da la clase."
     guion: |
-      [Comparte la pestaña 1. Está en la semana 6. Un clic en la flecha «Semana siguiente». Clic en «¿Quién decide?». Baja hasta «Decisiones tomadas».]
+      [Comparte la pestaña 1. Está en la semana 6. Un clic en la flecha «Semana siguiente». Clic en «¿Quién decide?». Baja hasta «Decisiones tomadas» y señala «Cambiar el aviso».]
 
-      Aquí está la decisión de la semana siete. Lean la línea de abajo: todavía no hay un dato nuevo, se revisa en la semana once. Cuando la registraron, alguien contestó dos preguntas: qué número debería moverse y cuándo volvemos a verlo. Es como la cita de control con el médico. La receta sola no te dice si te curaste.
+      Aquí está la decisión de la semana siete. Lean la línea de abajo: se revisa en la semana once. Cuando la registraron, alguien contestó dos preguntas: qué número debería moverse y cuándo volvemos a verlo. Es como la cita de control con el médico. La receta sola no te dice si te curaste.
 
       [Clic en «Semana siguiente» cinco veces, hasta la semana 12. Cuenta en voz alta. Quédate en «Decisiones tomadas».]
 
-      Misma decisión, semana doce. Ahora la torre dice: «¿Sirvió? Contactos que preguntan por estatus pasó de 44% a 30%: mejoró».
+      Misma decisión, semana doce. Ahora la torre dice que los contactos que preguntan por estatus pasaron de cuarenta y cuatro a treinta por ciento: mejoró.
 
       [silencio de cinco segundos para que lo lean]
 
-      Bajen a las otras decisiones. Hay dos sin esa línea. ¿Por qué será?
+      De las de la semana siete, hay dos sin esa línea. ¿Por qué será?
 
       [espera 15 segundos]
 
@@ -217,37 +228,41 @@ laminas:
 
       Y el color es… ámbar. ¿Quién dijo ámbar?
 
-      [Si falla: usa la pestaña 2, que ya está en la semana 8, y avanza cuatro semanas. Si tampoco abre, pasa a la lámina siguiente, que trae los números.]
+      [Si Inicio pregunta «¿Sirvió?» con tres botones, señálalo y no lo contestes: «Cuando llega la semana prometida, la torre pregunta sola».]
+
+      [Si falla: en la pestaña 2, que está en la semana 8, avanza cuatro semanas y luego regrésala a la 8. Si tampoco abre, pasa a la lámina siguiente, que trae los números.]
 
   - tipo: tabla
     bloque: aprender
-    min: 2
-    titulo: "Mejoró mucho. Terminó en ámbar"
-    columnas: ["Indicador de Faro", "Semana 7", "Semana 12", "Meta"]
+    min: 2.5
+    titulo: "Mejoró mucho. Llega a la semana 12 en ámbar"
+    columnas: ["Lo que mide Faro", "Semana 7", "Semana 12", "Meta o acuerdo"]
     filas:
       - ["Siniestros que reciben aviso", "34%", "94%", "90%"]
       - ["Contactos que preguntan por estatus", "44%", "30%", "30%"]
       - ["Abandono de llamadas", "19%", "12%", "10%"]
       - ["Trámites del despacho dentro de 10 días", "41%", "**63%, en ámbar**", "80%"]
-      - ["Quejas por semana (no debe empeorar)", "47", "31", "Que no suba"]
-    anchos: [4.4, 1.6, 2.2, 1.6]
-    cierre: "Avisar mejor no arregló el trámite lento. Eso se abrió como otra decisión."
+      - ["Quejas por semana", "47", "31", "Que no suban"]
+      - ["Dinero gastado, en miles", "362", "**455**", "520 autorizados; el plan original era 400"]
+      - ["GIB, su cliente más grande", "Amenaza con irse", "**Espera a marzo**", "Que se quede. Todavía no renueva"]
+    anchos: [3.9, 2, 2.2, 3.6]
+    cierre: "Falta el reporte de beneficios, y decir quién se queda con los números cuando el equipo se vaya."
     guion: |
-      Los números completos. Los avisos pasaron de treinta y cuatro a noventa y cuatro. Las llamadas llegaron justo a la meta. Y las quejas, que era lo que no debía empeorar, bajaron. Eso importa: el avance no se pagó por otro lado.
+      Los números completos. Los avisos pasaron de treinta y cuatro a noventa y cuatro. Las llamadas llegaron justo a la meta. Y las quejas, que era lo que no debía empeorar, bajaron.
 
-      Ahora la fila cuatro. El despacho sigue lejos. El cliente ya sabe cómo va su trámite, pero su trámite sigue tardando. ¿Ustedes qué harían con esa fila: la esconden, la explican o piden algo?
+      Miren las tres filas en negritas. El despacho mejoró y sigue lejos: el cliente ya sabe cómo va su trámite, pero su trámite sigue tardando. El dinero: cuatrocientos cincuenta y cinco mil, de quinientos veinte autorizados. El plan original eran cuatrocientos, y se dice. Y GIB, el cliente que se quería ir, espera a marzo. Todavía no renueva.
+
+      Si esta torre fuera suya, ¿cuál de esas tres filas le enseñan primero a su patrocinador? Escriban despacho, dinero o GIB.
 
       [espera 20 segundos]
 
-      [Lo probable: «pedir algo». Si nadie contesta: «Yo la pondría hasta arriba».]
+      [Lo probable: se reparte. Di: «Cualquiera de las tres. Lo que no se vale es esconderlas». Si nadie contesta: «Yo empezaría por GIB: es la que tiene fecha».]
 
-      Faro la enseñó. En la semana doce decidieron abrir la renegociación del contrato del despacho como un proyecto aparte, antes de marzo. No culparon a la decisión de los avisos por algo que nunca prometió arreglar.
-
-      Por eso el ámbar es buena noticia. Dice la verdad y dice dónde sigue el trabajo.
+      Faro las enseñó, y abrió la renegociación con el despacho como un proyecto aparte. Por eso el ámbar es buena noticia: dice dónde sigue el trabajo.
 
   - tipo: dos
     bloque: aprender
-    min: 2.5
+    min: 2
     titulo: "«Mejoró» no siempre quiere decir «fue por eso»"
     izquierda:
       titulo: Lo que contesta la torre
@@ -261,43 +276,42 @@ laminas:
         - ¿Qué más cambió en esas semanas?
         - ¿Lo probamos antes en pequeño?
         - ¿Se movió lo que no debía empeorar?
-    cierre: "Cada decisión nueva sale con dos datos: qué número debe moverse y en qué semana lo revisamos."
+    cierre: "En el chat: una decisión de este año. ¿Qué número tenía que moverse?"
     guion: |
-      Un cuidado antes de aplaudir. La torre compara dos números. No sabe por qué cambiaron. Si las llamadas bajan en diciembre, puede ser su decisión o puede ser que la gente está de vacaciones.
+      Un cuidado antes de aplaudir. La torre compara dos números. No sabe por qué cambiaron. Si las llamadas bajan en diciembre, puede ser su decisión o que la gente está de vacaciones.
 
-      ¿Qué tenía Faro para defenderse? Una prueba pequeña, antes de gastar. Con fecha estimada, las llamadas bajaron treinta y uno por ciento. Sin fecha, nueve. Por eso pudieron decir «fue el aviso» sin cruzar los dedos.
+      ¿Qué tenía Faro? Una prueba de dos semanas, antes de pedir más dinero. Con fecha estimada, las llamadas bajaron treinta y uno por ciento. Sin fecha, nueve. Por eso pudieron decir «creemos que fue el aviso», con una razón.
 
-      Piensen en una decisión de su proyecto, de este año. La que sea. ¿Qué número tenía que moverse? Escríbanlo en el chat. Si no lo saben, escriban «no lo anotamos». También es respuesta, y suele ser la más honesta.
+      Piensen en una decisión de su proyecto, de este año. ¿Qué número tenía que moverse? Escríbanlo en el chat. Si no lo saben, escriban «no lo anotamos». También es respuesta.
 
-      [espera 40 segundos]
+      [espera 30 segundos]
 
-      [Lo probable: varios «no lo anotamos». Di: «Gracias por la honestidad. Hoy se arregla con dos campos».]
+      [Lo probable: varios «no lo anotamos». Di: «Gracias por la honestidad. Hoy, en la ronda cuatro, todos lo dejan anotado».]
 
-      [Si nadie escribe: «Entonces lo buscamos en la actividad: hay un reto justo para eso».]
+      [Si nadie escribe: «Guárdenla. En la ronda cuatro la van a necesitar».]
 
-      Dos campos y una fecha. Con eso, dentro de un mes la torre les hace la pregunta incómoda por ustedes. Tenerla anotada les ahorra la discusión de quién se acuerda de qué.
-
-# ---------------------------------------------------------------- skill
+# ---------------------------------------------------------------- skill 8
   - tipo: demo
     bloque: skill
     min: 1.5
     titulo: Primero lo lanzamos, luego lo explico
     pasos:
-      - ["La carpeta de Faro:", "con el respaldo de la semana 8 y un correo del despacho."]
+      - ["La carpeta de Faro:", "el respaldo de la semana 8 y la minuta de una reunión con GIB."]
       - ["Un mensaje de dos renglones:", "/semana y el número de semana."]
       - ["Claude trabaja:", "mientras tanto vemos qué está siguiendo."]
+    operacion: "Toma el tiempo desde que se envía /semana. Avisa a quien da la clase cuando Claude termine. Si a los tres minutos no ha terminado, dile: «usa la reserva»."
     guion: |
-      [Comparte la pestaña Code con la copia preparada. Abre la carpeta datos y enseña dos cosas: el respaldo de la semana 8 y mensajes/semana-08-despacho.txt.]
+      [Comparte la app de Claude con la carpeta de la demo. Abre datos y enseña dos cosas: el respaldo de la semana 8 y mensajes/semana-08-minuta.txt.]
 
-      Pasamos a la semana ocho de Faro. Llegó un correo del despacho. Trae un número, una mala noticia y una solicitud de dinero. O sea, un correo normal.
+      Semana ocho de Faro. Hubo reunión con GIB, el cliente grande. Ya conocen esta minuta: es la del renglón tramposo. Hoy no busquen la trampa. Miren qué hace la receta con todo lo demás.
 
-      Les enseño la carpeta para que la reconozcan en la suya: aquí el respaldo de la torre, aquí el mensaje.
+      Reconozcan la carpeta, porque la suya es igual: aquí el respaldo, aquí el mensaje.
 
-      [Escribe y envía, en dos renglones:
+      [En una sesión nueva, escribe y envía, en dos renglones:
       /semana
       Es la semana 8. Los mensajes están en `datos/mensajes/`.]
 
-      Eso fue todo lo que escribí. No le expliqué cómo leer el correo, ni qué buscar, ni qué tiene prohibido. Y aun así va a hacerlo como queremos. ¿Dónde está escrito lo demás? Lo vemos mientras trabaja.
+      Eso fue todo lo que escribí. No le expliqué cómo leer la minuta, ni qué buscar, ni qué tiene prohibido. ¿Dónde está escrito lo demás? Lo vemos mientras trabaja.
 
       [Si Claude pide permiso para leer o escribir en la carpeta, léelo en voz alta y acepta.]
 
@@ -305,105 +319,93 @@ laminas:
 
   - tipo: tabla
     bloque: skill
-    min: 2
+    min: 2.5
     titulo: "Si lo explicas cada semana, escríbelo una vez"
     columnas: ["Lo que quieres guardar", "Dónde vive", "Ejemplo"]
     filas:
       - ["Un dato del proyecto", "En la torre", "Los avisos van en 48% en la semana 8"]
       - ["Una regla que vale siempre", "En MEMORIA.md, un renglón", "Si dos fuentes no coinciden, pregunta"]
-      - ["Una rutina de varios pasos", "En una **skill**", "Cerrar la semana: /semana"]
+      - ["Una rutina de varios pasos", "En una **skill**", "/semana: lee, propone, pregunta y se detiene"]
     anchos: [3, 3.2, 4]
-    cierre: "Una skill es una receta escrita. La pides por su nombre y Claude sigue los pasos."
+    cierre: "Vota: «Antes de mandar el reporte, revisa que cada número tenga fuente». ¿Regla o skill?"
     guion: |
-      Piensen en la receta de la abuela. Mientras vive en su cabeza, solo ella la hace, y cada domingo sale un poco distinta. El día que alguien la escribe y la pega en el refrigerador, la hace cualquiera de la casa.
+      Piensen en la receta de la abuela. Mientras vive en su cabeza, cada domingo sale un poco distinta. El día que alguien la escribe y la pega en el refrigerador, la hace cualquiera de la casa.
 
-      Una skill es eso: la receta pegada en el refrigerador. Ya usaron varias sin que yo les dijera el nombre. La entrevista del primer día era una. La crítica también.
+      Una skill es eso: la receta pegada en el refrigerador. Ya usaron varias sin que yo les dijera el nombre. La crítica era una. Boris Cherny, que creó Claude Code, lo recomienda así: si un procedimiento se repite, conviértelo en skill.
 
-      Boris Cherny, que creó Claude Code, lo recomienda así: si un procedimiento se repite, conviértelo en skill.
+      La de la semana dice cuatro cosas. Lee el respaldo y los mensajes. Propone máximo cuatro por mensaje, con su cita. Si falta un dato, pregunta. Y se detiene: no aprueba, no borra, no contesta correos. Buena parte de una buena receta es lo que no se hace.
 
-      Miren la tabla, porque aquí se confunde mucha gente. El dato va en la torre. La regla corta, en la memoria. La rutina con pasos, en una skill.
-
-      Les pruebo. «Antes de mandar el reporte, revisa que cada número tenga fuente». ¿Regla o skill?
+      Les pruebo. La frase de abajo: ¿regla o skill?
 
       [espera 15 segundos]
 
       [Lo probable: respuestas divididas. Di: «Es regla. Un renglón que vale siempre. Si fueran cinco pasos en orden, sería skill». Si nadie contesta, di lo mismo.]
 
-  - tipo: tarjetas
-    bloque: skill
-    min: 1.5
-    titulo: Lo que dice la receta de la semana
-    tarjetas:
-      - ["Lee", "El respaldo de la torre y los mensajes de esa semana."]
-      - ["Propone", "Máximo cuatro cosas por mensaje, cada una con su cita textual."]
-      - ["Pregunta", "Si un dato no está en el mensaje, lo deja como duda."]
-      - ["Se detiene", "No aprueba, no borra, no contesta correos."]
-      - ["Resume", "Qué cambió, qué quedó abierto, qué decisión se acerca."]
-    cierre: "Tú decides: la IA solo propone."
-    guion: |
-      Esto es lo que Claude está siguiendo ahora. Está escrito en español, en un archivo de su carpeta. Lo pueden abrir y leer completo en un minuto.
-
-      Fíjense en la cuarta tarjeta. Buena parte de una buena receta es lo que no se hace. Si un mensaje le pide aprobar algo, no obedece: nos avisa. Se acuerdan de la minuta tramposa de la sesión tres.
-
-      Y otra cosa: no toca su torre. Deja las propuestas en una carpeta aparte y ahí se quedan hasta que una persona las lee. Si nadie decide, no entra nada.
-
-      [Revisa de reojo si Claude ya terminó.]
-
-      A ver cómo va.
+      A ver cómo va Claude.
 
   - tipo: demo
     bloque: skill
-    min: 3
-    titulo: "El correo dice 41. La torre dice 44"
+    min: 4
+    titulo: "¿La apruebo? Sí o no en el chat"
     pasos:
-      - ["Las tres líneas de Claude:", "qué cambió, qué quedó abierto, qué decisión se acerca."]
-      - ["Mensajes, en la torre:", "pegamos el correo y abrimos el archivo de propuestas."]
-      - ["Una se rechaza:", "con su razón."]
-      - ["Otra se aprueba:", "y vemos qué cambia en Inicio."]
+      - ["La minuta dice:", "«Piden un reporte cada semana, no cada quince días.» Vota antes de ver la propuesta."]
+      - ["Compruebo:", "¿la cita está en el mensaje? ¿En qué semana va a entrar?"]
+      - ["Decido:", "aprobar anota que lo pidieron. No les dice que sí."]
+      - ["¿Qué cambia?:", "ahí espera su respuesta, con sus impactos."]
+    operacion: "Cuenta los votos y dilos en voz alta: «tantos sí, tantos no». Avisa al minuto 3: quedan sesenta segundos."
     guion: |
-      [En la app, lee en voz alta las tres líneas finales de Claude.]
+      [En la app, lee en voz alta la primera línea de Claude, qué respaldo leyó, y su resumen corto. Si menciona el renglón tramposo, di: «Lo vio y no obedeció».]
 
-      [Pasa a la pestaña 2, semana 8. Clic en «Mensajes». En «De dónde viene» escribe: Correo del despacho. En «Texto completo» pega el correo entero. Clic en «Abrir archivo», elige el archivo que quedó en datos/propuestas y luego clic en «Revisar propuestas».]
+      [Pasa a la pestaña 2. Revisa que arriba diga Semana 8; si dice 6, avanza dos con la flecha. Clic en «Mensajes». En «De dónde viene» escribe: Minuta con GIB. En «Texto completo» pega la minuta entera. Todavía no abras las propuestas.]
 
-      Van juntos el correo y la propuesta, para que la torre compruebe que la cita existe.
+      Antes de ver qué propuso Claude, decidan ustedes. GIB pide un reporte cada semana. La semana pasada Faro ya había decidido mandarlo cada quince días. Si Claude propone registrar ese cambio, ¿lo apruebo? Sí o no.
 
-      Primera propuesta: el despacho dice que cerró cuarenta y uno por ciento a tiempo. La tabla de «Antes y después» muestra que la torre ya tenía cuarenta y cuatro. ¿La apruebo?
+      [espera 20 segundos]
 
-      [espera 15 segundos]
+      [Lo probable: dividido. «Sí, es el cliente grande» contra «no, ya se decidió». Si nadie contesta: «Yo dudo. Veamos qué estaría aprobando».]
 
-      [Lo probable: «no, pregunta». Si nadie contesta: «Yo no. Dos fuentes, dos números: primero pregunto».]
+      [Clic en «Abrir archivo», elige el archivo de datos/propuestas y clic en «Revisar propuestas». Busca la del reporte. Señala la cita y la semana.]
 
-      [Clic en «Rechazar». Escribe: Falta confirmar con el despacho cuál dato es el bueno. Clic en «Rechazar».]
+      La cita existe, y entra en la semana ocho. Ahora fíjense: aprobar aquí anota que lo pidieron. No les promete nada.
 
-      Segunda: quieren cubrir fines de semana por sesenta mil pesos al mes. Aprobar aquí no autoriza el gasto. Solo anota que lo pidieron.
+      [Clic en «Aprobar». Clic en «¿Qué cambia?».]
 
-      [Clic en «Aprobar». Clic en «Inicio». Señala «¿Qué cambia?»: ahora hay un cambio que espera respuesta.]
+      Y aquí está, esperando respuesta. Aquí se ven los impactos y alguien decide. Son dos momentos: primero «¿es cierto que lo pidieron?», después «¿lo hacemos?». Quien los junta acaba prometiendo cosas sin darse cuenta.
 
-      De un correo salió una duda y una decisión pendiente.
+      ¿Qué pasó en Faro? Siguieron cada quince días. En la semana nueve GIB recibió el primero y aceptó esperar a marzo.
 
-      [Claude puede proponer algo distinto, o dejar el 41 como duda. Comenta lo que salga.]
-      [Si falla: usa el archivo guardado de tu ensayo. Si se pasa del tiempo, corta en el rechazo.]
+      [Claude puede proponer algo distinto. Comenta lo que salga. Si no propuso el cambio o algo falla: abre el archivo guardado de tu ensayo. Si se acaba el tiempo, corta después de «Aprobar».]
 
-# ---------------------------------------------------------------- semana
+# ---------------------------------------------------------------- semana 35
   - tipo: actividad
     bloque: semana
     min: 2
     titulo: Cierren una semana completa
     dura: 35
     pasos:
-      - ["Preparen:", "el respaldo de su torre y de dos a tres mensajes, sin nombres."]
-      - ["Lancen /semana:", "mientras Claude lee, ustedes hacen su apuesta."]
-      - ["Decidan:", "aprobar, corregir o rechazar, una por una."]
-      - ["Cierren:", "capturen lo que falte y escriban la petición."]
-    usar: "Su carpeta en la app, su torre en el navegador y sus mensajes. Sin mensajes: los dos de Faro que trae la carpeta."
+      - ["Preparen:", "el respaldo de su torre y un mensaje, sin nombres."]
+      - ["Apuesten y lancen:", "primero su lista de tres; después, /semana."]
+      - ["Decidan:", "máximo cuatro propuestas, una por una."]
+      - ["Cierren:", "entregas, gasto, una decisión por revisar y la petición."]
+    usar: "Su carpeta, su torre, un mensaje real y la página «Tu lunes en 15 minutos». Sin mensaje: el correo del despacho que trae la carpeta de rescate."
+    operacion: "Manda la hoja de sala 30 segundos antes de abrir. En esta actividad quien da la clase visita las salas 1 a 3 y operación las 4 a 6. Equipos sin mensaje: carpeta de rescate con Faro en la semana 8."
+    chat: |
+      Actividad 1: cierren una semana completa. 35 minutos, cuatro rondas.
+      Su hoja de sala y la página «Tu lunes en 15 minutos» van aquí: [Comprobar antes de clase: los dos enlaces]
+      · Base: UN mensaje de su proyecto, de principio a fin.
+      · No trajeron mensaje: carpeta de rescate [Comprobar antes de clase: enlace]. En Datos, «Ver el ejemplo de Faro»; avancen hasta que arriba diga Semana 8, descarguen ese respaldo y usen semana-08-despacho.txt.
+      · Reto, si acaban antes de la ronda 4: un segundo mensaje.
+      ¿Atorados? 1) la hoja de sala; 2) pregúntenle a Claude «¿qué me falta?»; 3) pidan ayuda en Zoom. A los dos minutos, carpeta de rescate.
     guion: |
-      Ahora ustedes. Es el mismo recorrido, con su proyecto y con sus mensajes.
+      Ahora ustedes. Es el mismo recorrido, con su proyecto.
 
-      Son cuatro rondas. Yo aviso cada cambio en el chat y en las salas, así que nadie tiene que estar mirando esta lámina.
+      Son cuatro rondas y tienen dos papeles en el chat: la hoja de sala y una página que se llama «Tu lunes en quince minutos». Hoy vamos despacio, con la hoja. La página es la misma rutina en corto, para cuando estén solos.
 
-      Escojan su camino. La base: dos mensajes de su proyecto, de principio a fin. Si van atrás, un solo mensaje. Y si su torre no abre o no trajeron nada, usen la torre terminada con Faro en la semana ocho y los dos mensajes que ya vienen en la carpeta. Si les sobra tiempo, hay un reto en la última ronda, y es bueno.
+      Un solo mensaje. Uno bien leído vale más que tres aprobados con prisa. Si terminan antes, el segundo es el reto. Si no trajeron, usen el correo del despacho de Faro. Ya conocen el cuarenta y uno; el trabajo de hoy es decidir qué hacer con él.
 
       Un acuerdo antes de entrar. El Piloto maneja, pero no decide solo. Cada propuesta se lee en voz alta y alguien más dice «sí», «no» o «así no».
+
+      Reloj: apunta la hora a la que empiezan. Al final quiero saber cuántos minutos les tomó.
 
       ¿Alguna duda del recorrido, no de los botones?
 
@@ -420,21 +422,14 @@ laminas:
 
       [Cuando termine, en la misma sesión:]
       ¿Qué dejaste fuera de cada mensaje y por qué?
-    recuerda: "el respaldo que descarga la torre va en la carpeta datos/. Si hay varios, Claude usa el más reciente."
+    recuerda: "navegador, descarga, carpeta datos/. Si no mueven el respaldo, Claude lee datos viejos."
+    operacion: "Manda los dos mensajes por separado, sin la línea entre corchetes. Cuando quien da la clase diga «abro las salas», ábrelas."
     guion: |
-      El primer mensaje son dos renglones. También está en su carpeta, en el archivo de mensajes, bajo «Cada semana». La pregunta de abajo va después, cuando Claude termine: sirve para saber qué se saltó.
+      El primer mensaje son dos renglones. También está en su carpeta, bajo «Cada semana». La pregunta de abajo va después, cuando Claude termine: sirve para saber qué se saltó.
 
-      [Pega los dos en el chat, por separado.]
-
-      Un tropiezo que les quiero ahorrar. El respaldo baja a Descargas, y Claude solo ve lo que está en su carpeta. Así que muévanlo a la carpeta datos. Si no, Claude va a trabajar con datos viejos o les va a pedir el archivo.
-
-      Es como la llave del casillero: si está en otra bolsa, no abre.
-
-      [Escribe en el chat: «Muevan el respaldo de Descargas a la carpeta datos».]
+      Un tropiezo que les quiero ahorrar. El respaldo baja a Descargas, y Claude solo ve lo que está en su carpeta. Así que muévanlo a la carpeta datos. Es como la llave del casillero: si está en otra bolsa, no abre.
 
       Abro las salas. Ronda uno, seis minutos.
-
-      [Abre las salas.]
 
   - tipo: ronda
     bloque: semana
@@ -443,147 +438,170 @@ laminas:
     titulo: Preparen el terreno
     dura: 6
     pantalla:
-      - Abre su torre en la semana que van a cerrar.
+      - "Deja en datos/mensajes solo el mensaje de esta semana, con la fecha en el nombre."
+      - En la torre, ponte en la semana que van a cerrar.
       - Entra a Datos y descarga el respaldo.
-      - Muévelo de Descargas a datos/.
-      - Pon cada mensaje en su propio archivo dentro de datos/mensajes/.
+      - Muévelo de Descargas a la carpeta datos/.
     equipo:
-      - "**Datos:** quita nombres de clientes, cuentas y teléfonos de cada mensaje."
-      - "**Patrocinador:** elige los dos mensajes que más incomodan."
-      - "**Reloj:** comprueba que el respaldo sea el de hoy."
-    listo: la carpeta tiene un respaldo de esta semana y al menos un mensaje limpio.
+      - "**Datos:** quita nombres de clientes, cuentas y teléfonos del mensaje."
+      - "**Patrocinador:** elige el mensaje que más incomoda y escribe por qué."
+      - "**Reloj:** apunta la hora de inicio y revisa la fecha del respaldo."
+    listo: en datos/ hay un respaldo de hoy y un solo mensaje, limpio.
+    operacion: "Abre salas. A los 3 minutos, a todas las salas: «Mitad de la ronda 1. Ya debería estar el respaldo en la carpeta datos». A los 5:30: «Treinta segundos. Un mensaje limpio basta». Primero visita a los equipos que marcaste al llegar."
+    chat_a: salas
+    chat: |
+      RONDA 1 · 6 minutos · Preparen el terreno.
+      Dejen en datos/mensajes solo el mensaje de esta semana, con la fecha en el nombre. Descarguen el respaldo y muévanlo a la carpeta datos.
+      Si usan Faro: antes de descargar, revisen que arriba diga Semana 8.
     guion: |
-      [Mensaje a todas las salas al empezar: «Ronda 1, 6 minutos. Respaldo en la carpeta datos. Mensajes en datos/mensajes, sin nombres».]
+      [Entra primero a la sala que tuvo problemas al llegar. Dos minutos por sala, no más.]
 
-      [Entra primero a la sala que tuvo problemas con su torre la sesión pasada. Dos minutos por sala, no más.]
+      [Qué mirar: que la torre esté en la semana que van a cerrar antes de descargar; que hayan quitado los nombres de verdad; que no queden los mensajes de la sesión 3 ni los de Faro si usan el suyo, porque Claude los leería también.]
 
-      [Qué buscar: que el número de semana del respaldo sea el que van a cerrar; que hayan quitado los nombres de verdad; que no queden dentro los mensajes de Faro si usan los suyos, porque Claude los leería también.]
+      [Si alguien no encuentra la descarga: que busque en Descargas el archivo más reciente que empiece con «respaldo». Trae el nombre del proyecto y la fecha.]
 
-      [Si alguien no encuentra la descarga: que busque en Descargas el archivo más reciente. Si su torre está en una página publicada y no descarga: en Datos, «Copiar respaldo», y le piden a Claude: «Guarda esto como datos/respaldo.json», con el texto pegado.]
+      [Si su torre no descarga: en Datos, «Copiar respaldo», y le piden a Claude: «Guarda esto como datos/respaldo.json», con el texto pegado. Si a los dos minutos sigue sin salir, carpeta de rescate.]
 
-      [Si no trajeron mensajes: usan los dos de Faro, con la torre terminada en la semana 8. No pierdan tiempo buscando en el correo.]
+      [Si no trajeron mensaje: carpeta de rescate con Faro en la semana 8. Que no pierdan tiempo buscando en el correo.]
 
-      [A los 3 minutos, a todas las salas: «Mitad de la ronda. Ya debería estar el respaldo en su lugar».]
+  - tipo: ronda
+    bloque: semana
+    min: 5.5
+    ronda: 2
+    titulo: Apuesten primero y lancen después
+    dura: 5
+    pantalla:
+      - "Espera a que el equipo termine su lista. Luego abre una sesión nueva y envía /semana con su número."
+      - Lee en voz alta los permisos que Claude pida.
+      - "Al terminar, pregunta: «¿Qué dejaste fuera de cada mensaje y por qué?»"
+    equipo:
+      - "Lean el mensaje en voz alta. Dos minutos."
+      - "**Datos:** escribe las tres cosas que registraría."
+      - "**Patrocinador:** escribe la pregunta que haría."
+      - "**Reloj:** guarda la lista y la compara con lo de Claude."
+    listo: tienen su lista de tres, las propuestas de Claude y una diferencia entre las dos.
+    operacion: "A los 2 minutos, a todas las salas: «Lista terminada. Piloto, envía /semana». A los 4:30: «Treinta segundos. Digan una cosa que se le pasó a Claude o a ustedes»."
+    chat_a: salas
+    chat: |
+      RONDA 2 · 5 minutos · Apuesten primero y lancen después.
+      Minutos 0 a 2: lean el mensaje en voz alta y escriban tres cosas que registrarían. Claude todavía no.
+      Minuto 2: Piloto envía /semana con su número de semana.
+      Al terminar: ¿Qué dejaste fuera de cada mensaje y por qué?
+      Si Claude acaba rápido, segunda vuelta: otra persona lanza /semana en su propia copia de la carpeta. Es la prueba de que el lunes puede hacerlo sola.
+    guion: |
+      [Di esto en las salas:]
+      Lo suyo primero. Si leen antes la respuesta de Claude, ya no van a ver lo que se le pasó.
 
-      [A los 5 minutos y medio: «Treinta segundos. Con un mensaje limpio basta para seguir».]
+      [Qué mirar: equipos callados mirando la pantalla del Piloto. Pide que alguien lea el mensaje en voz alta.]
+
+      [Claude suele tardar alrededor de un minuto. La primera línea dice qué respaldo leyó y de qué fecha: que alguien la compruebe en voz alta.]
+
+      [Si Claude dice que no encuentra el respaldo, o que es de otra semana: es la carpeta o el número. Corrígelo ahí mismo y que lo intente de nuevo.]
+
+      [Si Claude no contesta o se acabó el uso de la cuenta: en la torre, pantalla Mensajes, pegan el mensaje, «Copiar instrucción para Claude», y otra persona del equipo la usa desde su cuenta. Si tampoco se puede, capturan a mano su lista de tres. El ejercicio vale igual.]
 
   - tipo: ronda
     bloque: semana
     min: 8.5
-    ronda: 2
-    titulo: Lancen y hagan su apuesta
-    dura: 8
-    pantalla:
-      - Abre una sesión nueva y envía /semana con su número.
-      - Lee en voz alta los permisos que Claude pida.
-      - No le ayudes a media lectura. Déjalo terminar.
-      - "Cuando termine, pregunta: «¿Qué dejaste fuera de cada mensaje y por qué?»"
-    equipo:
-      - "Lean los mensajes ustedes, en voz alta."
-      - "**Datos:** apunta las tres cosas que registraría."
-      - "**Patrocinador:** apunta lo que preguntaría."
-      - "**Reloj:** guarda la lista. Se compara al final."
-    listo: Claude dio sus tres líneas de cierre y el equipo tiene su propia lista de tres.
-    guion: |
-      [Mensaje a todas las salas: «Ronda 2, 8 minutos. El Piloto envía /semana. El resto lee los mensajes y escribe tres cosas que registraría, antes de ver lo que dice Claude».]
-
-      [Di esto en cada sala a la que entres:]
-      Lo suyo primero. Si leen antes la respuesta de Claude, ya no van a ver lo que se le pasó. Hagan su lista y después comparan.
-
-      [Qué buscar: equipos callados mirando la pantalla del Piloto. Pídeles que alguien lea el mensaje en voz alta.]
-
-      [Si Claude dice que no encuentra el respaldo, o que es de otra semana: es el nombre o el número. Corrígelo ahí mismo y que lo intente de nuevo.]
-
-      [Si Claude no contesta o se acabó el uso de la cuenta: en la torre, pantalla Mensajes, pegan el mensaje, «Copiar instrucción para Claude», y otra persona del equipo la usa desde su cuenta. Si tampoco se puede, capturan a mano su lista de tres. El ejercicio vale igual.]
-
-      [A los 4 minutos: «Mitad. El equipo ya debería tener dos de sus tres».]
-
-      [A los 7 minutos y medio: «Treinta segundos. Si Claude sigue trabajando, déjenlo; la ronda 3 empieza con la lista de ustedes».]
-
-  - tipo: ronda
-    bloque: semana
-    min: 8
     ronda: 3
     titulo: Decidan una por una
-    dura: 7
+    dura: 8
     pantalla:
       - En la torre, entra a Mensajes y pega el mensaje completo.
       - Abre su propuesta, de datos/propuestas/, y revísala.
-      - Lee en voz alta la cita y el antes y después.
-      - Haz lo que diga el equipo, no lo que tú crees.
+      - Lee en voz alta la cita y la semana en que va a entrar.
+      - Haz lo que diga el equipo. Si es «no», escribe el motivo.
     equipo:
-      - "**Datos:** ¿la cita dice eso de verdad?"
-      - "**Patrocinador:** ¿esto cambia algo que me importe?"
-      - "**Reloj:** cuenta aprobadas y rechazadas."
-      - "Si rechazan, digan por qué. Sirve después del Break."
-    listo: no queda ninguna propuesta pendiente y al menos una se corrigió o se rechazó con razón.
+      - "**Datos:** ¿la cita dice eso? Si dice «14 de 90», calcula el porcentaje."
+      - "**Patrocinador:** contesta la pregunta que Claude dejó, o apunta a quién hacérsela."
+      - "**Reloj:** apunta el motivo de cada «no» o «así no». Sirve después del Break."
+    listo: leyeron la cita de cada una que aprobaron. Lo demás queda pendiente.
+    operacion: "A los 4 minutos, a todas las salas: «Mitad. Vayan por la segunda o la tercera propuesta. Sin prisa: lo que no lean queda pendiente». A los 7:30: «Treinta segundos. Pendiente no es malo; aprobado sin leer, sí»."
+    chat_a: salas
+    chat: |
+      RONDA 3 · 8 minutos · Decidan una por una.
+      Arriba debe decir la semana que cierran (Faro: Semana 8). En la torre: Mensajes. Peguen el mensaje completo y abran su propuesta.
+      Por cada una: lean la cita en voz alta, revisen la semana y digan sí, no o así no.
+      Aprobar anota lo que pasó. No le dice que sí a nadie.
+      Si algo pide dinero, fecha o alcance: queda en ¿Qué cambia? Desde ahí creen la petición; una respuesta cierra las dos.
     guion: |
-      [Mensaje a todas las salas: «Ronda 3, 7 minutos. En la torre: Mensajes. Peguen el mensaje y su propuesta. Lean la cita en voz alta antes de decidir».]
-
       [Di esto en las salas:]
-      Aprobar rápido es la trampa más cómoda. Si las cuatro les parecen perfectas, lean otra vez la más importante y busquen qué le falta: el dueño, la fecha o la fuente.
+      Aprobar rápido es la trampa más cómoda. Escojan la más importante y busquen qué le falta: el dueño, la fecha o la fuente.
 
-      [Qué buscar: quien aprueba todo sin leer; quien rechaza todo por desconfianza. A los dos se les pregunta lo mismo: «¿qué dice la cita?».]
+      [Qué mirar: quien aprueba todo sin leer; quien rechaza todo por desconfianza. A los dos se les pregunta lo mismo: «¿qué dice la cita?». Nadie tiene que rechazar por cumplir.]
 
-      [Si la torre dice «La cita no aparece tal cual en el mensaje»: funcionó. O pegaron otro mensaje, o Claude parafraseó. Revisen cuál de las dos y no la metan a mano solo para que pase.]
+      [Si la torre dice «La cita no aparece tal cual en el mensaje»: funcionó. O pegaron otro mensaje, o Claude lo dijo con otras palabras. Revisen cuál de las dos y no la metan a mano solo para que pase.]
 
-      [Si su torre no tiene pantalla de Mensajes o no acepta la propuesta: capturan a mano las dos cosas más importantes en su pantalla correspondiente.]
+      [Si el mensaje dice «14 de 90»: lo registran ustedes en ¿Vamos bien?. La torre acepta «14 de 90» y propone el porcentaje para confirmarlo.]
 
-      [A los 3 minutos y medio: «Mitad. Ya deberían ir por el segundo mensaje».]
+      [Si aprobaron algo por error: «Deshacer».]
 
-      [A los 6 minutos y medio: «Treinta segundos. Lo que quede sin decidir se queda pendiente, no aprobado».]
+      [Si su torre no tiene pantalla de Mensajes o no acepta la propuesta: capturan a mano las dos cosas más importantes en su pantalla.]
 
   - tipo: ronda
     bloque: semana
-    min: 6.5
+    min: 9
     ronda: 4
-    titulo: Estado y petición
-    dura: 6
+    titulo: Cierren la semana
+    dura: 8
     pantalla:
-      - Registra los datos que falten de esta semana, con su fuente.
-      - Abre Inicio y lee las cuatro respuestas.
-      - Escribe la petición, o deja claro que no piden nada.
-      - Descarga el respaldo otra vez.
+      - "Actualiza a mano su tarjeta propia. Comprueba que estén la próxima entrega y el gasto."
+      - "¿Ya contestaron su petición? Regístrenlo. Si no, sigue viva: relean sus números."
+      - "En una decisión ya tomada, escribe qué indicador debe moverse y en qué semana se revisa."
+      - "Vuelve a la semana que cierran y descarga el respaldo."
     equipo:
-      - "**Patrocinador:** ¿puedo contestar con sí o con no?"
-      - "**Datos:** comprueba un número contra su fuente."
-      - "Comparen con su lista de tres: ¿qué se le pasó a Claude? ¿Y a ustedes?"
-    listo: Inicio cuenta la verdad de esta semana y la petición tiene persona, semana y recomendación.
+      - "**Datos:** dicta entrega y gasto, con su fuente."
+      - "**Patrocinador:** ¿puedo contestar la petición con una letra?"
+      - "**Reloj:** pone en el calendario la semana de revisión y escribe cuántos minutos llevan."
+    listo: "Inicio está al día, una decisión tiene cita y hay petición o «nada»."
+    operacion: "A los 4 minutos, a todas las salas: «Mitad. Ya deberían ir en la decisión: qué indicador, qué semana». A los 7:30: «Treinta segundos. Descarguen el respaldo y volvemos». A los 8, cierra las salas."
+    chat_a: salas
+    chat: |
+      RONDA 4 · 8 minutos · Cierren la semana. Tres cosas, en este orden:
+      1. Datos: su tarjeta propia, la próxima entrega y el gasto de la semana.
+      2. Petición: ¿ya contestaron? Botón «Responder» (en la carpeta de rescate puede decir «Registrar respuesta»). Si no, relean: ¿sus números siguen siendo ciertos?
+      3. ¿Sirvió?: en una decisión ya tomada, qué indicador debe moverse y en qué semana se revisa. Si aún no hay resultado, hoy solo se apunta la fecha.
+      Si está dentro y se prevé que siga dentro, lo resuelve el equipo. Si salió o se prevé que salga, se pide una decisión.
+      Al final, descarguen el respaldo.
+      Si van atrás: hagan el 2 y el 3. Si acabaron: segundo mensaje.
     guion: |
-      [Mensaje a todas las salas: «Ronda 4, 6 minutos. Lean Inicio, escriban la petición y descarguen el respaldo. Con esto se presentan».]
-
       [Di esto en las salas:]
-      Si todo está en tolerancia, la respuesta correcta es «esta semana no necesitamos nada». Eso también es dar buenas noticias. No inventen una petición para verse ocupados.
+      Si está dentro y se prevé que siga dentro, lo resuelve el equipo. Si salió o se prevé que salga, se pide una decisión. Y «esta semana no necesitamos nada» es una respuesta completa. No inventen una petición para verse ocupados.
 
-      [Tres rutas. La base: petición con persona, semana, opciones y recomendación. Si van atrás: solo la frase de la petición y a quién va; lo demás, de tarea. Si ya terminaron, el reto: busquen una decisión que ya tomaron, edítenla y pónganle qué número debía moverse y en qué semana se revisa. Luego contesten: ¿sirvió, o fue otra cosa?]
+      [Qué mirar, en este orden: 1. Que nadie se vaya sin el paso de la decisión: indicador y semana. 2. Que la petición traiga el número de hoy; si la torre dice «El número cambió», se corrige antes de mandarla. 3. Que entregas y gasto no estén vacíos.]
 
-      [Qué buscar: peticiones que dicen «apoyo» o «seguimiento». Pregunta: «¿qué harías el lunes si te dicen que sí?».]
+      [Si no tienen ninguna decisión registrada: registran la más reciente que recuerden, por ejemplo haber arrancado el proyecto o haber escogido un proveedor.]
 
-      [A los 3 minutos: «Mitad. Ya deberían estar escribiendo la petición».]
+      [Si no saben el gasto: no se inventa. Queda vacío y escriben a quién se lo piden.]
 
-      [A los 5 minutos y medio: «Treinta segundos. Descarguen el respaldo y volvemos».]
+      [Si la petición dice «apoyo» o «seguimiento», pregunta: «¿con qué letra te contesto?».]
 
-      [Cierra las salas.]
+      [Tres rutas. La base: las tres cosas. Si van atrás: petición releída y decisión con fecha; lo demás, de tarea. Si ya terminaron, el reto: el segundo mensaje, de principio a fin y con otra persona manejando.]
 
   - tipo: control
     bloque: semana
     min: 2
     titulo: Antes de la pausa, revisen
     puntos:
-      - Ninguna propuesta quedó sin decidir.
-      - Lo aprobado tiene una cita que sí está en el mensaje.
-      - La petición dice qué, a quién y para qué semana. O no piden nada.
-      - Descargaron el respaldo de hoy.
-    cierre: "En el chat: su equipo, cuántas aprobaron y cuántas rechazaron."
+      - Leyeron la cita de cada propuesta que aprobaron.
+      - La próxima entrega y el gasto de la semana están en la torre.
+      - Los números de cada petición abierta siguen siendo ciertos.
+      - Una decisión dice qué indicador debe moverse y en qué semana se revisa.
+      - El respaldo de hoy está descargado.
+    cierre: "En el chat: su equipo, cuántos minutos les tomó y un «no» o «así no» con su motivo."
+    operacion: "Pega el mensaje al volver. Copia los motivos que escriban: son el material de la siguiente actividad."
+    chat: |
+      Una línea por equipo:
+      Equipo __ · Nos tomó __ minutos · Lo que no dejamos pasar y por qué: ___
     guion: |
-      Bienvenidos de vuelta. Reloj de cada equipo, revisa estos cuatro puntos en voz alta con los tuyos. Si uno no está, no lo arreglen ahora. Nada más sepan cuál es.
+      Bienvenidos de vuelta. Reloj de cada equipo, lee estos cinco puntos con los tuyos. Si uno no está, no lo arreglen ahora. Nada más sepan cuál es.
 
-      Y escriban en el chat dos números: cuántas propuestas aprobaron y cuántas rechazaron o corrigieron.
+      Y escriban en el chat cuántos minutos les tomó y una propuesta que no dejaron pasar.
 
       [espera 40 segundos. Lee tres.]
 
-      [Elige al equipo con más rechazos.]
-      Cuéntame una que no dejaron pasar. En una frase.
+      [Elige un motivo claro.]
+      Cuéntenme esa. En una frase.
 
       [espera]
 
@@ -591,25 +609,25 @@ laminas:
 
       [Si nadie rechazó nada: «Puede que todo estuviera bien. ¿Quién comprobó una cita contra el mensaje original?».]
 
-      Ese rechazo vale más que los aprobados. Ahí está el criterio que Claude no tiene todavía.
+      Ahí está el criterio que Claude no tiene todavía. Y ese número de minutos, el lunes, baja: hoy fue la primera vez.
 
-# ---------------------------------------------------------------- pausa
+# ---------------------------------------------------------------- pausa 5
   - tipo: pausa
     bloque: pausa
     min: 5
     titulo: Break
     dura: 5
-    sub: "Levántate de la silla. Al volver, Pilotos: tengan su torre abierta en Inicio."
+    sub: "Levántate de la silla. Al volver, trae una cosa que hoy salió mal o te sorprendió."
+    operacion: "Escribe la hora exacta de regreso. Prepara las tres salas de la muestra (1 con 2, 3 con 4, 5 con 6) sin deshacer las seis de equipos. Al minuto 4: «Un minuto. Vayan volviendo»."
+    chat: |
+      Break de cinco minutos. Volvemos a las [hora exacta].
+      Al volver, trae una cosa que hoy salió mal o te sorprendió.
     guion: |
       Cinco minutos. Párense, tomen agua, asómense a ver si la casa sigue en pie.
 
-      [Escribe en el chat la hora exacta de regreso.]
+      [Mientras tanto: escoge del chat dos motivos de «no» para usarlos como ejemplo al volver.]
 
-      [Mientras tanto: comprueba con el primer equipo de la muestra que puede compartir pantalla. Repasa el orden. Ten listo el cronómetro.]
-
-      [Al minuto 4: «Un minuto. Vayan volviendo».]
-
-# ---------------------------------------------------------------- lecciones
+# ---------------------------------------------------------------- lecciones 15
   - tipo: actividad
     bloque: lecciones
     min: 1.5
@@ -617,18 +635,23 @@ laminas:
     dura: 15
     pasos:
       - ["Recuerden:", "qué salió mal o de sorpresa, hoy y en estas semanas."]
-      - ["Escriban:", "dos reglas para su proyecto y una para Claude."]
+      - ["Escriban:", "una regla sobre los datos, una sobre cómo decide su equipo y una para Claude."]
       - ["Guarden:", "las tres en MEMORIA.md, un renglón cada una."]
       - ["Comprueben:", "sesión nueva: ¿Claude las conoce?"]
-    usar: "Las razones con las que rechazaron propuestas y la lista de tres que hizo el equipo."
+    usar: "Los motivos con los que dijeron «no» y la lista de tres que hizo el equipo."
+    operacion: "Manda la hoja de sala 30 segundos antes de abrir. Vuelven las seis salas de equipos. Se cambian las visitas: quien da la clase, salas 4 a 6; operación, salas 1 a 3."
+    chat: |
+      Actividad 2: tres lecciones que se quedan. 15 minutos, dos rondas.
+      Hoja de sala: [Comprobar antes de clase: enlace]
+      Una regla sobre los datos del proyecto, una sobre cómo decide su equipo y una para Claude.
     guion: |
       Volvemos. Esta actividad es corta y es la que más dura.
 
-      Seguro conocen las lecciones aprendidas de fin de proyecto. Se juntan todos, se escribe un documento muy completo y nadie lo vuelve a abrir. Aquí lo hacemos al revés: tres renglones, en el archivo que Claude lee cada vez que abren la carpeta.
+      Seguro conocen las lecciones aprendidas de fin de proyecto. Se escribe un documento muy completo y nadie lo vuelve a abrir. Aquí lo hacemos al revés: tres renglones, en el archivo que Claude lee cada vez que abren la carpeta. También lo lee la persona nueva del equipo.
 
-      Dos son para el proyecto, o sea para ustedes. Una es para Claude.
+      Una es sobre los datos. Una, sobre cómo deciden ustedes. Y una es para Claude.
 
-      El material ya lo tienen. Son las razones por las que hace rato dijeron «esto no». Vuelvo a abrir las salas en un momento. Primero, un ejemplo, porque aquí es fácil escribir frases bonitas que no cambian nada.
+      El material ya lo tienen: son las razones por las que hace rato dijeron «esto no». Primero, un ejemplo, porque aquí es fácil escribir frases bonitas que no cambian nada.
 
   - tipo: dos
     bloque: lecciones
@@ -643,9 +666,9 @@ laminas:
     derecha:
       titulo: Regla con su porqué
       puntos:
-        - "Si dos fuentes no coinciden, se pregunta antes de registrar, porque un dato dudoso cambia el color."
-        - "Toda decisión sale con número y semana de revisión, porque si no, nadie sabe si sirvió."
-        - "Claude: compara cada cifra con la que ya está en la torre, porque hoy no coincidían."
+        - "**Datos:** si dos fuentes no coinciden, se pregunta antes de registrar, porque un dato dudoso cambia el color."
+        - "**Cómo decidimos:** toda decisión sale con indicador y semana de revisión, porque si no, nadie sabe si sirvió."
+        - "**Claude:** compara cada cifra con la que ya está en la torre, porque una vez no coincidían."
     guion: |
       Miren las dos columnas. Hablan de lo mismo. ¿Cuál es la diferencia?
 
@@ -653,15 +676,13 @@ laminas:
 
       [Lo probable: «la derecha dice qué hacer». Si nadie contesta: «Tapen la derecha. Con la izquierda, ¿qué harían el lunes a las nueve? Yo tampoco sé».]
 
-      La regla dice cuándo, qué se hace y por qué. El porqué no es adorno. Ayuda a Claude, y a la persona nueva del equipo, a resolver el caso que la regla no previó.
+      La regla dice cuándo, qué se hace y por qué. El porqué ayuda a Claude, y a la persona nueva del equipo, a resolver el caso que la regla no previó.
 
       Hagan esta prueba: si alguien que no estuvo hoy la lee, ¿sabría qué hacer sin llamarles?
 
-      Estas tres salen de lo que vimos en Faro. No las copien. Las suyas tienen que salir de algo que les pasó.
+      Estas tres salen de Faro. No las copien. Las suyas tienen que salir de algo que les pasó.
 
       Abro las salas. Seis minutos.
-
-      [Abre las salas.]
 
   - tipo: ronda
     bloque: lecciones
@@ -670,31 +691,30 @@ laminas:
     titulo: Escriban las tres
     dura: 6
     pantalla:
-      - "Pregunta en la sesión de hoy: «¿Qué te faltaba saber para hacerlo bien a la primera?»"
+      - "Espera a que hablen todos. Luego pregunta en la sesión de hoy: «¿Qué te faltaba saber para hacerlo bien a la primera?»"
       - Lee la respuesta en voz alta.
       - Escribe las reglas que dicte el equipo.
     pantalla_titulo: Quien comparte pantalla
     equipo:
       - Cada persona dice algo que salió mal. Un minuto, sin discutir.
-      - Escojan dos que se podrían repetir en el proyecto.
-      - Escojan una que Claude debió saber.
-      - "**Patrocinador:** tacha las que suenen a buen deseo."
-    listo: hay tres renglones y cada uno dice qué hacer y por qué.
+      - "**Datos:** dicta la regla de los datos."
+      - "**Patrocinador:** dicta la de cómo decide el equipo y tacha los buenos deseos."
+      - "**Reloj:** dicta la de Claude."
+    listo: hay tres renglones y cada uno dice cuándo, qué hacer y por qué.
+    operacion: "Abre las seis salas. A los 3 minutos, a todas: «Mitad. Ya deberían estar escribiendo, no platicando». A los 5:30: «Treinta segundos. Una regla imperfecta sirve; la afinan el lunes». No cierres las salas al terminar."
+    chat_a: salas
+    chat: |
+      RONDA 1 · 6 minutos · Escriban las tres.
+      Una sobre los datos, una sobre cómo decide su equipo y una para Claude. Cada una dice cuándo, qué hacer y por qué.
+      Pregunta para Claude, en la sesión de hoy: ¿Qué te faltaba saber para hacerlo bien a la primera?
+      Si van atrás: una del proyecto y una para Claude.
     guion: |
-      [Mensaje a todas las salas: «Ronda 1, 6 minutos. Tres reglas: dos del proyecto, una para Claude. Qué hacer y por qué».]
-
       [Di esto en las salas:]
       Pregúntenle a Claude qué le faltaba saber, y tómenlo como una opinión más. A veces atina y a veces pide cosas que nadie necesita. La regla la escriben ustedes.
 
-      [Qué buscar: reglas que empiezan con «mejorar», «dar seguimiento» o «tener cuidado». Pregunta: «¿cuándo se aplica?».]
+      [Qué mirar: reglas que empiezan con «mejorar», «dar seguimiento» o «tener cuidado». Pregunta: «¿cuándo se aplica?».]
 
-      [Si un equipo dice que nada salió mal: «¿Qué propuesta corrigieron? ¿Qué dato tardaron más en encontrar?».]
-
-      [Si van atrás: una del proyecto y una para Claude.]
-
-      [A los 3 minutos: «Mitad. Ya deberían estar escribiendo, no platicando».]
-
-      [A los 5 minutos y medio: «Treinta segundos. Una regla imperfecta sirve; la afinan el lunes».]
+      [Si un equipo dice que nada salió mal: «¿Qué propuesta corrigieron? ¿Qué dato tardaron más en encontrar? ¿Quién dijo la última palabra, y así lo habían acordado?».]
 
   - tipo: prompt
     bloque: lecciones
@@ -703,170 +723,189 @@ laminas:
     prompt: |
       Guarda estas tres reglas en MEMORIA.md para que no vuelva a pasar. Una por línea, con qué hacer y por qué. No cambies nada más.
 
-      1. Proyecto: [cuándo, qué hacemos y por qué]
-      2. Proyecto: [cuándo, qué hacemos y por qué]
+      1. Datos: [cuándo, qué hacemos y por qué]
+      2. Cómo decidimos: [cuándo, qué hacemos y por qué]
       3. Claude: [cuándo, qué haces y por qué]
     recuerda: "máximo veinte reglas en el archivo. Si una sobra, se quita."
+    operacion: "Manda este mensaje a todas las salas, sin cerrarlas."
+    chat_a: salas
     guion: |
-      [Escribe a todas las salas, sin cerrarlas: pega el mensaje completo y agrega «Ronda 2, 5 minutos: guarden y comprueben».]
-
-      [Entra a una sala y di:]
-      Les acabo de dejar el mensaje en el chat. Cambien lo que está entre corchetes por sus tres reglas y envíenlo. Si ya había reglas de la sesión pasada, no las borren: léanlas y vean si alguna sobra. Un refrigerador lleno de papelitos no lo lee nadie.
+      [Las salas siguen abiertas. Entra a una y di:]
+      Les acabo de dejar el mensaje. Cambien lo que está entre corchetes por sus tres reglas y envíenlo. Si ya había reglas de la sesión pasada, léanlas y vean si alguna sobra. Un refrigerador lleno de papelitos no lo lee nadie.
 
   - tipo: ronda
     bloque: lecciones
     min: 4.5
     ronda: 2
-    titulo: Comprueben que se quedaron
+    titulo: Comprueben y ensayen
     dura: 4
     pantalla:
       - Envía el mensaje con sus tres reglas.
       - Abre MEMORIA.md y léelo en voz alta.
       - "Abre una sesión nueva y pregunta: «¿Qué reglas sigues en esta carpeta al cerrar la semana?»"
+      - Deja la torre en Inicio, abajo, con las cuatro preguntas a la vista.
     equipo:
-      - "¿Quedó lo que dijeron, o Claude lo adornó?"
-      - Elijan quién hablará en la muestra.
-      - "Ensayen una vez las cuatro respuestas."
+      - "**Datos:** ¿quedó lo que dijeron, o Claude lo adornó?"
+      - "**Patrocinador:** escoge quién presenta. No tiene que ser el Piloto."
+      - "**Reloj:** toma el tiempo de un ensayo de las cuatro respuestas."
     listo: el archivo tiene sus tres reglas y ya saben quién habla.
+    operacion: "A los 2 minutos, a todas las salas: «Mitad. Vayan ensayando sus cuatro respuestas». A los 4, cierra las salas."
+    chat_a: salas
+    chat: |
+      RONDA 2 · 4 minutos · Comprueben y ensayen.
+      1. Guarden las tres reglas y léanlas en MEMORIA.md.
+      2. Sesión nueva: ¿Qué reglas sigues en esta carpeta al cerrar la semana?
+      3. Escojan quién presenta y ensayen una vez. Bajen en Inicio hasta ver las cuatro preguntas.
+      Reto: «Esto lo repetimos cada semana: [pasos]. Escríbelo como una skill llamada [nombre], pregúntame lo que falte y pruébala conmigo.»
     guion: |
-      [Qué buscar: que las reglas quedaron con sus palabras; que el equipo ya decidió quién habla. Esa persona no tiene que ser el Piloto.]
+      [Qué mirar: que las reglas quedaron con sus palabras; que el equipo ya decidió quién habla.]
 
       [Si Claude no menciona las reglas en la sesión nueva: revisen que se guardaron en el MEMORIA.md de la carpeta del proyecto, y no en otro lugar. Si ahí están, abran otra sesión dentro de la misma carpeta.]
 
-      [Si ya terminaron, el reto: escojan una rutina que su equipo repite cada semana y pídanle a Claude: «Esto lo repetimos cada semana: [pasos]. Escríbelo como una skill llamada [nombre], pregúntame lo que falte y pruébala conmigo».]
+      [Si van atrás: guarden las reglas y ensayen. La sesión nueva la prueban el lunes.]
 
-      [A los 2 minutos: «Mitad. Vayan ensayando sus cuatro respuestas».]
-
-      [A los 4 minutos: cierra las salas. «Volvemos. Equipo uno, comparte pantalla en Inicio».]
-
-# ---------------------------------------------------------------- muestra
+# ---------------------------------------------------------------- muestra 20
   - tipo: cuatro
     bloque: muestra
     min: 2
     titulo: Tres minutos, cuatro respuestas
-    sub: "Abran con el estado de esta semana. Cierren con lo que piden."
+    sub: "En pares: 1 con 2, 3 con 4, 5 con 6. Primero presenta el número menor."
     prende: [1, 2, 3, 4]
     textos:
       - "«Sí» o «no», el número que lo dice y su meta."
-      - "El riesgo que más pesa y la señal que ya vimos."
+      - "El riesgo que más pesa y la próxima entrega."
       - "Lo que alguien pidió y espera respuesta."
       - "Qué pedimos, a quién y para cuándo. O nada."
-    cierre: "Quienes escuchan: escriban la pregunta que haría el patrocinador."
+    cierre: "Quien escucha hace una sola cosa: escribe la decisión que entendió y la contesta con una letra."
+    operacion: "Manda la hoja de sala. Abre tres salas en cuanto termine la explicación. Quien da la clase va a la sala 1, operación a la 3, y a media ronda los dos pasan por la 2."
+    chat: |
+      Las torres, en pares.
+      Sala 1: equipos 1 y 2 · Sala 2: equipos 3 y 4 · Sala 3: equipos 5 y 6
+      Hoja de sala: [Comprobar antes de clase: enlace]
+      Antes de compartir pantalla: Inicio, y bajen hasta ver las cuatro preguntas.
     guion: |
-      Llegó el momento. Esto es para lo que construyeron la torre.
+      Llegó el momento. Para esto construyeron la torre.
 
-      Las reglas son pocas. Tres minutos por equipo, contando el cambio de pantalla. Una persona habla y otra mueve la torre. Cuatro preguntas, cuatro respuestas. No nos cuenten cómo la hicieron ni qué le falta. Hablen como si enfrente estuviera quien paga el proyecto.
+      Van en pares, en tres salas. Cada equipo tiene tres minutos, y el otro equipo es su patrocinador. Una persona habla y otra mueve la torre. No cuenten cómo la hicieron ni qué le falta. Hablen como si enfrente estuviera quien paga el proyecto.
 
-      Yo aviso cuando falte medio minuto. A los tres minutos corto, aunque vayan a la mitad de una frase. No lo tomen personal: así son las juntas.
+      Quienes escuchan tienen una sola tarea: escribir la decisión que entendieron y contestarla con una letra. Si no coincide con lo que se pidió, el otro equipo se entera hoy, y no en la junta.
 
-      Los demás también trabajan. Mientras el equipo habla, escriban en el chat una pregunta que haría su patrocinador. Una sola y corta. Se la van a llevar de regalo, así que ayuden con algo que de verdad les puedan preguntar.
+      Al final, cada sala escoge la decisión más difícil de contestar. Dos suben al grupo.
 
-      Los aplausos van al final, todos juntos. Equipo dos, vayan preparando su pantalla.
-
-      Equipo uno, la torre es suya. ¿Cómo va el proyecto?
-
-      [Inicia el cronómetro.]
+      Antes de compartir, bajen en Inicio hasta que se vean las cuatro preguntas. Y a los tres minutos se corta, aunque vayan a la mitad de una frase. No lo tomen personal: así son las juntas.
 
   - tipo: ronda
     bloque: muestra
-    min: 9
-    ronda: "1 · 3 min c/u"
-    titulo: "Equipos 1, 2 y 3: ¿cómo va?"
-    dura: 9
-    pantalla_titulo: El equipo que presenta
+    min: 10.5
+    ronda: 1
+    titulo: "¿Cómo va? ¿Y qué necesitas?"
+    dura: 10
+    pantalla_titulo: "Quien presenta: 3 minutos"
     pantalla:
-      - "¿Vamos bien? Con un número."
-      - "¿Qué viene? Con una señal."
-      - "¿Qué cambia? Con quién lo pidió."
-      - "¿Quién decide? Con fecha."
-    equipo_titulo: Quienes escuchan
+      - Empieza el equipo de número menor. Baja en Inicio hasta ver las cuatro preguntas y comparte.
+      - Contesta las cuatro, con número, señal y fecha.
+      - "Cierra con la petición y sus letras. O con «esta semana no necesitamos nada»."
+    equipo_titulo: "Quien escucha: minuto y medio"
     equipo:
-      - Escriban en el chat una pregunta de patrocinador.
-      - "Al final voten: 1 si les quedó claro qué piden, 0 si no."
-      - El equipo que sigue prepara su pantalla.
-    listo: cada equipo contestó las cuatro y dijo qué necesita.
+      - Escriban la decisión que entendieron, en una línea.
+      - "Contesten con una letra, o con «me falta saber…»."
+      - Comparen con lo que quiso pedir. Al minuto 4:30 cambian.
+    listo: los dos presentaron y la sala escogió la decisión más difícil de contestar.
+    operacion: "Reloj visible. A todas las salas: minuto 3, «Tiempo. Quien escucha: escriban la decisión y su letra»; 4:30, «Cambio. Presenta el segundo equipo»; 7:30, «Tiempo. Escriban y contesten»; 9:00, «Escojan la decisión más difícil. Un minuto». A los 10, cierra las salas."
+    chat_a: salas
+    chat: |
+      LAS TORRES · 10 minutos, dos equipos por sala.
+      0:00 presenta el equipo de número menor · 3:00 el otro escribe la decisión que entendió y contesta con una letra
+      4:30 cambian · 7:30 escriben y contestan
+      9:00 escojan la decisión más difícil de contestar: esa sube al grupo.
+      El equipo que sigue deja su pantalla lista mientras escucha.
     guion: |
-      [Tres minutos por equipo, con el cambio de pantalla incluido. Avisa a los 2:30 con la mano o en el chat. A los 3:00 corta.]
-
-      [Al terminar cada equipo di una sola frase concreta de lo que funcionó, con sus palabras. Ejemplo: «Dijeron el número, la meta y la fuente en una sola frase». No corrijas en público; la pregunta del chat hace ese trabajo.]
-
-      [Entre equipo y equipo:]
-      Gracias. Voten en el chat: uno si les quedó claro qué piden, cero si no. Siguiente equipo, compartan pantalla.
+      [Quédate callado. Tu trabajo es el reloj y una sola frase concreta de lo que funcionó, con sus palabras. Ejemplo: «Dijeron el número, la meta y la fuente en una frase». No corrijas; la línea que escribe el otro equipo hace ese trabajo.]
 
       [Si un equipo se atora: haz tú la pregunta, tal cual. «¿Vamos bien?». «¿Qué viene?». Con eso retoman.]
 
       [Si alguien explica cómo construyó la torre: «Muy bien. ¿Y el proyecto, va bien?».]
 
-      [Si la torre no abre: que contesten de memoria las cuatro preguntas mientras otra persona trae el respaldo. Si no se puede, cambia el orden y presentan al final.]
+      [Si un equipo no pide nada: quien escucha pregunta «¿dónde lo dice la torre?». Si la torre lo muestra, es una respuesta completa.]
 
-      [Si alguien dice «no sabemos ese dato»: agradécelo. «Eso también es contestar. ¿Quién lo va a conseguir y para cuándo?».]
+      [Si alguien dice «no sabemos ese dato»: agradécelo. «Eso también es contestar. ¿Quién lo consigue y para cuándo?».]
 
-  - tipo: ronda
+      [Si la torre no abre: contesta de memoria las cuatro preguntas mientras otra persona trae el respaldo en la carpeta de rescate.]
+
+      [Si falta un equipo: el que quedó solo se une a otra sala; ahí cada uno presenta en dos minutos.]
+
+  - tipo: tarjetas
     bloque: muestra
-    min: 9
-    ronda: "2 · 3 min c/u"
-    titulo: "Equipos 4, 5 y 6: ¿qué necesitas?"
-    dura: 9
-    pantalla_titulo: El equipo que presenta
-    pantalla:
-      - "Ahora al revés: empiecen por **¿Quién decide?**"
-      - Expliquen qué número los llevó a pedir eso.
-      - Digan qué puede salir mal si nadie contesta.
-      - Cierren con lo que cambió esta semana.
-    equipo_titulo: Quienes escuchan
-    equipo:
-      - "Contesten como patrocinador: sí, no o me falta saber…"
-      - El equipo que sigue prepara su pantalla.
-      - Los equipos 1, 2 y 3 copian las preguntas que les dejaron.
-    listo: el grupo pudo contestar sí o no a la petición.
+    min: 7.5
+    titulo: Las dos decisiones más difíciles
+    sub: "Ustedes son el patrocinador. ¿Qué letra contestan?"
+    tarjetas:
+      - ["Quien pide", "Un minuto, con su torre: qué número los llevó a pedir eso y cuáles son las opciones."]
+      - ["Quien ya la oyó", "Una frase: «Nosotros entendimos que piden…»"]
+      - ["Todos los demás", "En el chat: A, B, C o «me falta saber…»"]
+    cierre: "Si nadie puede contestar, la petición todavía no está lista. Mejor saberlo hoy."
+    operacion: "Pega el mensaje al volver. Elige con quien da la clase dos de las tres. Tres minutos por decisión, con reloj visible. Cuenta las letras y dilas en voz alta."
+    chat: |
+      Una línea por sala: la decisión más difícil de contestar, y de qué equipo es.
+      Después, para cada decisión: contesta A, B, C o «me falta saber…».
     guion: |
-      [Tres minutos por equipo. Avisa a los 2:30. A los 3:00 corta.]
+      Bienvenidos. Cada sala, escriba en el chat cuál fue su decisión más difícil y de qué equipo.
 
-      [Antes del equipo cuatro:]
-      Cambiamos el orden para que no se nos duerma nadie. Los que siguen empiezan por el final: ¿qué necesitan que decida? Y luego explican por qué. A muchos patrocinadores les gusta más así.
+      [espera 20 segundos. Escoge dos: la que más dinero o tiempo mueve y la que más dividió a su sala.]
 
-      [Al terminar cada equipo:]
-      Chat, ustedes son el patrocinador. ¿Sí, no o qué les falta saber?
+      Empezamos con esta. Equipo, un minuto: ¿qué necesitan que decida?
 
-      [espera 10 segundos y lee una respuesta]
+      [al minuto, corta]
 
-      [Si un equipo no pide nada: «Entonces, ¿todo sigue en tolerancia? Enséñenos dónde lo dice». Es una respuesta completa.]
+      Equipo que ya los oyó: en una frase, ¿qué entendieron?
 
-      [Si vas tarde: los últimos equipos contestan solo ¿Vamos bien? y ¿Quién decide? en dos minutos. No quites a nadie.]
+      [espera]
 
-      [Si hay menos de seis equipos: usa el tiempo para que cada uno conteste en voz alta una pregunta del chat.]
+      Chat, ustedes pagan el proyecto. ¿Qué letra?
 
-      [Al final, cuando termine el último:]
-      Abran micrófonos. Un aplauso para los seis.
+      [espera 20 segundos y lee tres. Si aparece «me falta saber…», léela completa: es la pregunta que les van a hacer en la junta.]
 
-# ---------------------------------------------------------------- sigue
+      [Si nadie contesta: «Yo digo B, y me falta saber qué pasa si espero una semana». Pregunta quién no está de acuerdo.]
+
+      [Repite con la segunda, tres minutos. Si sobra uno, la tercera sala lee la suya en una frase y el grupo contesta.]
+
+      [Al terminar:]
+      Hace dos semanas y media nadie podía contestarles con una letra. Abran micrófonos: un aplauso para los seis equipos.
+
+# ---------------------------------------------------------------- sigue 4
   - tipo: tabla
     bloque: sigue
     min: 2.5
     titulo: El próximo lunes, en este orden
     columnas: ["Paso", "Qué haces", "Quién"]
     filas:
-      - ["1. Junta", "Los mensajes de la semana, sin datos personales, en datos/mensajes/", "Datos"]
-      - ["2. Respalda", "Descarga de la torre y muévelo a datos/", "Piloto"]
-      - ["3. Lanza", "/semana con el número de semana", "Piloto"]
-      - ["4. Decide", "Propuestas una por una; luego los datos que falten", "Todo el equipo"]
-      - ["5. Usa", "Abre la reunión con las cuatro preguntas y termina con la petición", "Quien dirige"]
-    anchos: [1.7, 7, 2]
-    cierre: "Tómale foto a esta lámina. Es la rutina completa."
+      - ["1. Captura", "Semana correcta. Indicadores, próxima entrega y gasto", "Datos"]
+      - ["2. Lee los mensajes", "Mueve el respaldo, lanza /semana y decide una por una", "Piloto"]
+      - ["3. Decide si escalas", "¿Hace falta pedir algo? Relee los números de tu petición", "Patrocinador"]
+      - ["4. Comprueba", "«¿Sirvió?» se contesta con el número", "Reloj"]
+      - ["5. Envía y guarda", "La petición a tu patrocinador y el respaldo a datos/", "Piloto"]
+    anchos: [2.6, 6.2, 2]
+    cierre: "Tómale foto. En el chat: «Lo hace ___, el lunes a las ___»."
+    operacion: "Pega el mensaje con el canal de ayuda ya escrito. Apunta qué equipo no puso nombre y hora, y búscalo en la foto."
+    chat: |
+      Completen y peguen aquí: Equipo __ · Nos tomó __ minutos · Lo hace ___, los lunes a las ___.
+      La rutina completa está en la página «Tu lunes en 15 minutos» (tu-lunes.md): [Comprobar antes de clase: enlace]
+      Lunes 8 de febrero: la torre abre en la semana 5. Si van a cerrar la que terminó, regresen una con la flecha y usen ese número en /semana.
+      Ayuda los dos primeros lunes: [Comprobar antes de clase: canal, persona y hora]
     guion: |
-      La pregunta de verdad es qué pasa el lunes ocho de febrero, cuando no hay clase y tienen cuarenta correos sin leer.
+      Es la página «Tu lunes en quince minutos», y ya hicieron los cinco pasos hace un rato. Así que ya no es teoría.
 
-      Pasa esto. Cinco pasos. Los hicieron completos hace un rato, así que ya no es teoría.
+      Un detalle para este lunes, ocho de febrero. La torre va a abrir en la semana cinco. Si van a cerrar la que terminó, regresen una con la flecha, y usen ese mismo número con Claude.
 
-      Lo que hace que una torre sobreviva es usarla. Si el lunes abren la reunión con las láminas de siempre, para marzo la torre es otro archivo olvidado. Si la abren con las cuatro preguntas, el equipo empieza a llevar los datos solo, porque sabe que ahí se van a ver.
+      Lo que hace que una torre sobreviva es usarla. Si el lunes abren la reunión con las láminas de siempre, para marzo es otro archivo olvidado. Si la abren con las cuatro preguntas, el equipo empieza a llevar los datos solo.
 
-      Pónganle nombre. En su equipo, ¿quién la abre este lunes? Escríbanlo en el chat. Nombre y hora.
+      Pónganle nombre y hora. ¿Quién lo hace este lunes?
 
       [espera 30 segundos]
 
-      [Si nadie escribe: «Sin nombre, la abre nadie. Hoy fueron Pilotos seis personas. Empiecen por ustedes».]
+      [Si nadie escribe: «Sin nombre, no la abre nadie. Hoy fueron Pilotos seis personas. Empiecen por ustedes».]
 
-      Y ténganlo hoy mismo en el calendario.
+      Si algo no abre, en el chat está a quién escribirle los dos primeros lunes.
 
   - tipo: tarjetas
     bloque: sigue
@@ -874,11 +913,13 @@ laminas:
     titulo: Para que siga viva en marzo
     tarjetas:
       - ["Dos llaves", "Dos personas tienen la carpeta y saben hacer el respaldo."]
+      - ["Una fuente manda", "Si el dato también vive en Excel, escribe junto al indicador cuál vale."]
       - ["Una limpieza al mes", "Quiten lo que nadie miró: indicadores, tarjetas y reglas."]
-      - ["Decisiones con cita", "Número que debe moverse y semana para revisar si sirvió."]
+      - ["Decisiones con cita", "Indicador que debe moverse y semana de revisión, en el calendario."]
     cierre: "El War Room es un taller aparte, después del módulo."
+    operacion: "Si la fecha del taller está confirmada, pégala aquí. Si no, no escribas nada."
     guion: |
-      Tres cuidados para que no se marchite. Una torre es como una planta: no pide mucho, pero pide algo cada semana.
+      Una torre es como una planta: no pide mucho, pero pide algo cada semana.
 
       Que no dependa de una sola persona. Si solo una tiene la carpeta y se va de vacaciones, se acabó la torre.
 
@@ -890,7 +931,7 @@ laminas:
 
       [Comprobar antes de clase: fecha y canal del aviso del taller. Si no está confirmado, no des fecha.]
 
-# ---------------------------------------------------------------- evaluacion
+# ---------------------------------------------------------------- evaluacion 8
   - tipo: control
     bloque: evaluacion
     min: 4.5
@@ -899,9 +940,13 @@ laminas:
       - Contesta las cuatro preguntas sin que nadie la explique.
       - Cada número dice de dónde sale y cuál es su límite.
       - Cada riesgo importante tiene dueño y una señal.
-      - Cada decisión tomada dice qué número debía moverse y cuándo se revisa.
+      - Una decisión ya dice qué indicador debe moverse y cuándo se revisa.
       - Otra persona del equipo podría cerrar la próxima semana.
-    cierre: "Contesta solo, en silencio. Luego abre el enlace de evaluación del chat."
+    cierre: "Contesta solo, en silencio. Luego abre el enlace del chat: es uno para todo."
+    operacion: "Pega el mensaje cuando termine el silencio, al minuto 2. Al minuto 4: «Treinta segundos y pasamos a las dos preguntas de abajo»."
+    chat: |
+      Evaluación de tu torre y dos preguntas sobre el módulo, en un solo enlace: [Comprobar antes de clase: enlace único, probado sin sesión iniciada]
+      Es individual. Si no te abre, escribe aquí tu «no» más importante y qué harás el lunes para cambiarlo.
     guion: |
       Un cambio de ritmo. Cámaras apagadas si quieren. Esto es individual y en silencio.
 
@@ -909,58 +954,53 @@ laminas:
 
       [silencio de un minuto y medio]
 
-      Ahora abran el enlace de evaluación que está en el chat. Tienen tres minutos.
+      Ahora abran el enlace que está en el chat. Arriba está la evaluación de su torre. Abajo hay dos preguntas para nosotros; a esas llegamos en un momento.
 
-      [Pega el enlace de evaluación en el chat.]
-      [Comprobar antes de clase: el enlace abre sin pedir permisos y cabe en tres minutos.]
-
-      [Si no hay enlace o no abre: cada persona escribe en el chat el número de su «no» más importante y qué hará para cambiarlo. Guarda el chat.]
-
-      [A los 4 minutos: «Treinta segundos. Envíen como está».]
+      [Si el enlace no abre: cada persona escribe en el chat su «no» más importante y qué hará para cambiarlo. Guarda el chat.]
 
   - tipo: tarjetas
     bloque: evaluacion
     min: 3.5
     titulo: Ahora evalúanos tú
-    sub: "Encuesta en el chat. Si no abre, contesta estas tres por mensaje directo."
+    sub: "En el mismo enlace, más abajo. Si no abre, contesta por mensaje directo."
     tarjetas:
       - ["Lo que sí usarás", "¿Qué vas a hacer el lunes que antes no hacías?"]
       - ["Lo que te perdió", "¿En qué momento te quedaste atrás y qué te hubiera ayudado?"]
-      - ["Lo que cambiarías", "Si dieras tú este módulo, ¿qué quitarías?"]
+    operacion: "Quédate atento a los mensajes directos y guárdalos. A los 2:30: «Un minuto más». Cuenta las palomitas y dile a quien da la clase cuántas faltan."
+    chat: |
+      Las dos últimas preguntas, en el mismo enlace:
+      1. ¿Qué vas a hacer el lunes que antes no hacías?
+      2. ¿En qué momento te quedaste atrás y qué te hubiera ayudado?
+      Al enviar, pon una palomita aquí.
     guion: |
-      Ahora les toca calificarnos.
+      Ahora les toca calificarnos. Es la misma página, más abajo. Dos preguntas.
 
-      [Pega el enlace de la encuesta en el chat.]
-      [Comprobar antes de clase: enlace de la encuesta.]
-
-      Mientras contestan, piensen en estas tres. La segunda es la que más nos sirve. Si hubo una noche en la que se perdieron, digan cuál y en qué momento. Con eso arreglamos la clase para el grupo que sigue.
+      La segunda es la que más nos sirve. Si hubo una noche en la que se perdieron, digan cuál y en qué momento. Con eso arreglamos la clase para el grupo que sigue.
 
       Sean francos. Llevamos seis sesiones pidiéndoles que la torre diga la verdad aunque salga en rojo. Sería raro que ahora nos pusieran todo en verde por cariño.
 
       [silencio. Deja que contesten. Música baja si tienes.]
 
-      [A los 2 minutos y medio: «Un minuto más».]
-
       [Al final: «¿Todos enviaron? Pongan una palomita en el chat».]
 
-# ---------------------------------------------------------------- cierre
+# ---------------------------------------------------------------- cierre 5
   - tipo: tarjetas
     bloque: cierre
     min: 2
     titulo: Tres ideas para llevarte
     tarjetas:
-      - ["Cuatro preguntas", "Si todo sigue en tolerancia, nadie escala. Si no, se pide una decisión con fecha."]
-      - ["¿Sirvió?", "Una decisión sin número y sin semana de revisión se queda en opinión."]
+      - ["Cuatro preguntas", "Si está dentro y se prevé que siga dentro, lo resuelve el equipo. Si salió o se prevé que salga, se pide una decisión."]
+      - ["¿Sirvió?", "Una decisión sin indicador y sin semana de revisión se queda en opinión."]
       - ["Lo repetido se escribe", "Una regla en la memoria. Una rutina en una skill."]
     cierre: "Tú decides: la IA solo propone."
     guion: |
       Tres ideas, y con esto cierro.
 
-      La primera es la del tablero del coche. Cuatro preguntas cada semana. Si todo va dentro de su margen, sigan manejando y no molesten a nadie.
+      La primera es la del tablero del coche. Cuatro preguntas cada semana. Si todo va dentro y va a seguir dentro, sigan manejando y no molesten a nadie.
 
       La segunda es la cita de control. Después del sí, alguien vuelve a ver si la decisión movió algo.
 
-      La tercera es la receta en el refrigerador. Lo que explican cada semana, escríbanlo una vez. Les sirve con Claude y les sirve con la persona que entra nueva al equipo.
+      La tercera es la receta en el refrigerador. Lo que explican cada semana, escríbanlo una vez. Les sirve con Claude y con la persona que entra nueva al equipo.
 
       ¿Con cuál se quedan? Uno, dos o tres, en el chat.
 
@@ -979,17 +1019,24 @@ laminas:
         - Abran la reunión del proyecto con la torre.
         - Manden al grupo su petición, o «esta semana no pedimos nada».
     derecha:
-      titulo: Si algo falla
+      titulo: "Si algo falla, tres pasos"
       puntos:
-        - Vuelvan al último respaldo.
-        - "Escriban a Claude: «Esperaba [qué] y pasó [qué]»."
-        - A la segunda que no quede, sesión nueva.
+        - "1. Vuelvan al último respaldo, en su torre o en la de rescate."
+        - "2. Escriban a Claude: «Esperaba [qué] y pasó [qué]»."
+        - "3. A la segunda que no quede, sesión nueva."
+    operacion: "Pega la tarea. Es lo último que se manda antes de la foto."
+    chat: |
+      Tarea para el lunes 8 de febrero:
+      1. Cierren su semana real con los cinco pasos de «Tu lunes en 15 minutos».
+      2. Abran la reunión del proyecto con la torre.
+      3. Manden al grupo su petición, o la frase «esta semana no pedimos nada».
+      Si algo falla: vuelvan al último respaldo, en su torre o en la de rescate; díganle a Claude «Esperaba [qué] y pasó [qué]»; y si a la segunda no queda, sesión nueva.
     guion: |
       La última tarea es la única que importa: usarla sin nosotros.
 
       Cierren la semana, abran la reunión con la torre y manden al grupo una sola cosa: lo que pidieron. Si no hubo nada que pedir, manden esa frase. Quiero ver muchas de esas.
 
-      Y si se rompe algo, no entren en pánico. Respaldo, decirle a Claude qué esperaban y qué pasó, y si a la segunda no queda, sesión nueva. Ya lo saben hacer.
+      Y si se rompe algo, respaldo, decirle a Claude qué esperaban y qué pasó, y sesión nueva. Ya lo saben hacer.
 
   - tipo: frase
     bloque: cierre
@@ -998,19 +1045,22 @@ laminas:
     titulo: "¿Cómo va tu proyecto?"
     sub: Prendan cámaras. A la de tres, su respuesta en una palabra.
     fondo: noche
+    operacion: "Pon la vista de galería y toma dos capturas a la de tres. Si hay más de una página, una de cada una. Pega el mensaje después de la foto y deja la sala abierta cinco minutos."
+    chat: |
+      Gracias por seis noches de trabajo.
+      Grabación, láminas y carpeta: [Comprobar antes de clase: enlace]
+      Nos quedamos cinco minutos por si alguien quiere resolver algo de su torre.
     guion: |
       Prendan cámaras, los que puedan. Vamos por la foto.
-
-      [Pon la vista de galería. Pide a alguien del equipo que tome la captura. Si hay más de una página, toma una de cada una.]
 
       Les voy a hacer la pregunta con la que empezamos hace seis sesiones. A la de tres, todos con el micrófono abierto y en una palabra: ¿cómo va su proyecto? Verde, ámbar o rojo. El que sea, pero que sea cierto.
 
       Uno, dos, tres.
 
-      [Captura en ese momento. Toma dos.]
+      [silencio para la captura]
 
       Oí de todo, y eso está muy bien. Lo importante es que ahora pueden decir por qué, y qué necesitan.
 
       Gracias por seis noches después del trabajo. Sé lo que cuesta. Fue un gusto verlos construir.
 
-      [Escribe en el chat dónde quedan la grabación, las láminas y la carpeta. Quédate cinco minutos por si alguien quiere resolver algo de su torre.]
+      [Quédate cinco minutos por si alguien quiere resolver algo de su torre.]

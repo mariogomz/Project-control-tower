@@ -22,14 +22,19 @@ const Revision = (() => {
   caso(N, '«200.000» en un campo de dinero es 200000', () => num('200.000', true), 200000);
   caso(N, '«1,250» se pregunta, no se adivina', () => num('1,250'), null);
 
+  caso(N, '«2 de 5» no se guarda solo: propone 40', () => { const x = T().leerNumero('2 de 5'); return [x.valor, x.propone]; }, [null, 40]);
+
   caso(P1, 'Justo en el límite conserva el color mejor', () => [color(sube, 60), color(sube, 80), color(baja, 40)], ['ambar', 'verde', 'ambar']);
   caso(P1, 'Pasarse del límite rojo es rojo, suba o baje', () => [color(sube, 59.9), color(baja, 41)], ['rojo', 'rojo']);
-  caso(P1, 'Sin dato no hay color', () => color(sube, null), 'sin_dato');
+  caso(P1, 'Sin dato es gris, aunque haya línea base', () => color({ ...sube, linea_base: 10 }, null), 'sin_dato');
+  caso(P1, 'Sin meta es gris; antes de que cuenten los límites, también', () => [color({ ...sube, meta: null }, 95), color({ ...sube, desde_semana: 4 }, 10)], ['sin_meta', 'no_aplica']);
   caso(P1, 'Con un solo límite hay color; sin ninguno no', () => [color({ ...sube, ambar: null }, 1000), color({ ...sube, ambar: null, rojo: null }, 50)], ['verde', 'sin_limites']);
   caso(P1, 'Bajar de 46 a 41 mejora si menos es mejor', () => con({ indicadores: de(baja), mediciones: de(med(1, 'I2', 46), med(2, 'I2', 41)) }, 2).indicadores.I2.tendencia, 'mejora');
   caso(P1, 'La semana 1 no conoce los datos de la semana 2', () => con({ indicadores: de(sube), mediciones: de(med(1, 'I1', 90), med(2, 'I1', 50)) }, 1).indicadores.I1.valor, 90);
   caso(P1, 'Un proyecto sano sale verde', () => con({ indicadores: de(sube), mediciones: de(med(1, 'I1', 90)) }, 1).estado, 'verde');
   caso(P1, 'Sin datos no sale verde', () => con({ indicadores: de(sube) }, 1).estado, 'sin_datos');
+  caso(P1, 'Con todos los indicadores en gris, el proyecto está en gris', () => [{ ambar: null, rojo: null }, { meta: null }, { desde_semana: 4 }].map(x => con({ indicadores: de({ ...sube, ...x }), mediciones: de(med(1, 'I1', 95)) }, 1).estado), ['sin_datos', 'sin_datos', 'sin_datos']);
+  caso(P1, 'Un dato nuevo no borra el de la semana anterior', () => { const d = { indicadores: de(sube), mediciones: de(med(1, 'I1', 50), med(2, 'I1', 95)) }; return [1, 2].map(w => con(d, w).indicadores.I1.color); }, ['rojo', 'verde']);
   caso(P1, 'Dos semanas sin medir un indicador semanal avisa', () => alerta(con({ indicadores: de(sube), mediciones: de(med(1, 'I1', 90)) }, 3), 'I1').map(a => a.gravedad), ['atencion']);
 
   const h = { id: 'H1', hito: 'Piloto listo', semana_plan: 5, peso: 100 };

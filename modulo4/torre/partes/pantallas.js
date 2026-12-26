@@ -14,9 +14,14 @@ const boton = (texto, onclick, clase = '', at = {}) => h('button', { type: 'butt
 const memoria = { leer: k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, poner: (k, v) => { try { localStorage.setItem(k, v); } catch { } } };
 
 const VISTAS = [['inicio', 'Inicio'], ['indicadores', '¿Vamos bien?'], ['riesgos', '¿Qué viene?'], ['cambios', '¿Qué cambia?'], ['decidir', '¿Quién decide?'], ['mensajes', 'Mensajes'], ['datos', 'Datos']];
-const PALABRA = { verde: 'En tolerancia', ambar: 'Atención', rojo: 'Fuera de tolerancia', sin_datos: 'Sin datos', sin_dato: 'Sin dato', sin_limites: 'Sin límites', no_aplica: 'Aún no toca' };
+const PALABRA = { verde: 'En tolerancia', ambar: 'Atención', rojo: 'Fuera de tolerancia', sin_datos: 'Todavía no se puede saber', sin_dato: 'Todavía no se puede saber', sin_meta: 'Todavía no se puede saber', sin_limites: 'Todavía no se puede saber', no_aplica: 'Todavía no se puede saber' };
 const S = { vista: 'inicio', semana: null, nombre: memoria.leer('torre-nombre'), texto: '', fuente: '', respuesta: '', aviso: null, pensando: false, bloque: '', prueba: null, sample: null };
 let d, r, w;
+// La semana que se está viendo se recuerda por el día de hoy: al recargar sigue ahí; otro día la torre abre en la semana que toca.
+const claveSemana = 'torre-semana' + (location.protocol === 'file:' ? location.pathname : ''), hoyMismo = () => { const f = new Date(); return [f.getFullYear(), f.getMonth() + 1, f.getDate()].map(x => String(x).padStart(2, '0')).join('-'); };
+const recordarSemana = n => { S.semana = n; memoria.poner(claveSemana, n === null ? '' : JSON.stringify({ semana: n, dia: hoyMismo() })); };
+const ponSemana = n => { recordarSemana(Math.min(tope(), Math.max(0, n))); pintar(); };
+try { const x = JSON.parse(memoria.leer(claveSemana) || 'null'); if (x?.dia === hoyMismo() && Number.isInteger(x.semana) && x.semana >= 0) S.semana = x.semana; } catch { }
 
 const marca = (color, texto) => h('span', { class: 'marca ' + color }, h('span', { class: 'forma', 'aria-hidden': 'true' }), texto ?? PALABRA[color]);
 const moneda = v => M.vacio(v) ? 'sin dato' : `${M.formato(v, '$')}${d.ficha.moneda ? ' ' + d.ficha.moneda : ''}`;
@@ -25,6 +30,8 @@ const nombreDe = id => {
   return (n && d[n[0]]?.[id]?.[n[1]]) || id;
 };
 const renglones = t => String(t || '').split('\n').map(x => x.trim()).filter(Boolean);
+const primera = t => t ? t[0].toUpperCase() + t.slice(1) : '';
+const sinPunto = t => String(t || '').trim().replace(/[.\s]+$/, '');
 const refsTexto = refs => (refs || []).map(nombreDe).join(' · ');
 const ir = v => { location.hash = v === 'plan' ? 'indicadores' : v; };
 
@@ -38,25 +45,27 @@ const tope = () => Math.max(d.ficha.semanas || 12, ...M.lista(d.mediciones).map(
 
 // ---------- Respuestas cortas a las cuatro preguntas
 function respuestas() {
-  const total = r.indicadores.filter(i => i.color !== 'no_aplica'), de = c => total.filter(i => i.color === c), rojos = de('rojo'), ambar = de('ambar'), ciegos = total.filter(i => ['sin_dato', 'sin_limites'].includes(i.color));
+  const total = r.indicadores, de = c => total.filter(i => i.color === c), rojos = de('rojo'), ambar = de('ambar'), ciegos = total.filter(i => M.GRISES.includes(i.color)), porQue = i => `${i.nombre}: ${M.razonGris(i.color, i)}.`;
   const peor = rojos[0] || ambar[0], n = M.plural;
   const bien = { color: r.estado, titulo: '', detalle: '' };
-  if (!total.length) { bien.titulo = 'Todavía no se sabe.'; bien.detalle = 'Agrega un indicador con su meta y sus límites.'; }
+  if (!total.length) { bien.titulo = 'Todavía no se puede saber.'; bien.detalle = 'Agrega un indicador con su meta y sus límites.'; }
   else {
-    bien.titulo = rojos.length ? `No. ${rojos.length} de ${n(total.length, 'indicador', 'indicadores')} en rojo.` : r.estado === 'rojo' ? 'No. Hay un asunto crítico.' : ambar.length ? `Con cuidado. ${ambar.length} de ${total.length} en atención.` : ciegos.length === total.length ? 'Todavía no se sabe. Faltan datos o límites.' : r.estado === 'ambar' ? 'Los indicadores sí, el resto pide atención.' : 'Sí. Todo está dentro de su tolerancia.';
-    bien.detalle = peor ? `${peor.nombre}: ${M.formato(peor.valor, peor.unidad)}, meta ${M.formato(peor.meta, peor.unidad)}.` : ciegos.length ? `${n(ciegos.length, 'indicador no se puede', 'indicadores no se pueden')} leer.` : '';
+    bien.titulo = rojos.length ? `No. ${rojos.length} de ${n(total.length, 'indicador', 'indicadores')} en rojo.` : r.estado === 'rojo' ? 'No. Hay un asunto crítico.' : ambar.length ? `Con cuidado. ${ambar.length} de ${total.length} en atención.` : ciegos.length === total.length ? 'Todavía no se puede saber.' : r.estado === 'ambar' ? 'Los indicadores sí, el resto pide atención.' : ciegos.length ? 'Sí, en lo que se puede saber.' : 'Sí. Todo está dentro de su tolerancia.';
+    bien.detalle = peor ? `${peor.nombre}: ${M.formato(peor.valor, peor.unidad)}, meta ${M.formato(peor.meta, peor.unidad)}.` : ciegos.length ? ciegos.slice(0, 2).map(porQue).join(' ') + (ciegos.length > 2 ? ` Y ${ciegos.length - 2} más.` : '') : '';
   }
   const ya = r.riesgos.filter(x => x.estado === 'materializado'), sen = r.riesgos.filter(x => x.estado === 'con_senales'), altos = r.riesgos.filter(x => x.nivel === 'alto' && x.estado !== 'mitigado'), dudas = r.supuestos.filter(x => ['en_duda', 'roto'].includes(x.estado) || x.vencida);
   const cual = ya[0] || sen[0] || altos[0], viene = { color: ya.length ? 'rojo' : sen.length || altos.length || dudas.length ? 'ambar' : r.riesgos.length ? 'verde' : 'sin_datos' };
   const partes = [ya.length && `${n(ya.length, 'riesgo ya ocurrió', 'riesgos ya ocurrieron')}`, sen.length && `${n(sen.length, 'riesgo da señales', 'riesgos dan señales')}`].filter(Boolean);
-  viene.titulo = partes.length ? partes.join(' y ') + '.' : altos.length ? `${n(altos.length, 'riesgo alto', 'riesgos altos')}, sin señales todavía.` : r.riesgos.length ? r.riesgos.every(x => M.vacio(x.senal_temprana)) ? 'Los riesgos aún no tienen señal que vigilar.' : 'Nada da señales por ahora.' : 'Todavía no hay riesgos escritos.';
+  const nuevas = r.senales.filter(x => x.semana === w).length, llego = `Esta semana ${nuevas === 1 ? 'llegó 1 señal' : `llegaron ${nuevas} señales`} por revisar.`;
+  viene.titulo = partes.length ? partes.join(' y ') + '.' : altos.length ? `${n(altos.length, 'riesgo alto', 'riesgos altos')}` + (nuevas ? `. ${llego}` : ', sin señales todavía.') : nuevas ? llego : r.riesgos.length ? r.riesgos.every(x => M.vacio(x.senal_temprana)) ? 'Los riesgos aún no tienen señal que vigilar.' : 'Nada da señales por ahora.' : 'Todavía no hay riesgos escritos.';
   viene.detalle = cual ? cual.riesgo + '.' : dudas.length ? `${n(dudas.length, 'supuesto necesita', 'supuestos necesitan')} prueba.` : r.riesgos.length ? `${n(r.riesgos.length, 'riesgo', 'riesgos')} en vigilancia.` : 'Escribe tres, cada uno con la señal que lo delata.';
   viene.detalle = viene.detalle.replace('..', '.');
-  const ab = r.cambios.filter(c => c.abierto), ver = M.versionEn(d.ficha, w), cambia = { color: ab.some(c => c.espera >= 2) ? 'rojo' : ab.length ? 'ambar' : 'verde', titulo: ab.length ? `${n(ab.length, 'cambio espera', 'cambios esperan')} respuesta.` : 'Nada espera respuesta.', detalle: ab[0]?.solicitud || `El acta va en la versión ${ver}.` };
-  const pet = M.peticionesEn(d, w).filter(p => p.abierta), graves = r.alertas.filter(a => a.sev === 'critica'), sueltos = graves.filter(a => !a.decision), decide = { color: 'verde', titulo: 'Nadie, por ahora.', detalle: 'Todo sigue en tolerancia: no hay nada que escalar.' };
-  if (r.estado === 'sin_datos') { decide.color = 'sin_datos'; decide.titulo = 'Todavía no se sabe.'; decide.detalle = 'Primero hace falta un indicador con sus límites y un dato.'; }
-  if (pet.length) { decide.color = 'ambar'; decide.titulo = `${pet[0].a_quien}, semana ${pet[0].para_cuando}.`; decide.detalle = pet[0].pido; }
-  else if (sueltos.length) { decide.color = 'rojo'; decide.titulo = 'Falta pedir una decisión.'; decide.detalle = `${n(sueltos.length, 'asunto crítico sigue', 'asuntos críticos siguen')} sin que nadie haya decidido.`; }
+  const ab = r.cambios.filter(c => c.abierto), ya7 = r.cambios.filter(c => !c.abierto && c.semana_decision === w), ver = M.versionEn(d.ficha, w), cambia = { color: ab.some(c => c.espera >= 2) ? 'rojo' : ab.length ? 'ambar' : 'verde', titulo: ab.length ? `${n(ab.length, 'cambio espera', 'cambios esperan')} respuesta.` : 'Nada espera respuesta.', detalle: ab[0] ? sinPunto(ab[0].solicitud) + '.' : `${ya7.length ? `Esta semana se resolvió: ${sinPunto(ya7[0].solicitud)} (${ESTADOS[ya7[0].estado].toLowerCase()}). ` : ''}El acta va en la versión ${ver}.` };
+  const { abiertas: pet, sueltos } = M.porDecidir(d, r), graves = r.alertas.filter(a => a.sev === 'critica'), decide = { color: 'verde', titulo: 'Nadie, por ahora.', detalle: 'Todo sigue en tolerancia: no hay nada que escalar.' };
+  if (r.estado === 'sin_datos') { decide.color = 'sin_datos'; decide.titulo = 'Todavía no se puede saber.'; decide.detalle = 'Primero hace falta un indicador con sus límites y un dato.'; }
+  const faltan = sueltos.length ? `${n(sueltos.length, 'asunto crítico sigue', 'asuntos críticos siguen')} sin petición.` : '';
+  if (pet.length) { decide.color = sueltos.length || pet.some(p => p.para_cuando < w) ? 'rojo' : 'ambar'; decide.titulo = [`${n(pet.length, 'petición espera', 'peticiones esperan')} respuesta.`, faltan].filter(Boolean).join(' '); decide.detalle = `${pet[0].a_quien}, semana ${pet[0].para_cuando}: ${pet[0].pido}`; }
+  else if (sueltos.length) { decide.color = 'rojo'; decide.titulo = faltan; decide.detalle = `${sinPunto(sueltos[0].titulo)}. Prepara la petición o registra lo que ya se decidió.`; }
   else if (graves.length) { decide.color = 'ambar'; decide.titulo = 'Ya se decidió. Falta ver si sirve.'; decide.detalle = `${n(graves.length, 'asunto crítico tiene', 'asuntos críticos tienen')} decisión tomada.`; }
   else if (r.alertas.length) { decide.color = 'ambar'; decide.titulo = 'El equipo, dentro de su margen.'; decide.detalle = `${n(r.alertas.length, 'asunto', 'asuntos')} en atención que el equipo puede resolver.`; }
   return { indicadores: bien, riesgos: viene, cambios: cambia, decidir: decide };
@@ -70,12 +79,15 @@ function resumen() {
   for (const [v, t] of VISTAS.slice(1, 5)) l.push(`${t} ${q[v].titulo} ${q[v].detalle}`.trim());
   if (r.alertas.length) { l.push('', 'Por qué:'); r.alertas.slice(0, 3).forEach(a => l.push(`- ${a.titulo}. ${a.detalle}`)); }
   for (const x of rev) l.push('', `¿Sirvió «${x.decision}»? ${sirvio(x)}`);
-  for (const p of pet) l.push('', `Decisión que pido a ${p.a_quien} para la semana ${p.para_cuando}: ${p.pido}`, 'Opciones:', ...renglones(p.opciones).map(o => '- ' + o), `Recomiendo: ${p.recomendacion}`);
+  for (const p of pet) l.push('', `Decisión que pido a ${p.a_quien} para la semana ${p.para_cuando}: ${p.pido}`, 'Opciones:', ...M.opcionesDe(p.opciones).map(o => `${o.letra}. ${o.texto}`), `Recomiendo: ${p.recomendacion}`, ...(conDato(p) ? [conDato(p)] : []), ...(M.opcionesDe(p.opciones).length > 1 ? [`Contesta con una letra: ${letrasDe(p)}.`] : []));
   for (const p of cerradas()) l.push('', `Decisión tomada esta semana (${p.a_quien}): ${p.decision}`);
   if (!pet.length && !cerradas().length) l.push('', 'No pido ninguna decisión esta semana.');
   return l.join('\n');
 }
-const sirvio = x => x.movio === 'sin_dato' ? `Todavía no hay un dato nuevo de «${x.ind.nombre}».` : `«${x.ind.nombre}» pasó de ${M.formato(x.antes, x.ind.unidad)} a ${M.formato(x.ahora, x.ind.unidad)}: ${{ mejoro: 'mejoró', empeoro: 'empeoró', igual: 'sigue igual' }[x.movio]}.`;
+const letrasDe = p => M.opcionesDe(p.opciones).map(o => o.letra).join(', ').replace(/, (\S+)$/, ' o $1');
+const conDato = p => { const x = M.datoDePeticion(d, p, w); return x ? `${p.dato ? 'Escrita con este dato' : 'Dato cuando se pidió'}: ${x.ind.nombre}, ${M.formato(x.valor, x.ind.unidad)} en la semana ${x.semana}.${x.cambio ? ` El número cambió: hoy ${M.formato(x.hoy, x.ind.unidad)}, semana ${x.semana_hoy}.` : ''}` : ''; };
+const SIRVIO = { si: 'Sí sirvió', no: 'No sirvió', todavia_no: 'Todavía no se nota' };
+const sirvio = x => (x.contestada ? `${SIRVIO[x.sirvio] || x.sirvio}${x.sirvio_nota ? `: ${sinPunto(x.sirvio_nota)}` : ''}. ` : '') + (!x.ind ? (x.contestada ? '' : 'No dice qué indicador debía moverse.') : x.movio === 'sin_dato' ? `Todavía no hay un dato nuevo de «${x.ind.nombre}».` : `«${x.ind.nombre}» pasó de ${M.formato(x.antes, x.ind.unidad)} a ${M.formato(x.ahora, x.ind.unidad)}: ${{ mejoro: 'mejoró', empeoro: 'empeoró', igual: 'sigue igual' }[x.movio]}.`);
 
 // ---------- Cajón de formularios
 let cajon = null;
@@ -93,35 +105,49 @@ function campo(c, v, alTocar) {
     const g = c.de.map(col => [col, M.lista(d[col])]).filter(x => x[1].length), nom = { riesgos: 'Riesgos', supuestos: 'Supuestos', indicadores: 'Indicadores', hitos: 'Entregas', cambios: 'Cambios' };
     return h('fieldset', { class: 'campo', id }, h('legend', {}, c.t), ayuda, g.map(([col, xs]) => h('div', { class: 'grupo' }, h('b', {}, nom[col]), xs.map(x => h('label', { class: 'caja' }, h('input', { type: 'checkbox', name: c.c, value: x.id, checked: (v || []).includes(x.id), onchange: alTocar }), nombreDe(x.id))))), h('span', { class: 'error', id: id + '-e' }));
   } else e = h('input', { ...base, type: c.tipo === 'fecha' ? 'date' : 'text', inputmode: c.tipo === 'numero' ? 'decimal' : null, valor: v ?? '' });
-  return h('div', { class: 'campo' }, h('label', { for: id }, c.t, !c.req && c.tipo !== 'opcion' ? h('span', { class: 'opcional' }, ' · opcional') : null), ayuda, e, h('span', { class: 'entiende', id: id + '-n' }), h('span', { class: 'error', id: id + '-e' }));
+  return h('div', { class: 'campo' }, h('label', { for: id }, c.t, !c.req && c.tipo !== 'opcion' ? h('span', { class: 'opcional' }, c.para ? ` · para ${c.para}` : ' · opcional') : null), ayuda, e, h('span', { class: 'entiende', id: id + '-n' }), h('span', { class: 'error', id: id + '-e' }));
 }
 // forma: clave de FORMAS · valores: lo que se muestra · alGuardar(datos, cambiados, version) devuelve promesa
 function abrirForma(op) {
-  const F = FORMAS[op.forma], campos = F.campos.filter(c => !(op.sin || []).includes(c.c)), inicial = {}, nuevo = !op.existe;
+  const F = FORMAS[op.forma], campos = F.campos.filter(c => !(op.sin || []).includes(c.c)).map(c => op.piden?.includes(c.c) ? { ...c, req: 1 } : c), inicial = {}, nuevo = !op.existe;
   for (const c of campos) inicial[c.c] = op.valores?.[c.c] ?? (nuevo ? c.pre : null) ?? null;
-  const cuerpo = h('div', { class: 'cuerpo' }), pie = h('div', { class: 'pie' }), general = h('p', { class: 'error general', role: 'alert' });
+  const notaForma = op.nota && h('div', { class: 'nota' }), cuerpo = h('div', { class: 'cuerpo' }), pie = h('div', { class: 'pie' }), general = h('p', { class: 'error general', role: 'alert' });
   const actual = {}, leer = () => {
     const x = {}, err = {};
     for (const c of campos) {
       const es = [...cuerpo.querySelectorAll(`[name="${c.c}"]`)]; if (!es.length) continue;
       if (c.tipo === 'varios') x[c.c] = es.filter(e => e.checked).map(e => e.value);
       else if (c.tipo === 'numero' || c.num) {
-        const t = es[0].value.trim(), n = t === '' ? { valor: null } : M.numero(t, c.dinero); x[c.c] = n.valor ?? null;
+        const t = es[0].value.trim(), pt = c.parte && M.parte(t), n = t === '' ? { valor: null } : pt ? { valor: null } : M.numero(t, c.dinero); x[c.c] = n.valor ?? null;
+        if (pt) { const u = d.indicadores[x.indicador ?? op.valores?.indicador]?.unidad, es100 = !u || u === '%'; err[c.c] = es100 ? 'Confirma el porcentaje o escribe otro número.' : `Este indicador se mide en ${u}. Escribe un solo número.`; proponerParte(c, es[0], t, es100 ? pt : null); continue; }
         if (n.error) err[c.c] = n.error; else if (n.valor !== null && c.min !== undefined && n.valor < c.min) err[c.c] = `Debe ser ${c.min} o más.`; else if (n.valor !== null && c.max !== undefined && n.valor > c.max) err[c.c] = `Debe ser ${c.max} o menos.`;
-        const nota = $(`#c-${c.c}-n`); if (nota) nota.textContent = n.valor !== null && !n.error && t !== '' && t !== String(n.valor) ? `Se entiende como ${n.valor.toLocaleString('es-MX', { maximumFractionDigits: 6 })}` : '';
+        const nota = $(`#c-${c.c}-n`); if (nota) delete nota.dataset.de; if (nota && cajon?.escrito && x[c.c] === cajon.escrito.valor) nota.textContent = `Se guarda ${cajon.escrito.valor}%, escrito como «${cajon.escrito.escrito}»`; else if (nota) nota.textContent = n.valor !== null && !n.error && t !== '' && t !== String(n.valor) ? `Se entiende como ${n.valor.toLocaleString('es-MX', { maximumFractionDigits: 6 })}` : '';
       } else x[c.c] = es[0].value.trim() || null;
       const falta = c.tipo === 'varios' ? !x[c.c].length : M.vacio(x[c.c]);
       if (c.req && falta && !err[c.c]) err[c.c] = 'Falta este dato.';
     }
     return { x, err };
   };
+  // «2 de 5» no se convierte en silencio: se propone 40% y la persona lo confirma.
+  function proponerParte(c, e, t, pt) {
+    const nota = $(`#c-${c.c}-n`); if (!nota || nota.dataset.de === t) return; nota.dataset.de = t;
+    nota.replaceChildren(...(pt ? [`«${pt.escrito}» es ${pt.valor}%. ¿Lo guardamos así? `, boton(`Usar ${pt.valor}%`, () => { cajon.escrito = pt; e.value = pt.valor; tocar(); e.focus(); }, 'chico')] : []));
+  }
   const mostrar = err => campos.forEach(c => { const e = $(`#c-${c.c}-e`); if (e) e.textContent = err[c.c] || ''; const i = $(`#c-${c.c}`); if (i) err[c.c] ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid'); });
   const condicional = () => { const { x } = leer(); campos.forEach(c => { if (c.si) $(`#c-${c.c}`).closest('.campo').hidden = !c.si(x); }); };
-  const tocar = () => { cajon.tocado = true; const { err } = leer(); condicional(); campos.forEach(c => { const e = $(`#c-${c.c}-e`); if (e?.textContent && !err[c.c]) e.textContent = ''; }); if (cajon.reemplazo) { cajon.reemplazo = null; general.textContent = ''; pieNormal(); } };
+  const tocar = () => { cajon.tocado = true; const { err } = leer(); condicional(); alDia(); campos.forEach(c => { const e = $(`#c-${c.c}-e`); if (e?.textContent && !err[c.c]) e.textContent = ''; }); if (cajon.reemplazo) { cajon.reemplazo = null; general.textContent = ''; pieNormal(); } };
   let version = op.version;
-  const guardar = async () => {
+  // Lo que falta para poder guardar se dice antes de apretar el botón.
+  function alDia() {
+    const { x } = leer(); if (notaForma) notaForma.replaceChildren(...[typeof op.nota === 'function' ? op.nota(x) : op.nota].flat(Infinity).filter(Boolean));
+    if (!op.falta) return; const fs = op.falta(x), l = $('#falta'), b = pie.querySelector('.fuerte'); if (!l || !b) return;
+    b.disabled = fs.length > 0; l.textContent = fs.length ? `Para ${(op.boton || 'guardar').toLowerCase()} falta: ${fs.join(', ')}.` : 'Está completo.';
+  }
+  const guardar = async modo => {
+    if (!modo && op.falta?.(leer().x).length) return;
     const sinNombre = $('#p-nombre'); if (sinNombre) { const n = sinNombre.value.trim(); if (!n) { $('#p-nombre-e').textContent = 'Escribe tu nombre para saber quién hizo el cambio.'; sinNombre.focus(); return; } S.nombre = n; memoria.poner('torre-nombre', n); }
     let { x, err } = leer(); campos.forEach(c => { if (c.si && !c.si(x)) { delete err[c.c]; x[c.c] = null; } });
+    if (!Object.keys(err).length && op.revisar) err = op.revisar(x, modo) || {};
     if (!Object.keys(err).length && F.ajustar) x = F.ajustar(x);
     if (!Object.keys(err).length && F.revisar) err = F.revisar(x) || {};
     mostrar(err);
@@ -129,9 +155,9 @@ function abrirForma(op) {
     const cambiados = Object.fromEntries(Object.entries(x).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(inicial[k])));
     const choca = !cajon.reemplazo && op.choca?.(x);
     if (choca) { cajon.reemplazo = true; general.textContent = choca; pieNormal('Reemplazar'); return; }
-    general.textContent = ''; cajon.guardando = true; pie.querySelectorAll('button').forEach(b => { b.disabled = true; }); const bt = pie.querySelector('.fuerte'); if (bt) bt.textContent = 'Guardando…';
+    general.textContent = ''; cajon.guardando = true; pie.querySelectorAll('button').forEach(b => { b.disabled = true; }); const bt = modo ? null : pie.querySelector('.fuerte'); if (bt) bt.textContent = 'Guardando…';
     const mio = cajon;
-    try { const dice = await op.alGuardar(x, cambiados, version); if (cajon === mio) { cajon.guardando = false; cerrar(); } decir(dice || 'Guardado.'); }
+    try { const dice = await op.alGuardar(x, cambiados, version, modo); if (cajon === mio) { cajon.guardando = false; cerrar(); } decir(dice || 'Guardado.'); }
     catch (e) {
       if (cajon !== mio) return decir(e.message, true);
       cajon.guardando = false; general.textContent = e.message;
@@ -144,14 +170,15 @@ function abrirForma(op) {
     }
   };
   function pieNormal(t) {
-    pie.replaceChildren(boton(t || op.boton || 'Guardar', guardar, 'fuerte'), boton('Cancelar', pedirCierre));
+    pie.replaceChildren(...[op.falta && h('p', { id: 'falta', class: 'falta-lista', role: 'status' }), boton(t || op.boton || 'Guardar', () => guardar(), 'fuerte'), ...(op.otros || []).map(([texto, modo]) => boton(texto, () => guardar(modo))), boton('Cancelar', pedirCierre, op.otros ? 'texto' : '')].filter(Boolean));
     if (op.borrar) pie.append(boton('Borrar', () => pie.replaceChildren(h('p', {}, op.borrarNota || '¿Borrar este registro? Puedes recuperarlo desde el historial.'), boton('Sí, borrar', async () => { try { await op.borrar(version); cerrar(); decir('Borrado. Lo puedes recuperar en Datos, en el historial.'); } catch (e) { general.textContent = e.message; pieNormal(); } }, 'malo'), boton('No', () => pieNormal())), 'malo suave'));
+    alDia();
   }
   cajon = { vuelve: document.activeElement, tocado: false, pie: (...x) => pie.replaceChildren(...x), pieNormal };
   const f = h('form', { class: 'panel-cajon', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'cajon-t', novalidate: true, onsubmit: e => { e.preventDefault(); guardar(); } },
     h('header', {}, h('h2', { id: 'cajon-t', tabindex: '-1' }, op.titulo || F.nombre), boton('Cerrar', pedirCierre, 'texto')), cuerpo, pie);
-  cuerpo.append(...[op.nota && h('p', { class: 'nota' }, op.nota), general, ...campos.map(c => campo(c, inicial[c.c], tocar)), !S.nombre && op.forma !== 'nombre' && h('div', { class: 'campo' }, h('label', { for: 'p-nombre' }, 'Tu nombre'), h('span', { class: 'ayuda' }, 'Se anota en el historial. Solo lo pedimos una vez.'), h('input', { id: 'p-nombre', autocomplete: 'name' }), h('span', { class: 'error', id: 'p-nombre-e' }))].filter(Boolean));
-  $('#cajon').replaceChildren(h('div', { class: 'velo', onclick: pedirCierre }), f); document.body.classList.add('con-cajon'); $('#app').inert = true; pieNormal(); condicional();
+  cuerpo.append(...[notaForma, general, ...campos.map(c => campo(c, inicial[c.c], tocar)), !S.nombre && op.forma !== 'nombre' && h('div', { class: 'campo' }, h('label', { for: 'p-nombre' }, 'Tu nombre'), h('span', { class: 'ayuda' }, 'Se anota en el historial. Solo lo pedimos una vez.'), h('input', { id: 'p-nombre', autocomplete: 'name' }), h('span', { class: 'error', id: 'p-nombre-e' }))].filter(Boolean));
+  $('#cajon').replaceChildren(h('div', { class: 'velo', onclick: pedirCierre }), f); document.body.classList.add('con-cajon'); $('#app').inert = true; pieNormal(); condicional(); alDia();
   (cuerpo.querySelector('input:not([type=checkbox]),textarea,select') || $('#cajon-t')).focus();
 }
 FORMAS.nombre = { nombre: '¿Quién eres?', campos: [{ c: 'quien', t: 'Tu nombre', req: 1, ayuda: 'Se anota junto a cada cambio que hagas' }] };
@@ -160,15 +187,19 @@ const intentar = async (hacer, dice) => { try { await hacer(); if (dice) decir(d
 
 // ---------- Crear y editar cualquier registro
 const SINGULAR = { indicadores: 'el indicador', riesgos: 'el riesgo', supuestos: 'el supuesto', hitos: 'la entrega', cambios: 'el cambio', decisiones: 'la decisión', senales: 'la señal', permisos: 'el permiso', peticiones: 'la petición', mediciones: 'el dato', avance: 'el avance', gasto: 'el gasto', ficha: 'la ficha' };
-const EXTRA = { riesgos: () => ({ estado: 'abierto', historia: [] }), supuestos: () => ({ estado: 'sin_probar', historia: [] }), cambios: () => ({ estado: 'solicitado' }), peticiones: () => ({ semana: w, estado: 'abierta' }) };
+const EXTRA = { riesgos: () => ({ estado: 'abierto', historia: [] }), supuestos: () => ({ estado: 'sin_probar', historia: [] }), cambios: () => ({ estado: 'solicitado' }), peticiones: x => ({ semana: w, estado: 'abierta', ...(datoHoy(x.refs) && { dato: datoHoy(x.refs) }) }) };
+const datoHoy = refs => { const id = (refs || []).find(k => d.indicadores[k]), m = id && M.ultimoDato(d, id, w); return m ? { indicador: id, valor: m.valor, semana: m.semana } : null; };
+// Toda decisión nueva dice con qué número y en qué semana se sabrá si sirvió.
+const pideRevision = () => M.lista(d.indicadores).length ? ['indicador', 'revisar'] : [], revisarFecha = x => !M.vacio(x.revisar) && x.revisar <= (x.semana ?? w) ? { revisar: `Pon una semana después de la ${x.semana ?? w}, cuando ya se note el resultado.` } : null;
 function editar(col, id, op = {}) {
   const x = id && (col === 'ficha' ? d.ficha : d[col][id]), v = Almacen.version(col, id);
   abrirForma({ forma: col, existe: !!x, valores: x || op.valores, version: v, titulo: x ? 'Editar ' + SINGULAR[col].replace(/^(el|la) /, '') : op.titulo || 'Agregar ' + SINGULAR[col].replace(/^(el|la) /, ''), nota: op.nota,
+    ...(col === 'decisiones' && !x && { piden: pideRevision(), revisar: revisarFecha }),
     fresco: () => col === 'ficha' ? d.ficha : d[col][id],
     borrar: x && col !== 'ficha' ? ver => Almacen.borrar(col, id, { quien: S.nombre || 'Sin nombre', accion: `Borró ${SINGULAR[col]}`, version: ver }) : null,
     alGuardar: async (datos, cambiados, ver) => {
       if (x || col === 'ficha') await Almacen.guardar(col, id, { ...(col === 'ficha' ? d.ficha : d[col][id]), ...cambiados }, { quien: S.nombre, accion: `Editó ${SINGULAR[col]}`, version: ver });
-      else { const n = await Almacen.crear(col, { ...EXTRA[col]?.(), ...datos }, { quien: S.nombre, accion: `Agregó ${SINGULAR[col]}` }); await op.despues?.(n); }
+      else { const n = await Almacen.crear(col, { ...EXTRA[col]?.(datos), ...datos }, { quien: S.nombre, accion: `Agregó ${SINGULAR[col]}`, grupo: op.grupo }); await op.despues?.(n); }
     } });
 }
 // Registros de una semana: el identificador es semana + cosa, así que hay uno por semana.
@@ -176,37 +207,67 @@ function registrar(col, valores = {}) {
   const idDe = x => col === 'gasto' ? String(x.semana) : `${x.semana}-${x[col === 'avance' ? 'hito' : 'indicador']}`;
   const previo = col === 'avance' ? r.hitos.find(x => x.id === valores.hito) : col === 'gasto' ? d.gasto[w] : d.mediciones[`${w}-${valores.indicador}`];
   const ini = col === 'avance' && previo ? { estado: previo.estado, avance: previo.avance, semana_pronostico: previo.pronostico } : col === 'gasto' ? { planeado: previo?.planeado, gastado: previo?.gastado } : { fuente: d.indicadores[valores.indicador]?.fuente };
-  abrirForma({ forma: col, valores: { semana: w, ...ini, ...valores }, titulo: 'Registrar ' + SINGULAR[col].replace(/^(el|la) /, ''),
+  abrirForma({ forma: col, valores: { semana: w, ...ini, ...valores }, titulo: `Registrar ${SINGULAR[col].replace(/^(el|la) /, '')} · semana ${w}`,
+    nota: x => { const t = $('#cajon-t'), y = !M.vacio(x.semana) && d[col][idDe(x)]; if (t) t.textContent = `Registrar ${SINGULAR[col].replace(/^(el|la) /, '')} · semana ${x.semana ?? '…'}`; return M.vacio(x.semana) ? 'Escribe la semana a la que pertenece.' : `Se guarda en la semana ${x.semana}${x.semana !== w ? `, aunque estás viendo la ${w}` : ''}. Los registros de otras semanas no se tocan.${y && col === 'mediciones' ? ` Esa semana ya tiene un dato: ${M.formato(y.valor, d.indicadores[x.indicador]?.unidad)}.` : ''}`; },
     choca: x => { const y = d[col][idDe(x)]; if (!y) return null; return `La semana ${x.semana} ya tiene un registro${col === 'mediciones' ? `: ${M.formato(y.valor, d.indicadores[x.indicador]?.unidad)}` : ''}. ¿Lo reemplazas?`; },
-    alGuardar: async x => { const id = idDe(x); await Almacen.guardar(col, id, { ...d[col][id], ...x }, { quien: S.nombre, accion: `Registró ${SINGULAR[col]} de la semana ${x.semana}`, version: Almacen.version(col, id) }); if (x.semana !== w) return `Guardado en la semana ${x.semana}. Estás viendo la semana ${w}.`; } });
+    alGuardar: async x => { const id = idDe(x); await Almacen.guardar(col, id, { ...d[col][id], ...x, ...escritoDe(x, col) }, { quien: S.nombre, accion: `Registró ${SINGULAR[col]} de la semana ${x.semana}`, version: Almacen.version(col, id) }); if (x.semana !== w) return `Guardado en la semana ${x.semana}. Estás viendo la semana ${w}.`; } });
+}
+const escritoDe = (x, col) => col !== 'mediciones' ? {} : { escrito: cajon?.escrito && cajon.escrito.valor === x.valor ? cajon.escrito.escrito : null };
+function editarDato(id) {
+  const m = d.mediciones[id], i = d.indicadores[m.indicador];
+  abrirForma({ forma: 'mediciones', sin: ['indicador', 'semana'], existe: true, valores: m, version: Almacen.version('mediciones', id), titulo: `Editar dato · semana ${m.semana}`, nota: `${i?.nombre || m.indicador}. Solo cambia el dato de la semana ${m.semana}.`, fresco: () => d.mediciones[id],
+    borrarNota: `¿Borrar el dato de la semana ${m.semana}? Puedes recuperarlo desde el historial.`, borrar: ver => Almacen.borrar('mediciones', id, { quien: S.nombre || 'Sin nombre', accion: `Borró el dato de la semana ${m.semana}`, version: ver }),
+    alGuardar: async (x, _, ver) => { await Almacen.guardar('mediciones', id, { ...d.mediciones[id], ...x, ...(x.valor !== m.valor && escritoDe(x, 'mediciones')) }, { quien: S.nombre, accion: `Editó el dato de la semana ${m.semana}`, version: ver }); } });
 }
 function cambiarEstado(col, id) {
   const forma = col === 'riesgos' ? 'riesgo_estado' : 'supuesto_estado', x = d[col][id], hoy = M.estadoEn(x, w);
   abrirForma({ forma, valores: { estado: hoy.estado }, version: Almacen.version(col, id), titulo: `Semana ${w}: ${nombreDe(id)}`, fresco: () => d[col][id],
     alGuardar: (v, _, ver) => Almacen.guardar(col, id, { ...d[col][id], historia: [...(d[col][id].historia || []).filter(q => q.semana !== w), { semana: w, ...v }] }, { quien: S.nombre, accion: `Cambió el estado de ${SINGULAR[col]}`, version: ver }).then(() => { }) });
 }
-async function cerrarPeticiones(ref, decision) { for (const p of M.lista(d.peticiones)) if (p.estado === 'abierta' && (p.id === ref || (p.refs || []).includes(ref))) await Almacen.guardar('peticiones', p.id, { ...p, estado: 'decidida', semana_cierre: w, decision }, { quien: S.nombre, accion: 'Cerró la petición' }); }
-function resolver(id) {
-  const c = d.cambios[id];
-  abrirForma({ forma: 'resolver', valores: { decide: c.decide || d.ficha.decide }, version: Almacen.version('cambios', id), titulo: 'Resolver el cambio', nota: c.solicitud, boton: 'Guardar la decisión', fresco: () => d.cambios[id],
-    alGuardar: async (x, _, ver) => {
-      const verbo = { aprobado: 'Aprobar', rechazado: 'Rechazar', pospuesto: 'Posponer' }[x.estado], q = { quien: S.nombre };
-      await Almacen.guardar('cambios', id, { ...c, estado: x.estado, decide: x.decide, por_que: x.por_que, semana_decision: w }, { ...q, accion: `Cambio ${x.estado}`, version: ver });
-      const D = await Almacen.crear('decisiones', { semana: w, decision: `${verbo}: ${c.solicitud}`, decide: x.decide, por_que: x.por_que, refs: [id], indicador: x.indicador || null, revisar: x.revisar || null }, { ...q, accion: 'Agregó la decisión' });
-      if (x.estado === 'aprobado') { const vs = d.ficha.versiones || [], n = Math.max(1, ...vs.map(v => v.version)) + 1; await Almacen.guardar('ficha', 'principal', { ...d.ficha, versiones: [...vs, { version: n, semana: w, cambio: id, techo: x.techo, hito: x.hito || null, nueva_semana: x.nueva_semana ?? null, que: x.que, por: x.decide }] }, { ...q, accion: `Acta versión ${n}` }); }
-      if (x.estado !== 'pospuesto') await cerrarPeticiones(id, D.id);
-      return x.estado === 'aprobado' ? `Aprobado. El acta va en la versión ${M.versionEn(d.ficha, w)}.` : 'Guardado.';
+async function cerrarPeticiones(ref, decision, respuesta, grupo) { for (const p of M.lista(d.peticiones)) if (p.estado === 'abierta' && (p.id === ref || (p.refs || []).includes(ref))) await Almacen.guardar('peticiones', p.id, { ...p, estado: 'decidida', semana_cierre: w, decision, ...(respuesta && { respuesta }) }, { quien: S.nombre, accion: 'Cerró la petición', grupo }); }
+const IMPACTOS = [['alcance', 'Alcance'], ['tiempo', 'Tiempo'], ['costo', 'Costo'], ['riesgo', 'Riesgo'], ['valor', 'Valor']];
+const nuevoGrupo = () => 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const faltaImpacto = c => IMPACTOS.filter(([k]) => M.vacio(c['impacto_' + k])).map(([k]) => 'impacto en ' + k);
+// Resolver un cambio toca cuatro cosas a la vez (cambio, decisión, acta y petición): van con el mismo grupo para poder deshacerlas juntas.
+function resolver(id, op = {}) {
+  const c = d.cambios[id], hayInd = M.lista(d.indicadores).length > 0;
+  abrirForma({ forma: 'resolver', valores: Object.fromEntries(IMPACTOS.map(([k]) => ['impacto_' + k, c['impacto_' + k]])), version: Almacen.version('cambios', id), titulo: 'Resolver el cambio', boton: 'Aprobar', otros: [['Rechazar', 'rechazado'], ['Posponer', 'pospuesto']], fresco: () => d.cambios[id],
+    nota: [h('b', {}, c.solicitud), op.nota && h('p', {}, op.nota), h('p', {}, 'Para rechazar o posponer basta con quién lo decidió y por qué.')],
+    falta: x => [...faltaImpacto(x), !x.decide && 'quién lo decidió', !x.por_que && 'por qué', !x.acta && 'cómo queda el acta', hayInd && !x.indicador && 'qué indicador debe moverse', M.vacio(x.revisar) && 'en qué semana revisamos'].filter(Boolean),
+    revisar: (x, modo) => modo ? null : revisarFecha(x),
+    alGuardar: async (x, _, ver, modo) => {
+      const estado = modo || 'aprobado', si = estado === 'aprobado', verbo = { aprobado: 'Aprobar', rechazado: 'Rechazar', pospuesto: 'Posponer' }[estado], grupo = nuevoGrupo(), q = { quien: S.nombre, grupo };
+      await Almacen.guardar('cambios', id, { ...d.cambios[id], ...Object.fromEntries(IMPACTOS.map(([k]) => ['impacto_' + k, x['impacto_' + k]])), estado, decide: x.decide, por_que: x.por_que, semana_decision: w, ...(si && { acta: x.acta }) }, { ...q, accion: `Cambio ${estado}`, version: ver });
+      const D = await Almacen.crear('decisiones', { semana: w, decision: `${verbo}: ${c.solicitud}`, decide: x.decide, por_que: x.por_que, refs: [id], indicador: si ? x.indicador || null : null, revisar: si ? x.revisar ?? null : null }, { ...q, accion: 'Agregó la decisión' });
+      if (si) { const vs = d.ficha.versiones || [], n = Math.max(1, ...vs.map(v => v.version)) + 1; await Almacen.guardar('ficha', 'principal', { ...d.ficha, versiones: [...vs, { version: n, semana: w, cambio: id, techo: x.techo, hito: x.hito || null, nueva_semana: x.nueva_semana ?? null, que: x.acta, por: x.decide }] }, { ...q, accion: `Acta versión ${n}` }); }
+      if (estado !== 'pospuesto') await cerrarPeticiones(id, D.id, op.letra, grupo);
+      return si ? `Aprobado. El acta va en la versión ${M.versionEn(d.ficha, w)}. Lo puedes deshacer en «Última decisión».` : 'Guardado. Lo puedes deshacer en «Última decisión».';
     } });
 }
-function responder(p) {
-  const c = (p.refs || []).find(x => r.cambios.some(q => q.id === x && q.abierto)); if (c) return resolver(c);
-  editar('decisiones', null, { titulo: 'Registrar la respuesta', nota: p.pido, valores: { decision: p.recomendacion, decide: p.a_quien, refs: p.refs, semana: w }, despues: n => cerrarPeticiones(p.id, n.id) });
+// Una petición se contesta con una letra. Si pide un cambio, la misma respuesta cierra las dos cosas.
+function responder(p, o) {
+  const c = (p.refs || []).find(x => r.cambios.some(q => q.id === x && q.abierto)), nota = `${p.pido}${o ? ` Respuesta: ${o.letra}. ${o.texto}` : ''}`, grupo = nuevoGrupo();
+  if (c) return resolver(c, { nota, letra: o?.letra });
+  editar('decisiones', null, { titulo: 'Registrar la respuesta', nota, grupo, valores: { decision: o?.texto || '', refs: p.refs, semana: w, indicador: (p.refs || []).find(k => d.indicadores[k]) }, despues: n => cerrarPeticiones(p.id, n.id, o?.letra, grupo) });
 }
-const pedir = (refs = [], ext = {}) => editar('peticiones', null, { titulo: 'Pedir una decisión', valores: { a_quien: d.ficha.decide, para_cuando: w + 1, refs, ...ext } });
+const pedir = (refs = [], ext = {}) => { const peor = r.indicadores.find(i => i.color === 'rojo') || r.indicadores.find(i => i.color === 'ambar'); editar('peticiones', null, { titulo: 'Crear petición', valores: { a_quien: d.ficha.decide, para_cuando: w + 1, refs: refs.some(k => d.indicadores[k]) || !peor ? refs : [...refs, peor.id], ...ext } }); };
+const pedirCambio = c => pedir([c.id], { pido: `¿Aprobamos este cambio: ${sinPunto(c.solicitud)}?`, opciones: [`Aprobarlo${c.impacto_costo ? `. Costo: ${sinPunto(c.impacto_costo)}` : ''}${c.impacto_tiempo ? `. Tiempo: ${sinPunto(c.impacto_tiempo)}` : ''}`, 'No aprobarlo y seguir como dice el acta'].join('\n') });
+
+// «¿Sirvió?»: se pregunta cuando llega la semana que se prometió revisar.
+FORMAS.sirvio = { nombre: '¿Sirvió?', campos: [{ c: 'sirvio', t: '¿Sirvió?', tipo: 'opcion', op: { si: 'Sí', no: 'No', todavia_no: 'Todavía no se nota' }, req: 1 }, { c: 'sirvio_nota', t: 'Cómo lo sabes', tipo: 'largo' }, { c: 'revisar', t: 'En qué semana lo volvemos a revisar', tipo: 'numero', min: 0, req: 1, si: x => x.sirvio === 'todavia_no' }] };
+function contestarSirvio(x, v) {
+  abrirForma({ forma: 'sirvio', valores: { sirvio: v, revisar: w + 1 }, version: Almacen.version('decisiones', x.id), nota: [h('b', {}, x.decision), h('p', {}, x.ind ? sirvio({ ...x, contestada: false }) : 'Esta decisión no dice qué indicador debía moverse. Contesta con lo que sí puedas comprobar.')], fresco: () => d.decisiones[x.id],
+    revisar: y => y.sirvio === 'todavia_no' && y.revisar <= w ? { revisar: `Pon una semana después de la ${w}.` } : null,
+    alGuardar: async (y, _, ver) => { await Almacen.guardar('decisiones', x.id, { ...d.decisiones[x.id], sirvio: y.sirvio, sirvio_nota: y.sirvio_nota, sirvio_semana: w, ...(y.sirvio === 'todavia_no' && { revisar: y.revisar }) }, { quien: S.nombre, accion: 'Contestó «¿Sirvió?»', version: ver }); } });
+}
+const preguntaSirvio = () => { const xs = M.revisionesEn(d, w).filter(x => x.pendiente); return xs.length ? h('section', { class: 'sirvio-pide' }, h('h2', {}, '¿Sirvió?'), xs.map(x => h('div', { class: 'tarjeta', 'data-id': x.id }, h('b', {}, x.decision), h('p', {}, `Lo decidió ${x.decide || 'alguien sin nombre'} en la semana ${x.semana}. ${sirvio(x)}`), h('div', { class: 'fila' }, Object.entries({ si: 'Sí', no: 'No', todavia_no: 'Todavía no se nota' }).map(([k, t]) => boton(t, () => contestarSirvio(x, k), 'chico', { 'aria-label': `${t}: ${x.decision}` })))))) : null; };
 
 // ---------- Piezas
 const vacia = (t, ...acc) => h('div', { class: 'vacia' }, h('p', {}, t), acc.length ? h('div', { class: 'fila' }, acc) : null);
-const seccion = (titulo, acc, ...x) => h('section', {}, h('div', { class: 'cabeza' }, h('h2', {}, titulo), h('div', { class: 'fila' }, acc)), x);
+const PEOR = ['rojo', 'ambar', 'verde'], LETRERO = { rojo: 'En rojo', ambar: 'En ámbar', verde: 'En verde', sin_datos: PALABRA.sin_datos }, deSev = a => a.sev === 'critica' ? 'rojo' : 'ambar';
+const peorDe = colores => PEOR.find(c => colores.includes(c)) || (colores.length ? 'sin_datos' : null);
+// El letrero de una sección lleva el peor color de lo que contiene.
+const seccion = (titulo, acc, ...x) => { const [t, color] = Array.isArray(titulo) ? titulo : [titulo]; return h('section', {}, h('div', { class: 'cabeza' }, h('div', { class: 'titulo' }, h('h2', {}, t), color && marca(color, LETRERO[color])), h('div', { class: 'fila' }, acc)), x); };
 const dato = (t, v, n, color) => h('div', { class: 'dato' }, h('span', {}, t), h('strong', {}, v), color && marca(color), n && h('small', {}, n));
 const pares = xs => h('dl', { class: 'pares' }, xs.filter(x => !M.vacio(x[1]) && x[1] !== false).map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)]));
 const cabezaPregunta = (v, extra) => { const q = respuestas()[v]; return h('div', { class: 'pregunta' }, h('h1', { tabindex: '-1' }, VISTAS.find(x => x[0] === v)[1]), h('p', { class: 'respuesta' }, marca(q.color, ''), h('strong', {}, q.titulo), ' ', q.detalle), extra); };
@@ -223,7 +284,7 @@ function chispa(i) {
 function alertaFila(a, ver) {
   const ped = M.peticionesEn(d, w).find(p => p.abierta && (p.refs || []).some(x => (a.refs || []).includes(x)));
   return h('li', { class: 'alerta' }, marca(a.sev === 'critica' ? 'rojo' : 'ambar', a.sev === 'critica' ? 'Crítico' : 'Atención'), h('div', {}, h('b', {}, a.titulo), h('p', {}, a.detalle), h('small', {}, a.desde === w ? 'Nuevo esta semana' : `Desde la semana ${a.desde}`, ped ? ` · Ya se le pidió decidir a ${ped.a_quien}` : a.decision ? ` · Decidido en la semana ${a.decision.semana}: ${a.decision.decision}` : '')),
-    ver && h('div', { class: 'fila' }, ver === 'ir' ? boton('Ver', () => ir(a.vista), 'chico', { 'aria-label': 'Ver ' + a.titulo }) : [!ped && !a.decision && boton('Pedir decisión', () => pedir(a.refs), 'chico'), !a.decision && boton('Ya se decidió', () => editar('decisiones', null, { titulo: 'Registrar la decisión', nota: a.titulo, valores: { refs: a.refs, decide: d.ficha.decide, semana: w } }), 'chico')]));
+    ver && h('div', { class: 'fila' }, ver === 'ir' ? boton('Ver', () => ir(a.vista), 'chico', { 'aria-label': 'Ver ' + a.titulo }) : [!ped && !a.decision && boton('Crear petición', () => pedir(a.refs), 'chico'), !a.decision && boton('Ya se decidió', () => editar('decisiones', null, { titulo: 'Registrar la decisión', nota: a.titulo, valores: { refs: a.refs, semana: w, indicador: (a.refs || []).find(k => d.indicadores[k]) } }), 'chico')]));
 }
 function ruta() {
   const n = tope(), f = d.ficha, sig = r.hitos.filter(x => x.estado !== 'hecho').sort((a, b) => a.semana_plan - b.semana_plan)[0], pos = s => `${Math.min(100, Math.max(0, s / n * 100))}%`;
@@ -235,83 +296,102 @@ function ruta() {
 // ---------- Vistas
 const V = {
   inicio() {
-    const q = respuestas(), hu = M.huecos(d), mov = r.nuevas.map(a => [a.sev === 'critica' ? 'rojo' : 'ambar', 'Nuevo', a.titulo]), idos = [...new Set(r.resueltas.map(a => a.titulo))];
+    const q = respuestas(), hu = M.huecos(d), mov = novedades(), idos = [...new Set(r.resueltas.map(a => a.titulo))];
     return [h('div', { class: 'pregunta' }, h('h1', { tabindex: '-1' }, d.ficha.proyecto || 'Tu proyecto'), h('p', { class: 'respuesta' }, marca(r.estado), r.estadoAnterior && r.estadoAnterior !== r.estado ? h('span', { class: 'tenue' }, `La semana pasada: ${PALABRA[r.estadoAnterior].toLowerCase()}.`) : null)),
+    preguntaSirvio(),
     ruta(),
     h('div', { class: 'cuatro' }, VISTAS.slice(1, 5).map(([v, t]) => h('a', { class: 'tarjeta', href: '#' + v }, h('h2', {}, t), marca(q[v].color, ''), h('strong', {}, q[v].titulo), h('p', {}, q[v].detalle)))),
-    h('div', { class: 'dos' }, seccion('Qué cambió esta semana', null, [mov.length ? h('ul', { class: 'lista' }, mov.map(([c, t, x]) => h('li', {}, marca(c, t), h('span', {}, x)))) : h('p', { class: 'tenue' }, 'Ningún aviso nuevo desde la semana pasada.'), idos.length ? h('details', {}, h('summary', {}, `${M.plural(idos.length, 'aviso dejó', 'avisos dejaron')} de sonar`), h('ul', { class: 'lista' }, idos.map(x => h('li', {}, marca('verde', ''), h('span', {}, x))))) : null]),
+    h('div', { class: 'dos' }, seccion('Qué cambió esta semana', null, [mov.length ? h('ul', { class: 'lista' }, mov.map(([c, t, x]) => h('li', {}, marca(c, t), h('span', {}, x)))) : h('p', { class: 'tenue' }, 'Nada nuevo: ni avisos, ni señales, ni cambios, ni decisiones.'), idos.length ? h('details', {}, h('summary', {}, `${M.plural(idos.length, 'aviso dejó', 'avisos dejaron')} de sonar`), h('ul', { class: 'lista' }, idos.map(x => h('li', {}, marca('verde', ''), h('span', {}, x))))) : null]),
       seccion('Lo que la torre todavía no puede ver', null, hu.length ? [h('ul', { class: 'lista' }, hu.slice(0, 6).map(x => h('li', {}, h('span', {}, x.texto), boton('Completar', () => x.id || x.col === 'ficha' ? editar(x.col, x.id) : (ir(x.vista), editar(x.col)), 'chico', { 'aria-label': 'Completar: ' + x.texto })))), hu.length > 6 ? h('p', { class: 'tenue' }, `Y ${hu.length - 6} más.`) : null] : h('p', { class: 'tenue' }, 'No falta nada: todo tiene dueño, límites y señal.')))];
   },
   indicadores() {
     const p = r.plan, pc = v => M.vacio(v) ? 'sin dato' : Math.round(v * 100) + '%', techo = M.techoEn(d.ficha, w), hayPlan = r.hitos.length > 0;
     return [cabezaPregunta('indicadores'),
-    seccion('Indicadores', boton('Agregar indicador', () => editar('indicadores')), r.indicadores.length ? tabla([['Qué medimos'], ['Esta semana'], ['Meta', 'num'], ['Límite ámbar', 'num'], ['Límite rojo', 'num'], ['Cómo ha ido'], ['De dónde sale'], ['', 'acc']], r.indicadores.map(i => [[h('b', {}, i.nombre), h('small', {}, i.dueno || 'Sin responsable')], [h('b', { class: 'grande' }, M.formato(i.valor, i.unidad)), marca(i.color), i.semana_dato !== null && i.semana_dato < w ? h('small', {}, `Dato de la semana ${i.semana_dato}`) : null], M.formato(i.meta, i.unidad), M.formato(i.ambar, i.unidad), M.formato(i.rojo, i.unidad), [chispa(i), h('small', {}, { mejora: 'Mejora', empeora: 'Empeora', estable: 'Estable' }[i.tendencia] || '')], i.fuente || 'Sin fuente', h('div', { class: 'fila' }, boton('Registrar dato', () => registrar('mediciones', { indicador: i.id }), 'chico', { 'aria-label': 'Registrar dato de ' + i.nombre }), boton('Editar', () => editar('indicadores', i.id), 'chico', { 'aria-label': 'Editar ' + i.nombre }))]), 'Indicadores del proyecto') : vacia('Un indicador dice qué mides, de dónde partes, a dónde quieres llegar y cuándo hay que avisar.', boton('Agregar el primero', () => editar('indicadores'), 'fuerte')),
-      r.indicadores.length ? h('p', { class: 'tenue' }, 'Aviso: el número donde el color pasa a ámbar. Decisión: el número donde pasa a rojo y el equipo ya no decide solo.') : null),
-    seccion('Entregas y dinero', [boton('Agregar entrega', () => editar('hitos')), boton('Registrar gasto', () => registrar('gasto'))],
+    seccion(['Indicadores', peorDe(r.indicadores.map(i => i.color))], boton('Agregar indicador', () => editar('indicadores')), r.indicadores.length ? tabla([['Qué medimos'], ['Esta semana'], ['Meta', 'num'], ['Ámbar desde', 'num'], ['Rojo desde', 'num'], ['Cómo ha ido'], ['De dónde sale'], ['', 'acc']], r.indicadores.map(i => [[h('b', {}, i.nombre), h('small', {}, i.dueno || 'Sin responsable'), i.color === 'rojo' && i.si_rojo ? h('small', { class: 'si-rojo' }, `Si se pone rojo pedimos que ${sinPunto(i.si_rojo)}.`) : null], [h('b', { class: 'grande' }, M.formato(i.valor, i.unidad)), marca(i.color), M.GRISES.includes(i.color) ? h('small', {}, primera(M.razonGris(i.color, i)) + '.') : null, i.semana_dato !== null && i.semana_dato < w ? h('small', {}, `Dato de la semana ${i.semana_dato}`) : null], M.formato(i.meta, i.unidad), M.formato(i.ambar, i.unidad), M.formato(i.rojo, i.unidad), [chispa(i), h('small', {}, { mejora: 'Mejora', empeora: 'Empeora', estable: 'Estable' }[i.tendencia] || ''), datosDe(i)], i.fuente || 'Sin fuente', h('div', { class: 'fila' }, boton('Registrar dato', () => registrar('mediciones', { indicador: i.id }), 'chico', { 'aria-label': 'Registrar dato de ' + i.nombre }), boton('Editar', () => editar('indicadores', i.id), 'chico', { 'aria-label': 'Editar ' + i.nombre }))]), 'Indicadores del proyecto') : vacia('Un indicador dice qué mides, de dónde partes, a dónde quieres llegar y cuándo hay que avisar.', boton('Agregar el primero', () => editar('indicadores'), 'fuerte')),
+      r.indicadores.length ? h('p', { class: 'tenue' }, 'Si está dentro y se prevé que siga dentro, lo resuelve el equipo. Si salió o se prevé que salga, se pide una decisión.') : null),
+    seccion(['Entregas y dinero', peorDe([...r.hitos.map(colorHito), ...r.alertas.filter(a => a.vista === 'plan').map(deSev)])], [boton('Agregar entrega', () => editar('hitos')), boton('Registrar gasto', () => registrar('gasto'))],
       h('div', { class: 'datos' }, dato('Trabajo hecho', pc(hayPlan ? p.real : null), hayPlan ? `El plan decía ${pc(M.vacio(p.ritmo) || !p.ritmo ? planHoy() : p.real / p.ritmo)}` : 'Agrega entregas'), dato('Cada $1 gastado rinde', M.vacio(p.rinde) ? 'sin dato' : '$' + p.rinde.toFixed(2), 'de trabajo hecho'), dato('Gastado', moneda(p.gastado), M.vacio(p.planeado) ? null : `El plan decía ${moneda(p.planeado)}`), dato('Si seguimos así, costará', M.vacio(p.costoFinal) ? 'sin dato' : moneda(Math.round(p.costoFinal)), `Techo aprobado: ${moneda(techo)}`)),
-      hayPlan ? tabla([['Entrega'], ['Cómo va'], ['Plan', 'num'], ['Pronóstico', 'num'], ['', 'acc']], r.hitos.map(x => [[h('b', {}, x.hito), h('small', {}, x.dueno || 'Sin responsable')], [marca(x.estado === 'hecho' ? 'verde' : x.estado === 'bloqueado' ? 'rojo' : x.atraso > 0 || x.semana_plan < w ? 'ambar' : 'no_aplica', ESTADOS[x.estado]), h('span', { class: 'barra' }, h('i', { style: `width:${x.avance || 0}%` })), h('small', {}, (x.avance || 0) + '%')], 'Semana ' + x.semana_plan, M.vacio(x.pronostico) ? 'sin dato' : 'Semana ' + x.pronostico, h('div', { class: 'fila' }, boton('Registrar avance', () => registrar('avance', { hito: x.id }), 'chico', { 'aria-label': 'Registrar avance de ' + x.hito }), boton('Editar', () => editar('hitos', x.id), 'chico', { 'aria-label': 'Editar ' + x.hito }))]), 'Entregas del plan') : vacia('Las entregas dicen qué debía estar listo y cuándo.', boton('Agregar la primera', () => editar('hitos'), 'fuerte')))];
+      hayPlan ? tabla([['Entrega'], ['Cómo va'], ['Plan', 'num'], ['Pronóstico', 'num'], ['', 'acc']], r.hitos.map(x => [[h('b', {}, x.hito), h('small', {}, x.dueno || 'Sin responsable')], [marca(colorHito(x), ESTADOS[x.estado]), h('span', { class: 'barra' }, h('i', { style: `width:${x.avance || 0}%` })), h('small', {}, (x.avance || 0) + '%')], 'Semana ' + x.semana_plan, M.vacio(x.pronostico) ? 'sin dato' : 'Semana ' + x.pronostico, h('div', { class: 'fila' }, boton('Registrar avance', () => registrar('avance', { hito: x.id }), 'chico', { 'aria-label': 'Registrar avance de ' + x.hito }), boton('Editar', () => editar('hitos', x.id), 'chico', { 'aria-label': 'Editar ' + x.hito }))]), 'Entregas del plan') : vacia('Las entregas dicen qué debía estar listo y cuándo.', boton('Agregar la primera', () => editar('hitos'), 'fuerte')))];
   },
   riesgos() {
     const sen = r.senales.slice().sort((a, b) => b.semana - a.semana);
     const matriz = h('table', { class: 'matriz' }, h('caption', {}, 'Probabilidad contra impacto'), h('tbody', {}, [5, 4, 3, 2, 1].map(p => h('tr', {}, h('th', { scope: 'row' }, p), [1, 2, 3, 4, 5].map(i => h('td', { class: M.nivelRiesgo(p * i) }, r.riesgos.map((x, k) => x.probabilidad === p && x.impacto === i ? h('span', { class: 'ficha', title: x.riesgo }, k + 1) : null))))), h('tr', {}, h('th', {}), [1, 2, 3, 4, 5].map(i => h('th', { scope: 'col' }, i)))));
     return [cabezaPregunta('riesgos'),
-    seccion('Riesgos', boton('Agregar riesgo', () => editar('riesgos')), r.riesgos.length ? h('div', { class: 'con-matriz' }, h('ol', { class: 'tarjetas' }, r.riesgos.map((x, k) => h('li', { class: 'tarjeta' }, h('div', { class: 'cabeza' }, h('h3', {}, h('span', { class: 'ficha' }, k + 1), x.riesgo), marca({ materializado: 'rojo', con_senales: 'ambar', mitigado: 'verde' }[x.estado] || (x.nivel === 'alto' ? 'ambar' : 'no_aplica'), ESTADOS[x.estado])), pares([['Señal temprana', x.senal_temprana || 'Falta. Sin señal no se puede vigilar.'], ['Qué haremos', x.respuesta || 'Falta decidirlo.'], ['Quién lo vigila', x.dueno || 'Nadie todavía.'], ['Tamaño', x.exposicion === null ? 'Falta poner probabilidad e impacto.' : `${{ alto: 'Alto', medio: 'Medio', bajo: 'Bajo' }[x.nivel]}: ${x.probabilidad} × ${x.impacto} = ${x.exposicion}`], ['Qué lo demuestra', x.nota]]), h('div', { class: 'fila' }, boton('Cambiar estado', () => cambiarEstado('riesgos', x.id), 'chico', { 'aria-label': 'Cambiar estado de ' + x.riesgo }), boton('Editar', () => editar('riesgos', x.id), 'chico', { 'aria-label': 'Editar ' + x.riesgo }), !['abierto', 'mitigado'].includes(x.estado) && !atendido(x.id) && boton('Pedir decisión', () => pedir([x.id]), 'chico'))))), h('div', { class: 'lado' }, matriz, h('p', { class: 'tenue' }, 'Los números son los riesgos de la lista. Vertical: probabilidad. Horizontal: impacto.'))) : vacia('Un riesgo sirve si alguien puede vigilarlo: qué podría pasar, la primera señal y qué haremos.', boton('Agregar el primero', () => editar('riesgos'), 'fuerte'))),
+    seccion(['Riesgos', r.riesgos.length ? peorDe(r.riesgos.map(colorRiesgo)).replace('sin_datos', '') || null : null], boton('Agregar riesgo', () => editar('riesgos')), r.riesgos.length ? h('div', { class: 'con-matriz' }, h('ol', { class: 'tarjetas' }, r.riesgos.map((x, k) => h('li', { class: 'tarjeta' }, h('div', { class: 'cabeza' }, h('h3', {}, h('span', { class: 'ficha' }, k + 1), x.riesgo), marca(colorRiesgo(x), ESTADOS[x.estado])), pares([['Señal temprana', x.senal_temprana || 'Falta. Sin señal no se puede vigilar.'], ['Qué haremos', x.respuesta || 'Falta decidirlo.'], ['Quién lo vigila', x.dueno || 'Nadie todavía.'], ['Tamaño', x.exposicion === null ? 'Falta poner probabilidad e impacto.' : `${{ alto: 'Alto', medio: 'Medio', bajo: 'Bajo' }[x.nivel]}: ${x.probabilidad} × ${x.impacto} = ${x.exposicion}`], ['Qué lo demuestra', x.nota]]), h('div', { class: 'fila' }, boton('Cambiar estado', () => cambiarEstado('riesgos', x.id), 'chico', { 'aria-label': 'Cambiar estado de ' + x.riesgo }), boton('Editar', () => editar('riesgos', x.id), 'chico', { 'aria-label': 'Editar ' + x.riesgo }), !['abierto', 'mitigado'].includes(x.estado) && !atendido(x.id) && boton('Crear petición', () => pedir([x.id]), 'chico'))))), h('div', { class: 'lado' }, matriz, h('p', { class: 'tenue' }, 'Los números son los riesgos de la lista. Vertical: probabilidad. Horizontal: impacto.'))) : vacia('Un riesgo sirve si alguien puede vigilarlo: qué podría pasar, la primera señal y qué haremos.', boton('Agregar el primero', () => editar('riesgos'), 'fuerte'))),
     seccion('Señales', boton('Anotar señal', () => editar('senales', null, { valores: { semana: w } })), sen.length ? h('ul', { class: 'lista' }, sen.slice(0, 8).map(x => h('li', {}, h('span', { class: 'cuando' }, 'Semana ' + x.semana), h('div', {}, h('p', {}, x.texto), h('small', {}, `${x.fuente || 'Sin fuente'} · Toca: ${refsTexto(x.refs)}`)), boton('Editar', () => editar('senales', x.id), 'chico', { 'aria-label': 'Editar señal' })))) : h('p', { class: 'tenue' }, 'Aún no hay señales. Anota lo que viste, dónde y a qué riesgo toca.')),
-    seccion('Lo que damos por cierto', boton('Agregar supuesto', () => editar('supuestos')), r.supuestos.length ? tabla([['Supuesto'], ['Qué sabemos'], ['Cómo se prueba'], ['Prueba', 'num'], ['', 'acc']], r.supuestos.map(x => [[h('b', {}, x.supuesto), x.si_falla ? h('small', {}, 'Si es falso: ' + x.si_falla) : null], [marca({ validado: 'verde', en_duda: 'ambar', roto: 'rojo' }[x.estado] || (x.vencida ? 'ambar' : 'no_aplica'), x.vencida ? 'Prueba vencida' : ESTADOS[x.estado]), x.nota ? h('small', {}, x.nota) : null], x.prueba || 'Falta', M.vacio(x.semana_prueba) ? 'Sin fecha' : 'Semana ' + x.semana_prueba, h('div', { class: 'fila' }, boton('Resultado', () => cambiarEstado('supuestos', x.id), 'chico', { 'aria-label': 'Resultado de ' + x.supuesto }), boton('Editar', () => editar('supuestos', x.id), 'chico', { 'aria-label': 'Editar ' + x.supuesto }))]), 'Supuestos') : h('p', { class: 'tenue' }, 'Escribe lo que tendría que ser verdad para que el plan funcione.'))];
+    seccion(['Lo que damos por cierto', r.supuestos.length ? peorDe(r.supuestos.map(colorSupuesto)).replace('sin_datos', '') || null : null], boton('Agregar supuesto', () => editar('supuestos')), r.supuestos.length ? tabla([['Supuesto'], ['Qué sabemos'], ['Cómo se prueba'], ['Prueba', 'num'], ['', 'acc']], r.supuestos.map(x => [[h('b', {}, x.supuesto), x.si_falla ? h('small', {}, 'Si es falso: ' + x.si_falla) : null], [marca(colorSupuesto(x), x.vencida ? 'Prueba vencida' : ESTADOS[x.estado]), x.nota ? h('small', {}, x.nota) : null], x.prueba || 'Falta', M.vacio(x.semana_prueba) ? 'Sin fecha' : 'Semana ' + x.semana_prueba, h('div', { class: 'fila' }, boton('Resultado', () => cambiarEstado('supuestos', x.id), 'chico', { 'aria-label': 'Resultado de ' + x.supuesto }), boton('Editar', () => editar('supuestos', x.id), 'chico', { 'aria-label': 'Editar ' + x.supuesto }))]), 'Supuestos') : h('p', { class: 'tenue' }, 'Escribe lo que tendría que ser verdad para que el plan funcione.'))];
   },
   cambios() {
     const tarjeta = c => h('li', { class: 'tarjeta' }, h('div', { class: 'cabeza' }, h('h3', {}, c.solicitud), marca(c.abierto ? 'ambar' : c.estado === 'aprobado' ? 'verde' : 'no_aplica', c.abierto ? 'Espera respuesta' : ESTADOS[c.estado])), h('p', { class: 'tenue' }, `Lo pide ${c.quien_pide || 'alguien sin nombre'}, semana ${c.semana}.`, c.abierto && c.espera ? ` Lleva ${M.plural(c.espera, 'semana', 'semanas')} esperando.` : ''),
-      h('dl', { class: 'impactos' }, [['Alcance', 'alcance'], ['Tiempo', 'tiempo'], ['Costo', 'costo'], ['Riesgo', 'riesgo'], ['Valor', 'valor']].map(([t, k]) => h('div', {}, h('dt', {}, t), h('dd', { class: c['impacto_' + k] ? null : 'falta' }, c['impacto_' + k] || 'Sin revisar')))), !c.abierto && c.decide ? h('p', {}, h('b', {}, `Decidió ${c.decide}, semana ${c.semana_decision}. `), c.por_que || '') : null,
-      h('div', { class: 'fila' }, c.abierto && boton('Resolver', () => resolver(c.id), 'chico fuerte', { 'aria-label': 'Resolver ' + c.solicitud }), c.abierto && boton('Pedir decisión', () => pedir([c.id], { pido: 'Aprobar el cambio: ' + c.solicitud }), 'chico'), boton('Editar', () => editar('cambios', c.id), 'chico', { 'aria-label': 'Editar ' + c.solicitud })));
+      h('dl', { class: 'impactos' }, IMPACTOS.map(([k, t]) => h('div', {}, h('dt', {}, t), h('dd', { class: c['impacto_' + k] ? null : 'falta' }, c['impacto_' + k] || 'Sin revisar')))), !c.abierto && c.decide ? h('p', {}, h('b', {}, `Decidió ${c.decide}, semana ${c.semana_decision}. `), c.por_que || '') : null, actaDe(c) ? h('p', {}, h('b', {}, 'Queda en el acta: '), actaDe(c)) : null,
+      c.abierto ? h('p', { class: 'tenue' }, faltaImpacto(c).length ? `Para aprobar falta revisar: ${faltaImpacto(c).join(', ')}.` : 'Los cinco impactos están revisados. Falta quién lo decide y cómo queda el acta.', pedidoDe(c.id) ? ` Ya se le pidió decidir a ${pedidoDe(c.id).a_quien}.` : '') : null,
+      h('div', { class: 'fila' }, c.abierto && boton('Resolver', () => resolver(c.id), 'chico fuerte', { 'aria-label': 'Resolver ' + c.solicitud }), c.abierto && !pedidoDe(c.id) && boton('Crear petición', () => pedirCambio(c), 'chico', { 'aria-label': 'Crear petición de ' + c.solicitud }), boton('Editar', () => editar('cambios', c.id), 'chico', { 'aria-label': 'Editar ' + c.solicitud })));
     const ab = r.cambios.filter(c => c.abierto), ce = r.cambios.filter(c => !c.abierto), vs = (d.ficha.versiones || []).filter(v => v.semana <= w).sort((a, b) => b.version - a.version);
-    return [cabezaPregunta('cambios'),
-    seccion('Esperan respuesta', boton('Registrar solicitud', () => editar('cambios', null, { valores: { semana: w, decide: d.ficha.decide } })), ab.length ? h('ul', { class: 'tarjetas' }, ab.map(tarjeta)) : vacia('Un cambio entra cuando alguien pide algo distinto a lo que dice el acta. Se revisa lo que le hace al alcance, al tiempo, al costo, al riesgo y al valor, y alguien decide.')),
+    return [cabezaPregunta('cambios'), notaDeshacer(),
+    seccion(['Esperan respuesta', ab.length ? 'ambar' : null], boton('Registrar solicitud', () => editar('cambios', null, { valores: { semana: w } })), ab.length ? h('ul', { class: 'tarjetas' }, ab.map(tarjeta)) : vacia('Un cambio entra cuando alguien pide algo distinto a lo que dice el acta. Se revisa lo que le hace al alcance, al tiempo, al costo, al riesgo y al valor, y alguien decide.')),
     seccion('El acta vigente', null, h('ol', { class: 'versiones' }, vs.map(v => h('li', {}, h('b', {}, 'Versión ' + v.version), h('span', {}, `Semana ${v.semana}`), h('p', {}, v.que), h('small', {}, [v.por && `Autorizó ${v.por}`, !M.vacio(v.techo) && `Techo ${moneda(v.techo)}`, v.hito && `${nombreDe(v.hito)}: semana ${v.nueva_semana}`].filter(Boolean).join(' · ')))), h('li', {}, h('b', {}, 'Versión 1'), h('span', {}, 'Inicio'), h('p', {}, d.ficha.b || 'Falta escribir a dónde queremos llegar.'), h('small', {}, `Techo ${moneda(d.ficha.presupuesto)}`)))),
     ce.length ? seccion('Ya resueltos', null, h('ul', { class: 'tarjetas' }, ce.map(tarjeta))) : null];
   },
   decidir() {
     const pet = M.peticionesEn(d, w), ab = pet.filter(p => p.abierta), rev = Object.fromEntries(M.revisionesEn(d, w).map(x => [x.id, x])), dec = r.decisiones.slice().sort((a, b) => b.semana - a.semana);
-    return [cabezaPregunta('decidir'),
-    seccion('Lo que pido', [boton('Pedir decisión', () => pedir(), ab.length ? '' : 'fuerte'), boton('Ver como patrocinador', () => ir('patrocinador'))], ab.length ? h('ul', { class: 'tarjetas' }, ab.map(p => h('li', { class: 'tarjeta' }, peticion(p), h('div', { class: 'fila' }, boton('Registrar respuesta', () => responder(p), 'chico fuerte'), boton('Editar', () => editar('peticiones', p.id), 'chico', { 'aria-label': 'Editar petición' }))))) : h('p', { class: 'tenue' }, cerradas().length ? 'Ya te respondieron: ' + cerradas().map(p => llanoPunto(p.decision)).join(' ') : 'No hay ninguna decisión pedida. Una pantalla que no pide nada es un reporte.')),
-    seccion('Lo que se salió de su margen', null, r.alertas.length ? h('ul', { class: 'lista alertas' }, r.alertas.map(a => alertaFila(a, 'pedir'))) : h('p', { class: 'tenue' }, 'Nada. Si todo sigue en tolerancia, nadie escala.')),
-    seccion('Decisiones tomadas', boton('Registrar decisión', () => editar('decisiones', null, { valores: { semana: w, decide: d.ficha.decide } })), dec.length ? h('ul', { class: 'lista' }, dec.map(x => h('li', {}, h('span', { class: 'cuando' }, 'Semana ' + x.semana), h('div', {}, h('b', {}, x.decision), h('p', {}, `${x.decide || 'Sin nombre'}. ${x.por_que || ''}`), rev[x.id] ? h('p', { class: 'sirvio' }, rev[x.id].toca ? marca({ mejoro: 'verde', empeoro: 'rojo' }[rev[x.id].movio] || 'ambar', '¿Sirvió?') : null, ' ', sirvio(rev[x.id]), !rev[x.id].toca && !M.vacio(x.revisar) ? ` Se revisa en la semana ${x.revisar}.` : '') : null), boton('Editar', () => editar('decisiones', x.id), 'chico', { 'aria-label': 'Editar ' + x.decision })))) : h('p', { class: 'tenue' }, 'Aún no hay decisiones.')),
+    return [cabezaPregunta('decidir'), notaDeshacer(),
+    seccion('Lo que pido', [boton('Crear petición', () => pedir(), ab.length ? '' : 'fuerte'), boton('Ver como patrocinador', () => ir('patrocinador'))], ab.length ? h('ul', { class: 'tarjetas' }, ab.map(p => h('li', { class: 'tarjeta' }, peticion(p), h('div', { class: 'fila' }, M.opcionesDe(p.opciones).length ? [h('b', {}, 'Respondieron:'), M.opcionesDe(p.opciones).map(o => boton(o.letra, () => responder(p, o), 'chico fuerte letra', { 'aria-label': `Respondieron ${o.letra}: ${o.texto}` })), boton('Otra cosa', () => responder(p), 'chico')] : boton('Registrar respuesta', () => responder(p), 'chico fuerte'), boton('Editar', () => editar('peticiones', p.id), 'chico', { 'aria-label': 'Editar petición' }))))) : h('p', { class: 'tenue' }, cerradas().length ? 'Ya te respondieron: ' + cerradas().map(p => (p.respuesta ? `${p.respuesta}. ` : '') + llanoPunto(p.decision)).join(' ') : 'No hay ninguna decisión pedida. Una pantalla que no pide nada es un reporte.')),
+    seccion(['Lo que se salió de su margen', peorDe(r.alertas.map(deSev))], null, h('p', { class: 'tenue' }, 'Si está dentro y se prevé que siga dentro, lo resuelve el equipo. Si salió o se prevé que salga, se pide una decisión.'), r.alertas.length ? h('ul', { class: 'lista alertas' }, r.alertas.map(a => alertaFila(a, 'pedir'))) : h('p', { class: 'tenue' }, 'Hoy nada se salió de su margen.')),
+    seccion('Decisiones tomadas', boton('Registrar decisión', () => editar('decisiones', null, { valores: { semana: w } })), dec.length ? h('ul', { class: 'lista' }, dec.map(x => h('li', {}, h('span', { class: 'cuando' }, 'Semana ' + x.semana), h('div', {}, h('b', {}, x.decision), h('p', {}, `${x.decide || 'Sin nombre'}. ${x.por_que || ''}`), rev[x.id] ? h('p', { class: 'sirvio' }, rev[x.id].toca || rev[x.id].contestada ? marca(rev[x.id].contestada ? { si: 'verde', no: 'rojo' }[x.sirvio] || 'ambar' : { mejoro: 'verde', empeoro: 'rojo' }[rev[x.id].movio] || 'ambar', '¿Sirvió?') : null, ' ', sirvio(rev[x.id]), !rev[x.id].toca && !M.vacio(x.revisar) ? ` Se revisa en la semana ${x.revisar}.` : '') : null), rev[x.id]?.pendiente ? boton('Contestar', () => contestarSirvio(rev[x.id]), 'chico', { 'aria-label': 'Contestar si sirvió: ' + x.decision }) : null, boton('Editar', () => editar('decisiones', x.id), 'chico', { 'aria-label': 'Editar ' + x.decision })))) : h('p', { class: 'tenue' }, 'Aún no hay decisiones.')),
     seccion('Resumen para enviar', [boton('Copiar resumen', () => copiar(resumen())), !window.claude && boton('Imprimir', () => { ir('patrocinador'); setTimeout(() => print(), 300); })], h('pre', { class: 'resumen' }, resumen()))];
   },
   patrocinador() {
-    const ab = M.peticionesEn(d, w).filter(p => p.abierta), graves = r.alertas.slice(0, 3), sueltos = r.alertas.filter(a => a.sev === 'critica' && !a.decision), rev = M.revisionesEn(d, w).filter(x => x.toca && x.movio !== 'sin_dato'), clave = r.indicadores.filter(i => i.color !== 'no_aplica');
+    const ab = M.peticionesEn(d, w).filter(p => p.abierta), graves = r.alertas.slice(0, 3), q = respuestas(), { sueltos } = M.porDecidir(d, r), rev = M.revisionesEn(d, w).filter(x => x.contestada || x.toca && x.movio !== 'sin_dato'), clave = r.indicadores;
     return [h('div', { class: 'patrocinador' }, h('div', { class: 'cabeza' }, h('p', { class: 'tenue' }, `${d.ficha.proyecto || 'Proyecto'} · Semana ${w}`), boton('Volver', () => ir('decidir'), 'chico no-imprime')), h('h1', { tabindex: '-1' }, marca(r.estado)),
-      ab.length ? ab.map(p => h('div', { class: 'tarjeta pide' }, peticion(p))) : cerradas().length ? cerradas().map(p => h('div', { class: 'tarjeta pide' }, h('h2', {}, 'Esta semana ya se decidió.'), h('p', {}, p.decision), h('p', { class: 'tenue' }, `Decidió: ${p.a_quien}`)))
-      : h('div', { class: 'tarjeta pide' }, h('h2', {}, sueltos.length ? 'Falta pedir una decisión.' : 'Esta semana no necesitamos nada de ti.'), h('p', {}, sueltos.length ? 'Hay asuntos fuera de tolerancia y nadie ha decidido qué hacer. El equipo todavía no prepara la petición.' : graves.length ? 'Los asuntos abiertos ya tienen decisión o caben en el margen del equipo.' : 'Todo sigue dentro de lo acordado.')),
+      h('div', { class: 'respuestas' }, VISTAS.slice(1, 5).map(([v, t]) => h('div', {}, h('h2', {}, marca(q[v].color, ''), t), h('b', {}, q[v].titulo), h('p', {}, q[v].detalle)))),
+      ab.length ? ab.map(p => h('div', { class: 'tarjeta pide' }, peticion(p))) : cerradas().length ? cerradas().map(p => h('div', { class: 'tarjeta pide' }, h('h2', {}, 'Esta semana ya se decidió.'), h('p', {}, (p.respuesta ? `${p.respuesta}. ` : '') + p.decision), h('p', { class: 'tenue' }, `Decidió: ${p.a_quien}`)))
+      : h('div', { class: 'tarjeta pide' }, h('h2', {}, sueltos.length ? `Falta pedir ${sueltos.length === 1 ? 'una decisión' : sueltos.length + ' decisiones'}.` : 'Esta semana no necesitamos nada de ti.'), h('p', {}, sueltos.length ? 'Hay asuntos fuera de tolerancia y nadie ha decidido qué hacer. El equipo todavía no prepara la petición.' : graves.length ? 'Los asuntos abiertos ya tienen decisión o caben en el margen del equipo.' : 'Todo sigue dentro de lo acordado.')),
       graves.length ? [h('h2', {}, 'Por qué'), h('ul', { class: 'lista' }, graves.map(a => h('li', {}, marca(a.sev === 'critica' ? 'rojo' : 'ambar', ''), h('div', {}, h('b', {}, a.titulo), h('p', {}, a.detalle)))))] : null,
       rev.length ? [h('h2', {}, 'Lo que decidimos, ¿sirvió?'), rev.map(x => h('p', {}, h('b', {}, String(x.decision).trim().replace(/\.$/, '') + '. '), sirvio(x)))] : null,
       clave.length ? [h('h2', {}, 'Los números'), h('div', { class: 'datos' }, clave.map(i => dato(i.nombre, M.formato(i.valor, i.unidad), `Meta ${M.formato(i.meta, i.unidad)}${i.semana_dato !== null && i.semana_dato < w ? ` · dato de la semana ${i.semana_dato}` : ''}`, i.color)))] : null)];
   },
   mensajes() {
     const pen = M.lista(d.propuestas).filter(p => p.estado === 'pendiente'), listo = S.texto.trim() && S.fuente.trim();
-    const pideTexto = () => { if (!S.texto.trim() || !S.fuente.trim()) { decir('Pega el mensaje y escribe de dónde viene.', true); return false; } return true; };
-    return [h('div', { class: 'pregunta' }, h('h1', { tabindex: '-1' }, 'Mensajes'), h('p', { class: 'respuesta' }, 'Pega un correo, una minuta o un chat. Claude propone qué registrar y cita de dónde lo sacó. Tú decides qué entra.')),
-    h('div', { class: 'dos' }, seccion('1. El mensaje', null, h('div', { class: 'campo' }, h('label', { for: 'm-fuente' }, 'De dónde viene'), h('input', { id: 'm-fuente', valor: S.fuente, placeholder: 'Correo de TI, 12 de octubre', oninput: e => { S.fuente = e.target.value; } })), h('div', { class: 'campo' }, h('label', { for: 'm-texto' }, 'Texto completo'), h('span', { class: 'ayuda' }, 'Quita antes nombres de clientes, cuentas y datos personales.'), h('textarea', { id: 'm-texto', rows: 9, valor: S.texto, oninput: e => { S.texto = e.target.value; } }))),
+    const aviso = h('div', { id: 'm-aviso', class: 'nota ojo', role: 'status' }), revisar = () => { const s = S.revisado === S.texto ? [] : M.delicados(S.texto); aviso.hidden = !s.length; aviso.replaceChildren(...(s.length ? [h('p', {}, h('b', {}, `Parece que el texto trae ${s.length > 1 ? s.slice(0, -1).join(', ') + ' y ' + s.at(-1) : s[0]}. `), 'Quítalo antes de seguir, o confirma que no es de una persona.'), boton('No es de una persona', () => { S.revisado = S.texto; revisar(); }, 'chico')] : [])); return !s.length; }; revisar();
+    const pideTexto = () => { if (!S.texto.trim() || !S.fuente.trim()) { decir('Pega el mensaje y escribe de dónde viene.', true); return false; } if (!revisar()) { decir('Revisa primero el aviso sobre datos personales.', true); aviso.scrollIntoView({ block: 'center' }); return false; } return true; };
+    return [h('div', { class: 'pregunta' }, h('h1', { tabindex: '-1' }, 'Mensajes'), h('p', { class: 'respuesta' }, 'Pega un correo, una minuta o un chat. Claude propone qué registrar y cita de dónde lo sacó. Tú decides qué entra.'), h('p', {}, h('b', {}, `Semana que se registra: ${w}. `), 'Si el mensaje es de otra semana, cámbiala arriba o en cada propuesta.')), notaDeshacer(),
+    h('div', { class: 'dos' }, seccion('1. El mensaje', null, h('div', { class: 'campo' }, h('label', { for: 'm-fuente' }, 'De dónde viene'), h('input', { id: 'm-fuente', valor: S.fuente, placeholder: 'Correo de TI, 12 de octubre', oninput: e => { S.fuente = e.target.value; } })), h('div', { class: 'campo' }, h('label', { for: 'm-texto' }, 'Texto completo'), h('span', { class: 'ayuda' }, 'Quita antes nombres de clientes, cuentas y datos personales.'), h('textarea', { id: 'm-texto', rows: 9, valor: S.texto, oninput: e => { S.texto = e.target.value; revisar(); } }), aviso)),
       seccion('2. Lo que propone Claude', null, S.sample ? h('div', {}, boton(S.pensando ? 'Leyendo…' : 'Leer con Claude', () => pideTexto() && leerConClaude(), 'fuerte ia', { disabled: S.pensando }), h('p', { class: 'tenue' }, 'Usa tu propia cuenta de Claude. La primera vez te pide permiso.')) : null,
         h('details', { open: !S.sample }, h('summary', {}, S.sample ? 'Hacerlo a mano' : 'Hacerlo con Claude en otra ventana'), h('ol', { class: 'pasos' }, h('li', {}, boton('Copiar instrucción para Claude', () => pideTexto() && copiar(M.instruccionIA(d, S.texto, S.fuente, w)))), h('li', {}, 'Pégala en Claude y copia su respuesta.'), h('li', {}, h('label', { for: 'm-resp' }, 'Pega aquí la respuesta'), h('textarea', { id: 'm-resp', rows: 4, valor: S.respuesta, oninput: e => { S.respuesta = e.target.value; } }), h('div', { class: 'fila' }, boton('Revisar propuestas', () => pideTexto() && conNombre(() => intentar(() => recibir(S.respuesta))), 'fuerte'), h('label', { class: 'boton' }, 'Abrir archivo', h('input', { type: 'file', class: 'solo-lector', accept: '.json,.txt', onchange: async e => { S.respuesta = await e.target.files[0].text(); pintar(); } })))))))),
     S.aviso ? h('div', { class: 'nota', role: 'status' }, h('b', {}, S.aviso.titulo), S.aviso.no.length ? h('ul', {}, S.aviso.no.map(x => h('li', {}, x))) : null) : null,
-    seccion('Por decidir', null, pen.length ? h('ul', { class: 'tarjetas' }, pen.map(tarjetaPropuesta)) : h('p', { class: 'tenue' }, 'No hay propuestas pendientes.')),
+    seccion('Por decidir', null, pen.length ? h('ul', { class: 'tarjetas' }, pen.map(tarjetaPropuesta)) : h('p', { class: 'tenue' }, 'No hay propuestas pendientes.'), yaDecididas()),
     seccion('Lo que la IA puede hacer aquí', boton('Agregar permiso', () => editar('permisos')), M.lista(d.permisos).length ? h('div', { class: 'tres' }, [['puede', 'Puede hacerlo sola'], ['pregunta', 'Propone y tú decides'], ['nunca', 'Nunca lo hace']].map(([n, t]) => h('div', {}, h('h3', {}, t), h('ul', {}, M.lista(d.permisos).filter(p => p.nivel === n).map(p => h('li', {}, h('button', { type: 'button', class: 'enlace', onclick: () => editar('permisos', p.id) }, p.accion))))))) : h('p', { class: 'tenue' }, 'Escribe qué puede hacer sola, qué debe preguntarte y qué nunca hace.'))];
   },
   datos() {
     const f = d.ficha, local = Almacen.modo === 'navegador', hist = M.lista(d.historial).sort((a, b) => b.cuando.localeCompare(a.cuando)).slice(0, 25);
     return [h('div', { class: 'pregunta' }, h('h1', { tabindex: '-1' }, 'Datos'), h('p', { class: 'respuesta' }, local ? 'Se guarda solo en este navegador. Si cambias de computadora o borras el historial, se pierde: descarga un respaldo cada semana.' : 'Se guarda en la base compartida de esta página. Todo el equipo ve lo mismo.')),
-    seccion('Ficha del proyecto', boton('Editar ficha', () => editar('ficha', 'principal')), pares([['Organización', f.organizacion], ['Equipo', f.equipo], ['Patrocinador', f.sponsor], ['Quién decide', f.decide], ['Quién puede frenar', renglones(f.vetos).join(' · ')], ['Quién lleva el proyecto', f.pm], ['Empieza', f.inicio && M.fechaCorta(f.inicio)], ['Dura', f.semanas && f.semanas + ' semanas'], ['Techo original', M.vacio(f.presupuesto) ? null : moneda(f.presupuesto)], ['Dentro', renglones(f.dentro).join(' · ')], ['Fuera', renglones(f.fuera).join(' · ')], ['Restricciones', renglones(f.restricciones).join(' · ')]])),
+    seccion('Ver el ejemplo de Faro', null, h('p', {}, d.ficha.ejemplo ? 'Estás viendo Faro. Elige la semana.' : `Aseguradora Faro es un caso inventado para el curso. Elige en qué semana verlo.${vaciaTorre() ? '' : ' Antes de cambiar te ofrece descargar un respaldo de lo tuyo.'}`), h('div', { class: 'fila' }, botonesFaro())),
+    seccion('Ficha del proyecto', boton('Editar ficha', () => editar('ficha', 'principal')), pares([['Organización', f.organizacion], ['Equipo', f.equipo], ['Patrocinador', f.sponsor], ['Quién decide', f.decide], ['Quién puede frenar', renglones(f.vetos).join(' · ')], ['Quién lleva el proyecto', f.pm], ['Empieza', f.inicio && M.fechaCorta(f.inicio)], ['Dura', f.semanas && f.semanas + ' semanas'], ['Techo vigente', M.vacio(M.techoEn(f, w)) ? null : `${moneda(M.techoEn(f, w))} · acta versión ${M.versionEn(f, w)}`], ['Techo original', M.techoEn(f, w) === f.presupuesto || M.vacio(f.presupuesto) ? null : moneda(f.presupuesto)], ['Dentro', renglones(f.dentro).join(' · ')], ['Fuera', renglones(f.fuera).join(' · ')], ['Restricciones', renglones(f.restricciones).join(' · ')]])),
     seccion('Cuándo paramos a decidir', boton('Agregar condición', () => condicion()), (f.condiciones_corte || []).length ? h('ul', { class: 'lista' }, f.condiciones_corte.map((c, i) => h('li', {}, h('span', {}, `Si ${c.texto}`), boton('Editar', () => condicion(i), 'chico', { 'aria-label': 'Editar condición' })))) : h('p', { class: 'tenue' }, 'Una condición de corte es el número que obliga a parar y decidir si seguimos.')),
     h('div', { class: 'dos' }, seccion('Traer datos', null, h('p', {}, 'Pega tu bloque POS del Módulo 1 o un respaldo de esta torre.'), h('div', { class: 'campo' }, h('label', { for: 'b-texto' }, 'Bloque o respaldo'), h('textarea', { id: 'b-texto', rows: 5, valor: S.bloque, oninput: e => { S.bloque = e.target.value; } })), h('div', { class: 'fila' }, boton('Revisar', () => revisarBloque(S.bloque), 'fuerte'), h('label', { class: 'boton' }, 'Abrir archivo', h('input', { type: 'file', class: 'solo-lector', accept: '.json,.txt,.md', onchange: async e => { S.bloque = await e.target.files[0].text(); revisarBloque(S.bloque); } })))),
       seccion('Llevarte los datos', null, h('p', {}, 'El respaldo trae todo: ficha, registros, decisiones e historial.'), h('div', { class: 'fila' }, !window.claude && boton('Descargar respaldo', descargar, 'fuerte'), boton('Copiar respaldo', () => copiar(JSON.stringify(Almacen.respaldo())))))),
     seccion('Comprobar las cuentas', boton('Comprobar', () => { S.prueba = M.autoprueba(EJEMPLO.datos); pintar(); }), S.prueba ? [h('p', {}, h('b', {}, `${S.prueba.filter(x => x.bien).length} de ${S.prueba.length} cuentas salen bien.`)), h('details', {}, h('summary', {}, 'Ver cada cuenta'), tabla([['Qué se comprueba'], ['Sale'], ['Se espera'], ['']], S.prueba.map(x => [x.que, String(x.sale), String(x.espera), marca(x.bien ? 'verde' : 'rojo', x.bien ? 'Bien' : 'Mal')]), 'Comprobaciones'))] : h('p', { class: 'tenue' }, 'Corre las reglas de la torre contra casos con resultado conocido. No toca tus datos.')),
     seccion('Historial', null, hist.length ? h('ul', { class: 'lista' }, hist.map(x => h('li', {}, h('span', { class: 'cuando' }, new Date(x.cuando).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })), h('div', {}, h('b', {}, x.accion), h('p', {}, [x.quien, x.origen === 'ia' && 'propuesto por Claude', x.coleccion !== 'todo' && (nombreHist(x))].filter(Boolean).join(' · '))), x.coleccion !== 'todo' ? boton('Deshacer', () => conNombre(() => intentar(() => deshacer(x))), 'chico', { 'aria-label': 'Deshacer: ' + x.accion }) : null))) : h('p', { class: 'tenue' }, 'Aquí queda quién cambió qué y cuándo.')),
-    seccion('Empezar de nuevo', null, h('div', { class: 'fila' }, boton('Cargar el ejemplo de Faro', () => reemplazarTodo(EJEMPLO.datos, 'Cargó el ejemplo de Faro', 'el ejemplo')), boton('Borrar todo', () => reemplazarTodo({}, 'Borró todo', 'una torre vacía'), 'malo')))];
+    seccion('Empezar de nuevo', null, h('div', { class: 'fila' }, boton('Borrar todo', () => reemplazarTodo({}, 'Borró todo', 'una torre vacía'), 'malo')))];
   },
 };
 const nombreHist = x => { const y = x.despues || x.antes || {}; return y.nombre || y.riesgo || y.supuesto || y.solicitud || y.decision || y.hito && (d.hitos[y.hito]?.hito || y.hito) || y.pido || y.texto || y.accion || (y.indicador ? nombreDe(y.indicador) : '') || y.proyecto || ''; };
 const planHoy = () => { const t = r.hitos.reduce((a, x) => a + (x.peso || 0), 0); return t ? r.hitos.filter(x => x.semana_plan <= w).reduce((a, x) => a + (x.peso || 0), 0) / t : null; };
-const peticion = p => [h('p', { class: 'tenue' }, `Para ${p.a_quien} · semana ${p.para_cuando}`, p.para_cuando < w ? h('b', {}, ' · Vencida') : ''), h('h2', { class: 'pido' }, p.pido), h('b', {}, 'Opciones'), h('ul', { class: 'opciones' }, renglones(p.opciones).map(o => h('li', {}, o))), h('p', { class: 'recomienda' }, h('b', {}, 'Recomiendo: '), p.recomendacion), p.refs?.length ? h('p', { class: 'tenue' }, 'Se apoya en: ' + refsTexto(p.refs)) : null];
+const datoVisto = p => { const x = M.datoDePeticion(d, p, w); return x ? h('p', { class: 'dato-visto' }, `${p.dato ? 'Escrita con este dato' : 'Dato cuando se pidió'}: ${x.ind.nombre}, ${M.formato(x.valor, x.ind.unidad)}, semana ${x.semana}. `, x.cambio ? [marca('ambar', 'El número cambió'), ` Hoy es ${M.formato(x.hoy, x.ind.unidad)}, semana ${x.semana_hoy}.`] : null) : null; };
+const pedidoDe = id => M.peticionesEn(d, w).find(p => p.abierta && (p.refs || []).includes(id)), actaDe = c => c.acta || (d.ficha.versiones || []).find(v => v.cambio === c.id && v.semana <= w)?.que;
+const colorHito = x => x.estado === 'hecho' ? 'verde' : x.estado === 'bloqueado' ? 'rojo' : x.atraso > 0 || x.semana_plan < w ? 'ambar' : 'no_aplica';
+const colorRiesgo = x => ({ materializado: 'rojo', con_senales: 'ambar', mitigado: 'verde' })[x.estado] || (x.nivel === 'alto' ? 'ambar' : 'no_aplica'), colorSupuesto = x => ({ validado: 'verde', en_duda: 'ambar', roto: 'rojo' })[x.estado] || (x.vencida ? 'ambar' : 'no_aplica');
+const datosDe = i => i.serie.length ? h('details', {}, h('summary', {}, M.plural(i.serie.length, 'dato registrado', 'datos registrados')), h('ul', { class: 'datos-serie' }, i.serie.slice().reverse().map(m => h('li', {}, h('span', {}, `Semana ${m.semana}: ${M.formato(m.valor, i.unidad)}${m.escrito ? ` (${m.escrito})` : ''}`), boton('Editar o borrar', () => editarDato(m.id || `${m.semana}-${i.id}`), 'texto', { 'aria-label': `Editar o borrar el dato de la semana ${m.semana} de ${i.nombre}` }))))) : null;
+// Todo lo que pasó esta semana: avisos, señales, riesgos que se movieron, cambios y decisiones.
+function novedades() {
+  const x = r.nuevas.map(a => [deSev(a), 'Aviso', a.titulo]);
+  for (const s of r.senales.filter(s => s.semana === w)) x.push(['ambar', 'Señal', s.texto]);
+  for (const q of r.riesgos.filter(q => ['con_senales', 'materializado'].includes(q.estado))) if (!x.some(y => y[2].includes(q.riesgo))) x.push([colorRiesgo(q), ESTADOS[q.estado], q.riesgo]);
+  for (const c of r.cambios) if (c.abierto) x.push(['ambar', c.semana === w ? 'Cambio nuevo' : 'Cambio en espera', c.solicitud]); else if (c.semana_decision === w) x.push([c.estado === 'aprobado' ? 'verde' : 'no_aplica', `Cambio ${ESTADOS[c.estado].toLowerCase()}`, c.solicitud]);
+  for (const q of r.decisiones.filter(q => q.semana === w && !(q.refs || []).some(k => r.cambios.some(c => c.id === k && c.semana_decision === w)))) x.push(['verde', 'Decisión', q.decision]);
+  return x;
+}
+const peticion = p => [h('p', { class: 'tenue' }, `Para ${p.a_quien} · semana ${p.para_cuando}`, p.para_cuando < w ? h('b', {}, ' · Vencida') : ''), h('h2', { class: 'pido' }, p.pido), h('b', {}, 'Opciones'), h('ul', { class: 'opciones' }, M.opcionesDe(p.opciones).map(o => h('li', {}, h('b', { class: 'letra' }, o.letra), h('span', {}, o.texto)))), h('p', { class: 'recomienda' }, h('b', {}, 'Recomiendo: '), p.recomendacion), M.opcionesDe(p.opciones).length > 1 ? h('p', {}, `Contesta con una letra: ${letrasDe(p)}.`) : null, datoVisto(p), p.refs?.length ? h('p', { class: 'tenue' }, 'Se apoya en: ' + refsTexto(p.refs)) : null];
 function condicion(i) {
   const cs = d.ficha.condiciones_corte || [], v = Almacen.version('ficha', 'principal'), poner = (l, a, ver) => Almacen.guardar('ficha', 'principal', { ...d.ficha, condiciones_corte: l }, { quien: S.nombre, accion: a, version: ver });
   abrirForma({ forma: 'corte', existe: i !== undefined, valores: cs[i], version: v, titulo: i === undefined ? 'Agregar condición de corte' : 'Editar condición de corte', alGuardar: (x, _, ver) => poner(i === undefined ? [...cs, x] : cs.map((c, k) => k === i ? x : c), 'Editó las condiciones de corte', ver).then(() => { }), borrar: i === undefined ? null : ver => poner(cs.filter((_, k) => k !== i), 'Borró una condición de corte', ver) });
@@ -342,16 +422,18 @@ function planear(p) {
 }
 function tarjetaPropuesta(p) {
   const x = planear(p), v = (k, y) => { const z = y?.[k]; return M.vacio(z) ? '' : k === 'refs' ? refsTexto(z) : k === 'estado' ? ESTADOS[z] || z : ['indicador', 'hito'].includes(k) ? nombreDe(z) : k === 'valor' ? M.formato(z, d.indicadores[p.datos.indicador]?.unidad) : String(z); };
-  return h('li', { class: 'tarjeta ia' }, h('div', { class: 'cabeza' }, h('h3', {}, M.TIPOS_IA[p.tipo].nombre), h('small', {}, `${p.fuente} · semana ${p.semana}`)), h('blockquote', {}, p.cita), p.motivo ? h('p', {}, p.motivo) : null, p.pregunta ? h('p', { class: 'nota' }, 'Duda de Claude: ' + p.pregunta) : null,
+  return h('li', { class: 'tarjeta ia' }, h('div', { class: 'cabeza' }, h('h3', {}, M.TIPOS_IA[p.tipo].nombre), h('small', {}, p.fuente)), h('blockquote', {}, p.cita), h('div', { class: 'entra' }, h('label', { for: 'sem-' + p.id }, 'Entra en la semana'), h('input', { id: 'sem-' + p.id, type: 'number', min: 0, max: tope(), valor: p.semana, onchange: e => { const n = Number(e.target.value); if (e.target.value === '' || !Number.isInteger(n) || n < 0 || n > tope()) { e.target.value = p.semana; return decir(`Escribe una semana entre 0 y ${tope()}.`, true); } intentar(() => Almacen.guardar('propuestas', p.id, { ...d.propuestas[p.id], semana: n }, { version: Almacen.version('propuestas', p.id) }), `Entrará en la semana ${n}.`); } })), p.motivo ? h('p', {}, p.motivo) : null, p.pregunta ? h('p', { class: 'nota' }, 'Duda de Claude: ' + p.pregunta) : null,
     x ? tabla([['Campo'], ['Hoy'], ['Quedaría']], [p.objetivo && ['Registro', nombreDe(p.objetivo), 'El mismo'], ...M.TIPOS_IA[p.tipo].campos.filter(k => v(k, x.a) || v(k, x.b)).map(k => [ETIQ[k], v(k, x.a) || 'Nada', h('b', {}, v(k, x.b) || 'Nada')])].filter(Boolean), 'Antes y después') : h('p', { class: 'error' }, 'El registro que quería cambiar ya no existe.'),
     h('div', { class: 'fila' }, x && boton('Aprobar', () => conNombre(() => intentar(() => aprobar(p, x), 'Aprobado y guardado.')), 'chico fuerte'), x && boton('Corregir y aprobar', () => corregir(p, x), 'chico'), boton('Rechazar', () => rechazar(p), 'chico')));
 }
-const cerrarPropuesta = (p, estado, por_que) => Almacen.guardar('propuestas', p.id, { ...p, estado, quien: S.nombre, por_que: por_que || null, cerrada: new Date().toISOString() }, { version: Almacen.version('propuestas', p.id) });
+const cerrarPropuesta = (p, estado, por_que, grupo) => Almacen.guardar('propuestas', p.id, { ...d.propuestas[p.id], estado, quien: S.nombre, por_que: por_que || null, cerrada: new Date().toISOString(), grupo: grupo || nuevoGrupo() }, { version: Almacen.version('propuestas', p.id) });
+const NOMBRE_PROPUESTA = { aprobada: 'Aprobada', corregida: 'Corregida y aprobada', rechazada: 'Rechazada' };
+const yaDecididas = () => { const xs = M.lista(d.propuestas).filter(p => p.cerrada && p.estado !== 'pendiente').sort((a, b) => b.cerrada.localeCompare(a.cerrada)).slice(0, 8); return xs.length ? h('details', {}, h('summary', {}, 'Ya decididas'), h('ul', { class: 'lista' }, xs.map(p => h('li', {}, marca(p.estado === 'rechazada' ? 'no_aplica' : 'verde', NOMBRE_PROPUESTA[p.estado] || p.estado), h('div', {}, h('p', {}, `«${p.cita}»`), h('small', {}, [p.quien, p.por_que && `Motivo: ${p.por_que}`].filter(Boolean).join(' · '))))))) : null; };
 async function aprobar(p, x, corregido) {
   if (d.propuestas[p.id]?.estado !== 'pendiente') throw new Error('Otra persona ya decidió esta propuesta.');
-  const op = { quien: S.nombre, accion: `Aprobó: ${M.TIPOS_IA[p.tipo].nombre.toLowerCase()}`, origen: 'ia' }, fin = { ...x.despues, cita: p.cita };
+  const op = { quien: S.nombre, accion: `Aprobó: ${M.TIPOS_IA[p.tipo].nombre.toLowerCase()}`, origen: 'ia', grupo: nuevoGrupo() }, fin = { ...x.despues, cita: p.cita };
   if (x.antes === null && M.TIPOS_IA[p.tipo].col !== 'mediciones' && p.tipo !== 'avance') await Almacen.crear(x.col, fin, op); else await Almacen.guardar(x.col, x.id, fin, op);
-  await cerrarPropuesta(p, corregido ? 'corregida' : 'aprobada');
+  await cerrarPropuesta(p, corregido ? 'corregida' : 'aprobada', null, op.grupo);
 }
 function corregir(p, x) {
   const f = FORMA_IA[p.tipo], est = /_estado$/.test(f);
@@ -359,44 +441,62 @@ function corregir(p, x) {
     alGuardar: async v => { const y = { ...x }; if (est) y.despues = { ...x.despues, historia: [...x.despues.historia.slice(0, -1), { ...x.b, ...v }] }; else { y.despues = { ...x.despues, ...v }; if (['mediciones', 'avance'].includes(f)) y.id = y.despues.id = `${v.semana}-${v.indicador || v.hito}`; } await aprobar(p, y, true); return 'Corregido y guardado.'; } });
 }
 FORMAS.rechazo = { nombre: 'Rechazar la propuesta', campos: [{ c: 'por_que', t: '¿Por qué no?', tipo: 'largo', req: 1, ayuda: 'Si se repite, conviértelo en una regla para Claude' }] };
-const rechazar = p => abrirForma({ forma: 'rechazo', boton: 'Rechazar', nota: `Dice el mensaje: «${p.cita}»`, alGuardar: x => cerrarPropuesta(p, 'rechazada', x.por_que).then(() => 'Rechazada. Nada cambió en la torre.') });
+const rechazar = p => abrirForma({ forma: 'rechazo', boton: 'Rechazar', nota: `Dice el mensaje: «${p.cita}»`, alGuardar: x => cerrarPropuesta(p, 'rechazada', x.por_que).then(() => 'Rechazada. Nada cambió en la torre. Lo puedes deshacer en «Última decisión».') });
 
 // ---------- Datos: traer, llevar, deshacer
 async function copiar(t) { try { await navigator.clipboard.writeText(t); decir('Copiado.'); } catch { const a = h('textarea', { valor: t, class: 'solo-lector' }); document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); decir(ok ? 'Copiado.' : 'No se pudo copiar. Selecciona el texto y cópialo a mano.', !ok); } }
-function descargar() { const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(Almacen.respaldo(), null, 1)], { type: 'application/json' })), download: `respaldo-torre-semana-${w}.json` }); document.body.append(a); a.click(); a.remove(); decir('Respaldo descargado.'); }
+const hoyTexto = hoyMismo, nombreRespaldo = () => `respaldo-${M.llano(d.ficha.proyecto || 'torre').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-$/, '') || 'torre'}-${hoyTexto()}.json`;
+function descargar() { const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(Almacen.respaldo(), null, 1)], { type: 'application/json' })), download: nombreRespaldo() }); document.body.append(a); a.click(); a.remove(); decir('Respaldo descargado.'); }
+// Faro siempre se puede abrir, en las semanas que se usan en clase.
+const FARO = [6, 7, 8, 12], verFaro = n => { if (!d.ficha.ejemplo) return reemplazarTodo(EJEMPLO.datos, 'Cargó el ejemplo de Faro', 'el ejemplo', n); ponSemana(n); ir('inicio'); };
+const botonesFaro = () => FARO.map(n => boton('Semana ' + n, () => verFaro(n), 'chico' + (d.ficha.ejemplo && n === w ? ' fuerte' : ''), { 'aria-label': `Ver Faro en la semana ${n}` }));
 function revisarBloque(t) {
   let j; try { const s = String(t), a = s.indexOf('{'), b = s.lastIndexOf('}'); j = JSON.parse(s.slice(a, b + 1)); } catch { return decir('Eso no se puede leer. Copia el bloque completo, desde la primera llave { hasta la última }.', true); }
   if (j.formato === 'torre-1' && j.datos) return reemplazarTodo(j.datos, 'Trajo un respaldo', 'este respaldo');
   if (!j.iniciativa && !j.exito && !j.acta) return decir('No reconozco este formato. Usa el bloque POS del Módulo 1 o un respaldo de esta torre.', true);
   try { reemplazarTodo(M.desdeBloque(j), 'Trajo el bloque POS', 'tu bloque POS'); } catch (e) { decir('El bloque se leyó pero algo no cuadra: ' + e.message, true); }
 }
-function reemplazarTodo(datos, accion, que) {
+function reemplazarTodo(datos, accion, que, semana) {
   const n = c => Object.keys(datos[c] || {}).length, hay = d.ficha.id || M.lista(d.indicadores).length || M.lista(d.riesgos).length, trae = [['indicadores', 'indicador', 'indicadores'], ['riesgos', 'riesgo', 'riesgos'], ['supuestos', 'supuesto', 'supuestos'], ['hitos', 'entrega', 'entregas'], ['decisiones', 'decisión', 'decisiones']].filter(x => n(x[0])).map(x => M.plural(n(x[0]), x[1], x[2])).join(', ');
   FORMAS.reemplazo = { nombre: hay ? 'Reemplazar lo que hay' : 'Traer datos', campos: hay ? [{ c: 'seguro', t: 'Escribe REEMPLAZAR para confirmar', req: 1 }] : [], revisar: x => hay && String(x.seguro).trim().toUpperCase() !== 'REEMPLAZAR' ? { seguro: 'Escribe la palabra completa: REEMPLAZAR.' } : null };
-  abrirForma({ forma: 'reemplazo', boton: hay ? 'Reemplazar' : 'Traer', nota: `${trae ? `Trae ${trae}.` : 'Deja la torre vacía.'}${hay ? ` Lo que hay ahora se borra y queda ${que}. Descarga o copia un respaldo antes.` : ''}`, alGuardar: async () => { await Almacen.reemplazar(datos, { quien: S.nombre, accion, avance: (a, b) => { $('#aviso').className = 'aviso ver'; $('#aviso').textContent = `Guardando ${a} de ${b}…`; } }); S.semana = null; S.bloque = ''; pintar(); ir('inicio'); return 'Listo.'; } });
+  abrirForma({ forma: 'reemplazo', boton: hay ? 'Reemplazar' : 'Traer', nota: [`${trae ? `Trae ${trae}.` : 'Deja la torre vacía.'}${hay ? ` Lo que hay ahora se borra y queda ${que}. Primero guarda un respaldo de lo tuyo:` : ''}`, hay && h('div', { class: 'fila' }, !window.claude && boton('Descargar respaldo', descargar, 'chico'), boton('Copiar respaldo', () => copiar(JSON.stringify(Almacen.respaldo())), 'chico'))], alGuardar: async () => { await Almacen.reemplazar(datos, { quien: S.nombre, accion, avance: (a, b) => { $('#aviso').className = 'aviso ver'; $('#aviso').textContent = `Guardando ${a} de ${b}…`; } }); recordarSemana(semana ?? null); S.bloque = ''; pintar(); ir('inicio'); return 'Listo.'; } });
 }
+const limpio = o => o ? JSON.stringify(Object.entries(o).filter(([k]) => k[0] !== '_').sort((a, b) => a[0] < b[0] ? -1 : 1)) : null;
+const deGrupo = x => x.grupo ? M.lista(d.historial).filter(y => y.grupo === x.grupo) : [x], sigueIgual = x => limpio(x.coleccion === 'ficha' ? d.ficha : d[x.coleccion]?.[x.objetivo]) === limpio(x.despues);
 async function deshacer(x) {
-  const limpio = o => o && JSON.stringify(Object.entries(o).filter(([k]) => k[0] !== '_').sort((a, b) => a[0] < b[0] ? -1 : 1)), ahora = x.coleccion === 'ficha' ? d.ficha : d[x.coleccion][x.objetivo];
-  if ((limpio(ahora) || null) !== (limpio(x.despues) || null)) throw new Error('Este registro cambió después. Deshaz primero el cambio más reciente.');
-  const op = { quien: S.nombre, accion: 'Deshizo: ' + x.accion }; if (x.antes) await Almacen.guardar(x.coleccion, x.objetivo, x.antes, op); else await Almacen.borrar(x.coleccion, x.objetivo, op);
+  const es = deGrupo(x).sort((a, b) => b.cuando.localeCompare(a.cuando)), ps = x.grupo ? M.lista(d.propuestas).filter(p => p.grupo === x.grupo && p.estado !== 'pendiente') : [];
+  if (!es.every(sigueIgual)) throw new Error('Este registro cambió después. Deshaz primero el cambio más reciente.');
+  const grupo = nuevoGrupo();
+  for (const y of es) { const op = { quien: S.nombre, accion: 'Deshizo: ' + y.accion.replace(/^Deshizo: /, ''), grupo }; if (y.antes) await Almacen.guardar(y.coleccion, y.objetivo, y.antes, op); else await Almacen.borrar(y.coleccion, y.objetivo, op); }
+  for (const p of ps) await reabrir(p);
   decir('Quedó como estaba.');
 }
+const reabrir = p => Almacen.guardar('propuestas', p.id, { ...d.propuestas[p.id], estado: 'pendiente', quien: null, por_que: null, cerrada: null, grupo: null }, { version: Almacen.version('propuestas', p.id) });
+// La última decisión que sigue en pie: una propuesta aprobada o rechazada, un cambio resuelto, una decisión o un «¿Sirvió?».
+function ultimaDecision() {
+  const hs = M.lista(d.historial).filter(x => /^(Aprobó:|Cambio (aprobado|rechazado|pospuesto)|Agregó la decisión|Contestó )/.test(x.accion || '')).map(x => ({ cuando: x.cuando, texto: x.accion.replace('Agregó la decisión', 'Decisión registrada').replace(/^Aprobó: (.)/, (_, c) => 'Aprobaron una propuesta: ' + c), de: nombreHist(x), quien: x.quien, hacer: () => deshacer(x), vale: () => deGrupo(x).every(sigueIgual), peso: /^Cambio/.test(x.accion) ? 1 : 0 }));
+  const ps = M.lista(d.propuestas).filter(p => p.estado === 'rechazada' && p.cerrada).map(p => ({ cuando: p.cerrada, texto: 'Rechazaron una propuesta', de: p.cita, quien: p.quien, hacer: () => reabrir(p).then(() => decir('La propuesta volvió a quedar por decidir.')), vale: () => true, peso: 0 }));
+  const xs = [...hs, ...ps].sort((a, b) => b.cuando.localeCompare(a.cuando) || b.peso - a.peso); return xs.find(x => x.vale());
+}
+const notaDeshacer = () => { const x = ultimaDecision(); return x ? h('div', { class: 'nota ultima' }, h('p', {}, h('b', {}, 'Última decisión. '), `${x.texto}${x.de ? `: ${sinPunto(x.de)}` : ''}.${x.quien ? ` La anotó ${x.quien}.` : ''}`), boton('Deshacer', () => conNombre(() => intentar(x.hacer)), 'chico', { 'aria-label': 'Deshacer la última decisión' })) : null; };
 
 // ---------- Armado de la página
 const vaciaTorre = () => !d.ficha.id && !M.lista(d.indicadores).length && !M.lista(d.riesgos).length;
 function bienvenida() {
   return h('div', { class: 'bienvenida' }, h('h1', { tabindex: '-1' }, 'Tu torre está vacía'), h('p', { class: 'respuesta' }, 'Cada semana contesta cuatro preguntas: ¿vamos bien?, ¿qué viene?, ¿qué cambia? y ¿quién decide?'),
-    h('div', { class: 'fila' }, boton('Traer mi bloque POS', () => { ir('datos'); setTimeout(() => $('#b-texto')?.focus(), 80); }, 'fuerte'), boton('Ver el ejemplo de Faro', () => reemplazarTodo(EJEMPLO.datos, 'Cargó el ejemplo de Faro', 'el ejemplo')), boton('Empezar de cero', () => editar('ficha', 'principal', { titulo: 'Tu proyecto' }))));
+    h('div', { class: 'fila' }, boton('Traer mi bloque POS', () => { ir('datos'); setTimeout(() => $('#b-texto')?.focus(), 80); }, 'fuerte'), boton('Empezar de cero', () => editar('ficha', 'principal', { titulo: 'Tu proyecto' }))),
+    h('h2', {}, 'Ver el ejemplo de Faro'), h('p', { class: 'tenue' }, 'Un caso inventado para el curso. Elige en qué semana verlo.'), h('div', { class: 'fila' }, botonesFaro()));
 }
 function pintar() {
   d = Almacen.datos; if (Almacen.modo === 'abriendo') return;
-  w = S.semana ?? semanaInicial(); r = M.conHistoria(d, w);
+  w = Math.min(tope(), S.semana ?? semanaInicial()); document.body.dataset.semana = w; r = M.conHistoria(d, w);
   const foco = document.activeElement, fid = foco?.closest('#vista') && foco.id, sel = fid && 'selectionStart' in foco ? [foco.selectionStart, foco.selectionEnd] : null, f = d.ficha, n = tope(), pen = M.lista(d.propuestas).filter(p => p.estado === 'pendiente').length, sp = S.vista === 'patrocinador';
   document.body.classList.toggle('sin-marco', sp);
-  $('#barra').replaceChildren(h('a', { class: 'nombre', href: '#inicio' }, 'Torre de control'), h('div', { class: 'semana', role: 'group', 'aria-label': 'Semana' }, boton('‹', () => { S.semana = Math.max(0, w - 1); pintar(); }, 'chico', { 'aria-label': 'Semana anterior', disabled: w <= 0 }), h('span', { 'aria-live': 'polite' }, h('b', {}, `Semana ${w}`), f.inicio ? h('small', {}, `cierra el ${M.fechaCorta(M.cierreSemana(f.inicio, w))}`) : null), boton('›', () => { S.semana = Math.min(n, w + 1); pintar(); }, 'chico', { 'aria-label': 'Semana siguiente', disabled: w >= n })),
+  $('#barra').replaceChildren(h('a', { class: 'nombre', href: '#inicio' }, 'Torre de control'), h('div', { class: 'semana', role: 'group', 'aria-label': 'Semana' }, boton('‹', () => ponSemana(w - 1), 'chico', { 'aria-label': 'Semana anterior', disabled: w <= 0 }), h('span', { 'aria-live': 'polite' }, h('b', {}, `Semana ${w}`), f.inicio ? h('small', {}, `cierra el ${M.fechaCorta(M.cierreSemana(f.inicio, w))}`) : null), boton('›', () => ponSemana(w + 1), 'chico', { 'aria-label': 'Semana siguiente', disabled: w >= n })),
     h('div', { class: 'quien' }, h('span', { class: 'guardado ' + Almacen.modo }, Almacen.modo === 'compartida' ? 'Base compartida' : 'Se guarda solo en este navegador'), boton(S.nombre || 'Pon tu nombre', () => abrirForma({ forma: 'nombre', valores: { quien: S.nombre }, alGuardar: async x => { S.nombre = x.quien; memoria.poner('torre-nombre', x.quien); pintar(); return `Listo, ${x.quien}.`; } }), 'texto')));
   $('#menu').replaceChildren(...VISTAS.map(([v, t]) => h('a', { href: '#' + v, 'aria-current': S.vista === v ? 'page' : null }, t, v === 'mensajes' && pen ? h('span', { class: 'cuenta', 'aria-label': `${pen} por decidir` }, pen) : null)));
-  $('#ejemplo').hidden = !f.ejemplo || sp;
+  const aqui = $('#menu [aria-current]'); if (aqui) $('#menu').scrollLeft = aqui.offsetLeft - ($('#menu').clientWidth - aqui.offsetWidth) / 2 - $('#menu').offsetLeft;
+  $('#ejemplo').hidden = !f.ejemplo || sp; $('#ejemplo-semanas').replaceChildren(...(f.ejemplo ? [h('span', {}, 'Ver Faro en la'), ...botonesFaro()] : []));
   $('#vista').replaceChildren(...[vaciaTorre() && !['datos', 'mensajes'].includes(S.vista) ? bienvenida() : V[S.vista]()].flat(Infinity).filter(Boolean));
   if (fid) { const e = document.getElementById(fid); e?.focus({ preventScroll: true }); if (sel && e?.setSelectionRange) try { e.setSelectionRange(...sel); } catch { } }
 }

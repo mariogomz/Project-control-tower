@@ -9,15 +9,22 @@ Los `[POR CONFIRMAR]` los llena la entrevista. Lo demás ya está decidido para 
 - El patrocinador, que tiene 30 segundos: [POR CONFIRMAR]
 - La decisión que hoy llega tarde o a ciegas: [POR CONFIRMAR]
 
+## El plan
+
+- Tres entregas y la semana de cada una: [POR CONFIRMAR]
+- Fecha de inicio, cuántas semanas dura y gasto autorizado: [POR CONFIRMAR]
+- Quién decide un cambio de alcance, fecha o dinero: [POR CONFIRMAR]
+
 ## La tolerancia
 
 - Lo que mejor dice si vamos bien, su meta y hasta dónde puede desviarse antes de avisar: [POR CONFIRMAR]
-- Quién se entera cuando se pasa de ese margen: [POR CONFIRMAR]
+- Qué valor esperamos a media carrera y desde qué semana cuentan los límites: [POR CONFIRMAR]
+- Quién se entera cuando se pasa de ese margen y qué le pedimos: [POR CONFIRMAR]
 - Lo que no puede empeorar mientras lo logramos: [POR CONFIRMAR]
 
 ## Pantallas
 
-1. **Inicio.** Estado general, de dónde a dónde vamos con las entregas en una línea de tiempo, las cuatro respuestas, qué cambió esta semana y qué no puede ver todavía la torre.
+1. **Inicio.** Estado general y las cuatro respuestas primero. Después: decisiones por revisar («¿Sirvió?»), qué cambió esta semana, de dónde a dónde vamos con las entregas en una línea de tiempo, y qué no puede ver todavía la torre.
 2. **¿Vamos bien?** Indicadores con valor, meta, límites, tendencia, fuente y dueño. Entregas y dinero.
 3. **¿Qué viene?** Riesgos con señal temprana, dueño, respuesta y tamaño. Supuestos y señales recibidas.
 4. **¿Qué cambia?** Solicitudes con sus cinco impactos, resolución y versiones del acta.
@@ -41,13 +48,15 @@ Usuarios y contraseñas, avisos automáticos por correo, conexión en vivo con o
 
 1. Agrego un indicador con meta y límites, registro un dato, cierro y vuelvo a abrir: sigue ahí.
 2. Registro un dato que cruza el límite y cambia el color, el estado general y la respuesta del inicio.
-3. Escribo «400 mil», «1.250,50» y «0,5» y la página entiende los tres.
+3. Escribo «400 mil», «1.250,50» y «0,5» y la página entiende los tres. «2 de 5» propone 40 y espera mi sí.
 4. Agrego un riesgo sin señal temprana y la torre avisa que no se puede vigilar.
-5. Registro un cambio, lo apruebo y nace la versión 2 del acta; la semana anterior sigue mostrando el plan viejo.
-6. Pido una decisión y la vista del patrocinador la muestra primero.
-7. Pego un mensaje, apruebo una propuesta y queda guardada; una con cita falsa no aparece.
+5. Registro un cambio y no puedo aprobarlo hasta llenar sus cinco impactos, quién lo decidió y cómo queda el acta. Lo apruebo y nace la versión 2 del acta; la semana anterior sigue mostrando el plan viejo.
+6. Pido una decisión con una pregunta y opciones con letra; la vista del patrocinador la muestra primero. Si el dato cambia después, avisa. La respuesta cierra la petición y el cambio que la pidió.
+7. Pego un mensaje, apruebo una propuesta y queda guardada; una con cita falsa no aparece. Rechazar me pide el motivo y «Deshacer» regresa la última decisión.
 8. Descargo el respaldo, borro todo, lo traigo de vuelta y no se perdió nada.
 9. La revisión de `#revision` sale sin fallas y con el ejemplo Faro en la semana 7 el estado es rojo.
+10. Agrego un indicador solo con línea base: gris, «Todavía no se puede saber», y el estado general también.
+11. Capturo un dato en otra semana y el anterior sigue en la suya.
 
 ## Casos raros
 

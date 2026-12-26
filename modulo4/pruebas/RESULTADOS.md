@@ -1,24 +1,41 @@
 # Qué pasó al reconstruir la torre desde cero
 
-Agentes sin contexto hicieron de equipo: recibieron la carpeta inicial, contestaron la entrevista de un proyecto inventado (una red de clínicas) y pidieron la torre. Cada página pasó después por `revisar.js`, que la usa en un navegador: 24 comprobaciones.
+Agentes sin contexto hicieron de equipo: recibieron la carpeta inicial, contestaron la entrevista de un proyecto inventado (una red de clínicas) y pidieron la torre. Cada página pasó después por `revisar.js`, que la usa en un navegador.
+
+## Con el contrato de la torre
+
+La carpeta cambió después de simular la clase con siete participantes, y `revisar.js` pasó de 24 a 40 comprobaciones (41 si se le da el bloque POS del equipo).
+
+| Qué recibió Claude | Minutos | Comprobaciones |
+|---|---|---|
+| Carpeta nueva y un bloque POS, con navegador | 17.3 | 41 de 41 |
+
+- Es una sola corrida, con otras tareas ocupando la máquina. Queda apenas arriba de la meta de 13 a 17 minutos.
+- La torre no se tocó. En la primera pasada salieron 35 de 41 y las seis fallas eran de `revisar.js`; corregido, dio 41 de 41 dos veces seguidas.
+- Una torre hecha con la carpeta anterior da hoy 25 de 40: no conocía el contrato.
+- `../rescate/` lleva esa torre sin el color ni la tarjeta propia del equipo de prueba, y con el Faro y el estilo actuales. También da 41 de 41.
+- Después de esa corrida cambiaron en la carpeta el estilo, el caso Faro y la muestra de aspecto, tomados de la torre del curso. No se ha vuelto a construir desde cero con ellos.
+- `revisar.js` es para las torres de los equipos. La del curso está hecha de otra manera y no se mide con él.
+
+Todo lo que sigue es anterior a ese cambio y usó las 24 comprobaciones de entonces.
 
 ## De un solo pedido
 
-| Qué recibió Claude | Modelo | Minutos | Comprobaciones |
-|---|---|---|---|
-| Carpeta inicial, con navegador | Opus | 16.4 | 24 de 24 |
-| Carpeta inicial corregida, con navegador | Opus | 15.4 | 24 de 24 |
-| La misma, segunda corrida | Opus | 15.7 | 24 de 24 |
-| Carpeta inicial, sin navegador | Opus | 15.9 | 24 de 24 |
-| Carpeta inicial, sin navegador | Sonnet | 12.8 | 24 de 24 |
-| Carpeta sin los cimientos (guardado, autorrevisión y aspecto) | Opus | 16.5 | 21 de 24 |
-| Nada: solo un párrafo que describe la torre | Opus | 7.6 | No se puede comparar: 4 de 24, porque no conoce el contrato de la página |
+| Qué recibió Claude | Minutos | Comprobaciones |
+|---|---|---|
+| Carpeta inicial, con navegador | 16.4 | 24 de 24 |
+| Carpeta inicial corregida, con navegador | 15.4 | 24 de 24 |
+| La misma, segunda corrida | 15.7 | 24 de 24 |
+| Carpeta inicial, sin navegador | 15.9 | 24 de 24 |
+| Carpeta inicial, sin navegador, otra corrida | 12.8 | 24 de 24 |
+| Carpeta sin los cimientos (guardado, autorrevisión y aspecto) | 16.5 | 21 de 24 |
+| Nada: solo un párrafo que describe la torre | 7.6 | No se puede comparar: 4 de 24, porque no conoce el contrato de la página |
 
 La entrevista ocupó 32 segundos de trabajo de Claude cuando recibió las respuestas juntas. En clase manda el tiempo que tarde el equipo en contestar.
 
 ## Con carpeta y sin carpeta, usadas por un patrocinador
 
-Otro agente usó las dos torres de Opus en un navegador, sin saber cómo se hizo cada una.
+Otro agente usó dos de estas torres, una con carpeta y otra solo con el párrafo, en un navegador, sin saber cómo se hizo cada una.
 
 | | Con la carpeta | Solo con un párrafo |
 |---|---|---|

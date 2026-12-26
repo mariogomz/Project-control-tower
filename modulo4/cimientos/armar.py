@@ -1,8 +1,13 @@
 """Arma arranque/torre.html, la página con la que empiezan los equipos. Uso: python3 modulo4/cimientos/armar.py"""
+import json
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 leer = lambda ruta: (AQUI / ruta).read_text(encoding="utf-8").strip()
+# El ejemplo de Faro sale de la torre del curso: se copia a datos/ y también viaja dentro de la página.
+faro = leer("../torre/ejemplo-faro.json")
+(AQUI / "../arranque/datos/ejemplo-faro.json").write_text(faro, encoding="utf-8")
+faro = json.dumps(json.loads(faro), ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 estilo = leer("../torre/partes/estilo.css").replace("--teal", "--acento")
 pagina = f"""<!DOCTYPE html>
 <html lang="es-419">
@@ -33,6 +38,10 @@ pagina = f"""<!DOCTYPE html>
 <script>
 {leer("guardar.js")}
 </script>
+<script>
+{leer("ayudas.js")}
+</script>
+<script type="application/json" id="ejemplo-faro">{faro}</script>
 <script>
 {leer("pruebas.js")}
 </script>

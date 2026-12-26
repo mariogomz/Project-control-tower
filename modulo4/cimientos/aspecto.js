@@ -4,7 +4,7 @@ const R = path.join(__dirname, '..');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 900 } }), clic = n => p.getByRole('button', { name: n, exact: true }).first().click();
   await p.goto('file://' + path.join(R, 'torre/torre.html'));
-  await clic('Ver el ejemplo de Faro'); await p.fill('#p-nombre', 'Ana'); await clic('Traer'); await p.waitForTimeout(400); await clic('Semana siguiente');
+  await clic('Ver Faro en la semana 7'); if (await p.locator('#p-nombre').count()) await p.fill('#p-nombre', 'Ana'); await clic('Traer'); await p.waitForTimeout(400);
   const texto = 'Despacho Ríos: en la semana 7 cerramos 41% de los siniestros dentro de los 10 días. Perdimos a dos ajustadores.';
   const partes = [];
   const ver = async (v, quita = '') => {

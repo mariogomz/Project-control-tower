@@ -11,14 +11,29 @@ Abre `torre.html` con doble clic cuando quieras: hoy dice «Tu torre está vací
 
 | Qué | Para qué |
 |---|---|
-| `torre.html` | La torre. Trae resuelto lo que no se ve: guardar, revisar los cálculos y el estilo base. Lo demás lo construyes tú con Claude. |
+| `torre.html` | La torre. Trae resuelto lo que no se ve: guardar, contar semanas, dar color y revisar los cálculos. Lo demás lo construyes tú con Claude. |
 | `SPEC.md` | Qué construimos y cómo sabemos que quedó |
 | `CLAUDE.md` | Lo que Claude lee al empezar cada sesión |
 | `MEMORIA.md` | Lo que tu equipo le enseña cuando se equivoca |
+| `tu-lunes.md` | Tu rutina de 15 minutos, cada semana |
 | `.claude/skills/` | Los procedimientos que llamas con `/` |
 | `referencia/` | Reglas de cálculo, nombres de los datos y una muestra de cómo se ve |
 | `datos/` | El caso de ejemplo, los mensajes y lo de tu equipo |
 
-**Tus datos.** Abierta con doble clic, la torre guarda solo en ese navegador y para esa carpeta. Si mueves o renombras la carpeta, se abre vacía: descarga antes el respaldo y tráelo después. Descarga el respaldo al terminar cada sesión: con ese archivo otra persona sigue donde te quedaste. No pongas nombres de clientes, cuentas ni datos personales.
+## Dónde están tus datos
 
-**Si te atoras.** Descarga tu respaldo, abre `torre-del-curso.html`, la torre terminada que te comparte el curso, y tráelo en la pantalla Datos. Sigues trabajando con tus datos y retomas la construcción después.
+Lo que capturas vive en tu navegador, para esa carpeta. Claude no lo ve ahí: solo lee archivos. La ruta es siempre la misma:
+
+**navegador → Datos, Descargar respaldo → mover el archivo de Descargas a `datos/`**
+
+Hazlo al terminar cada sesión y antes de `/semana`, `/critica` o `/tarjeta`. Si mueves o renombras la carpeta, la torre se abre vacía: trae el respaldo y sigue. No pongas nombres de clientes, cuentas ni datos personales.
+
+## Pasar la torre a otro Piloto
+
+1. Quien la tuvo descarga el respaldo, lo mueve a `datos/` y manda la carpeta completa, comprimida.
+2. Quien la recibe la descomprime y la abre en la app de Claude.
+3. Abre `torre.html`, trae el respaldo en Datos y comprueba que se ve el nombre del proyecto.
+
+## Si te atoras
+
+Dos minutos atorado y pasas a la carpeta de rescate que te comparte el curso: es esta misma, con la torre ya construida. Descarga tu respaldo, ábrela, tráelo en Datos y sigue con tus datos. Ahí también funcionan `/tarjeta`, `/critica` y `/semana`.
