@@ -1,7 +1,8 @@
 // ---------- Almacén: dónde viven los datos. Publicada en claude.ai → base compartida. Abierta como archivo → este navegador.
 const Almacen = (() => {
   const COLS = ['ficha', 'indicadores', 'mediciones', 'riesgos', 'supuestos', 'permisos', 'decisiones', 'hitos', 'avance', 'gasto', 'senales', 'cambios', 'peticiones', 'propuestas', 'historial'];
-  const CLAVE = 'torre-de-control-1';
+  // Abierta como archivo, cada carpeta guarda lo suyo: dos torres en el mismo navegador no se mezclan.
+  const CLAVE = 'torre-de-control-1' + (location.protocol === 'file:' ? location.pathname : '');
   let db = null, modo = 'abriendo', D = nuevo(), avisar = () => {};
   function nuevo() { return Object.fromEntries(COLS.map(c => [c, {}])); }
   const copia = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));

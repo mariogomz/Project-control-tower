@@ -434,9 +434,9 @@ De cada ronda quiero una cosa: una propuesta que hayan rechazado o corregido, y 
 
 Este es el camino, el mismo que acaban de ver. A la izquierda, el mensaje completo. A la derecha, los tres pasos.
 
-Para Faro abran la torre terminada del curso en una ventana privada del navegador. ¿Por qué privada? Porque si ahí cargan Faro encima de los datos de su equipo, los reemplazan. En la ventana privada empieza vacía y no toca nada.
+Para Faro abran la torre terminada del curso, no la de su equipo. ¿Por qué? Porque traer Faro reemplaza todo lo que haya en esa torre. La del curso guarda sus datos aparte y no toca los suyos. Si su equipo trabaja en la torre terminada, primero cópienla a otra carpeta.
 
-[Pega en el chat: «Ventana privada, torre terminada, Ver el ejemplo de Faro, tu nombre, Traer. Luego Semana siguiente dos veces, hasta la semana 8. Mensajes.»]
+[Pega en el chat: «Torre terminada del curso, Ver el ejemplo de Faro, tu nombre, Traer. Luego Semana siguiente dos veces, hasta la semana 8. Mensajes.»]
 
 Si no ven los tres pasos, den clic en «Hacerlo con Claude en otra ventana». Y para Claude, siempre conversación nueva.
 
@@ -448,7 +448,7 @@ Tres rutas, para que nadie se quede atorado ni sin qué hacer.
 
 La base son las dos rondas. Si van atrás, quédense en la minuta: decidirla bien vale más que hacer dos a medias. Y si ya terminaron, hay un reto en el chat para leer dos mensajes de una sola vez.
 
-[Pega en el chat el reto: «Dejen su respaldo en datos/ con el nombre respaldo.json. Saquen de datos/mensajes/ los dos mensajes de Faro y pongan dos suyos. Escriban a Claude: /semana Es la semana [número]. Los mensajes están en datos/mensajes/.»]
+[Pega en el chat el reto: «Descarguen su respaldo y déjenlo en datos/. Saquen de datos/mensajes/ los dos mensajes de Faro y pongan dos suyos. Escriban a Claude: /semana Es la semana [número]. Los mensajes están en datos/mensajes/.»]
 
 [Abre las salas.]
 

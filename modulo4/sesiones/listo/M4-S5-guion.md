@@ -247,7 +247,10 @@ Los avisos siguen en 94%. ¿De qué color está el proyecto? Al chat.
 [Clic en Inicio. Debe verse «Fuera de tolerancia» y «No. 1 de 5 indicadores en rojo».]
 Rojo. Un solo indicador bastó, porque las quejas son lo que no debe empeorar. Y abajo volvió la frase: falta pedir una decisión.
 [Clic en ¿Quién decide? y en Ver como patrocinador. Baja despacio.]
-Ahora un detalle que se encontró probando esta misma torre. Aquí arriba, en «Por qué», sí salen las quejas. Pero bajen a «Los números»: cuatro indicadores, y las quejas no están. Guárdense ese detalle. Lo usamos después del break.
+Aquí se ve todo: arriba, en «Por qué», las quejas; abajo, en «Los números», los cinco indicadores.
+[Cambia a la pestaña del primer borrador, misma vista.]
+Pero así salió la primera versión de esta torre. En «Los números» hay cuatro indicadores y las quejas no están. Con el proyecto dentro de tolerancia, nadie habría notado que subían. Guárdense ese detalle. Lo usamos después del break.
+[Regresa a la torre terminada.]
 [Clic en Volver. Datos, Historial, Deshacer en «Registró el dato de la semana 12».]
 [Si falla: enseña la siguiente lámina y cuenta el supuesto de palabra.]
 
@@ -306,7 +309,7 @@ Con esa regla guardada, ya pueden pedir el arreglo. Vamos a verlo con el detalle
 
 [Comparte la app de Claude, pestaña Code, con la copia de la carpeta. Abre una sesión nueva.]
 [Comprobar antes de clase: dónde está el botón de sesión nueva, cuánto tarda en contestar y cómo se abre MEMORIA.md desde la app.]
-Recuerden: en la vista del patrocinador, «Los números» no enseñaba las quejas. Supongamos que ya lo pedimos dos veces y no quedó.
+Recuerden el primer borrador: en la vista del patrocinador, «Los números» no enseñaba las quejas. Supongamos que ya lo pedimos dos veces y no quedó.
 [Pega: Esperaba ver las quejas en «Los números» de la vista del patrocinador y pasó que solo salen los primeros cuatro indicadores. Lo hice así: abrí la semana 12 y entré a la vista. Ya se corrigió dos veces y no quedó. No cambies nada todavía.]
 [Luego pega: ¿Qué te faltaba saber para hacerlo bien a la primera?]
 Mientras contesta, háganlo ustedes. ¿Qué regla le escribirían? Una línea en el chat: qué hacer y por qué.

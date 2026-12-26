@@ -39,7 +39,7 @@ Vacío da `valor: null` sin error. Muestra junto al campo cómo se entendió el 
 
 **Alertas del indicador** (`refs: [indicador]`). Rojo es `critica`. Ámbar es `atencion`. Dato atrasado: si `semana − última medición` llega a dos veces `cadencia_semanas`, `atencion`. Si nunca se midió, cuenta desde `desde_semana − 1`.
 
-**Semanas.** La semana N cierra el viernes: `inicio + 7 × (N − 1) + 4` días. Inicio 4 ene 2027, semana 3: 22 ene 2027.
+**Semanas.** La semana N cierra el viernes: `inicio + 7 × (N − 1) + 4` días. Inicio 4 ene 2027, semana 3: 22 ene 2027. La torre abre en la semana de hoy; si el proyecto todavía no empieza, en la semana 1, nunca en la 0. Si el valor que se ve es de una semana anterior, dilo junto al número: «Dato de la semana 5».
 
 **Entregas (hitos).** Si no está hecha y su semana de plan ya llegó, el pronóstico es el mayor entre `semana_pronostico` y la semana siguiente. `atraso = pronóstico − plan`. Atraso de 1 o 2 semanas es `atencion`; de 3 o más, con el plan ya vencido, `critica` (`refs: [hito]`). Hecha cuenta 100% y su fecha real es la primera semana en que se marcó hecha.
 
@@ -75,7 +75,7 @@ Un cambio `solicitado` que lleva dos semanas sin respuesta es `atencion` (`refs:
 
 ## Las cuatro tarjetas del inicio
 
-Cada una responde con una frase y un dato, no con un número suelto: «No. 4 de 5 indicadores en rojo.» · «1 riesgo ya ocurrió.» · «Nada espera respuesta. El acta va en la versión 2.» · «Falta pedir una decisión.» Si no hay datos, dice qué falta. «¿Qué viene?» nombra el riesgo alto abierto aunque nada avise, y entonces no queda en verde. «¿Quién decide?» queda en rojo si hay una alerta crítica sin atender y nadie ha pedido la decisión. El patrocinador sin nada pendiente lee «Esta semana no necesitamos nada de ti.»
+Cada una responde con una frase y un dato, no con un número suelto: «No. 4 de 5 indicadores en rojo.» · «1 riesgo ya ocurrió.» · «Nada espera respuesta. El acta va en la versión 2.» · «Falta pedir una decisión.» Si no hay datos, dice qué falta. «¿Qué viene?» nombra el riesgo alto abierto aunque nada avise, y entonces no queda en verde. «¿Quién decide?» queda en rojo si hay una alerta crítica sin atender y nadie ha pedido la decisión. El patrocinador sin nada pendiente lee «Esta semana no necesitamos nada de ti.» y siempre ve todos los indicadores, incluido lo que no debe empeorar: si falta uno, un verde puede esconder el daño.
 
 ## Propuestas de la IA
 

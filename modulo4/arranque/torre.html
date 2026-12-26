@@ -205,6 +205,7 @@ const Guardar = (() => {
   // colecciones: { indicadores: 'I', riesgos: 'R', … } nombre → letra del identificador.
   async function abrir({ clave, colecciones = {}, alCambiar = () => {}, alFallar = e => console.error(e) }) {
     if (clave) CLAVE = clave;
+    if (location.protocol === 'file:') CLAVE += location.pathname; // cada carpeta guarda lo suyo
     PREFIJO = { ...colecciones }; COLS = [...new Set(['ficha', ...Object.keys(colecciones), 'historial'])]; D = nuevo();
     avisar = () => alCambiar(D, modo); falla = alFallar;
     if (!window.claude?.use) return abrirLocal();

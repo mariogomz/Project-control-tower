@@ -22,7 +22,11 @@ Si vas a trabajar una sesión por pregunta, cambia `todo` por `indicadores`, `ri
 
 > Esperaba [qué] y pasó [qué]. Lo hice así: [pasos]. Encuentra la causa, corrígela y pruébala tú antes de avisarme.
 
-Si a la segunda no queda, abre una sesión nueva y pregunta: «¿Qué te faltaba saber para hacerlo bien a la primera?». Luego:
+Si a la segunda no queda, abre una sesión nueva. Ella no vio lo que pasó: cuéntaselo primero.
+
+> Esperaba [qué] y pasó [qué]. Ya se corrigió dos veces y no quedó. Busca la causa, pero no cambies nada todavía. ¿Qué hacía falta saber para hacerlo bien a la primera?
+
+Si la respuesta es una regla y no una disculpa:
 
 > Guarda esa regla en MEMORIA.md para que no vuelva a pasar.
 

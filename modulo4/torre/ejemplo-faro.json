@@ -388,7 +388,7 @@
    },
    "P12": {
     "id": "P12",
-    "accion": "Cambiar metas, umbrales o la línea base",
+    "accion": "Cambiar metas, límites o la línea base",
     "nivel": "nunca",
     "nota": "Regla de la torre"
    },

@@ -9,7 +9,7 @@ La torre del equipo tiene tres indicadores con límites y fuente. Al cruzar un l
 
 `0:00:00` · 0.5 min
 
-[Antes de clase: Faro abierto en semana 12 en dos navegadores distintos y las dos conversaciones de reserva con Claude ya corridas. El detalle está en las notas de la sesión.]
+[Antes de clase: Faro abierto en semana 12 en la torre y en su copia de reserva y las dos conversaciones de reserva con Claude ya corridas. El detalle está en las notas de la sesión.]
 [Lámina puesta mientras entra la gente. Micrófono abierto, tono de conversación.]
 Buenas noches. Vayan entrando con calma. Hoy su torre va a contestar la primera pregunta: ¿vamos bien? Y la va a contestar con números de ustedes.
 
@@ -105,8 +105,7 @@ Esta es la pantalla ¿Vamos bien? de Faro en la semana seis. Léanla en silencio
 [espera. Respuesta probable: «No», o el rojo. Si nadie contesta: «Yo leí la palabra No».]
 Eso es a propósito. La pantalla contesta la pregunta con una palabra y después la defiende. «No. 4 de 5 indicadores en rojo.» Quien tiene prisa se queda ahí. Quien duda, baja a la tabla.
 Veamos el primer renglón. Siniestros abiertos que reciben aviso. Un siniestro es el choque o la pérdida que el cliente reportó a su seguro. Esta semana, 31 por ciento. La meta, 90.
-Luego vienen dos columnas, Aviso y Decisión. Son los dos límites. En Aviso, 80, el color pasa a ámbar y el equipo levanta la mano. En Decisión, 60, pasa a rojo y el equipo ya no decide solo.
-En el formulario de su torre se pueden llamar límite ámbar y límite rojo. Es lo mismo.
+Luego vienen los dos límites. En 80 pasa a ámbar y el equipo levanta la mano. En 60 pasa a rojo y el equipo ya no decide solo.
 Y al final, de dónde sale el dato. Aquí dice: bitácora de envíos de la plataforma de avisos. Fíjense también en el nombre pequeño debajo del indicador: es quien responde por el dato. Es un cargo, porque un área no contesta el teléfono.
 Una pregunta para ustedes: de estas columnas, ¿cuál casi nunca aparece en los reportes que reciben?
 [espera 15 segundos. Respuesta probable: «de dónde sale», «los límites». Si nadie contesta: «Yo casi nunca veo escrito desde qué número hay que preocuparse».]
@@ -182,7 +181,7 @@ Yo escribí un solo número. Cambiaron el color, el estado y quién tiene que de
 Eso cambia una junta. Ya no se discute si estamos en rojo. Se discute qué hacemos, que es para lo que nos juntamos.
 [Registra 94, «Guardar», «Reemplazar». Vuelve a «Atención», 1 de 5.]
 Y lo dejo como estaba. El dato de prueba nunca se queda.
-[Si falla: usa el navegador de reserva. Si recargas, Faro puede regresar a la semana 6: avanza otra vez con ›. En Datos, cada cambio del historial tiene «Deshacer».]
+[Si falla: usa la torre de reserva. Si recargas, Faro puede regresar a la semana 6: avanza otra vez con ›. En Datos, cada cambio del historial tiene «Deshacer».]
 
 ### 14. «Ya quedó» no es una prueba
 
@@ -355,7 +354,7 @@ Vacío. En la semana doce el despacho llega a 63. ¿El proyecto lo mejoró, o ya
 Esa pregunta llega siempre al final, cuando alguien quiere saber si el dinero valió la pena. Para entonces ya no hay manera de medir el pasado.
 [Clic en «Cancelar».]
 Si su línea base no existe, no la inventen. Escriban «no se medía» en la fuente y empiecen a medir esta semana.
-[Si falla: pasa al navegador de reserva y pon la semana 7 con ›.]
+[Si falla: pasa a la torre de reserva y pon la semana 7 con ›.]
 
 ### 25. Un promedio puede esconder la respuesta
 
@@ -391,17 +390,17 @@ Fíjense en que ninguna de las tres es un error de la torre. La torre sumó bien
 
 `1:16:00` · 2.5 min
 
-[Antes de compartir: Faro en semana 6, ¿Quién decide?, clic en «Ver como patrocinador».]
+[Antes de compartir: abre `torre-borrador.html` con Faro en semana 6, ¿Quién decide?, clic en «Ver como patrocinador».]
 Cambien de silla. Son quien patrocina Faro, van saliendo a otra junta y tienen treinta segundos. Contesten tres cosas: ¿va bien?, ¿qué me piden?, ¿para cuándo? Silencio.
 [Comparte la pantalla. espera 30 segundos completos, sin hablar. Baja despacio hasta «Los números».]
 ¿Qué no pudieron contestar? En el chat.
 [espera 20 segundos y lee tres. Respuesta probable: «qué me piden», «para cuándo».]
 [Si nadie contesta: «Yo sé que va mal. ¿Alguien sabe qué quieren que yo haga?».]
 Se ve claro que va mal: «Fuera de tolerancia». Y dice «Falta pedir una decisión». Pero no dice cuál, ni para cuándo. Quien patrocina se queda preocupado y sin nada que hacer.
-Hay otra más difícil. En «Los números» salen cuatro indicadores y Faro tiene cinco. Falta justo el de quejas, lo que no debía empeorar, que esa semana estaba en ámbar.
+Lo que ven es el primer borrador de la torre del curso, tal como salió. Y tiene algo más difícil de ver. En «Los números» salen cuatro indicadores y Faro tiene cinco. Falta justo el de quejas, lo que no debía empeorar, que esa semana estaba en ámbar.
 Quien construye una pantalla la ve tantas veces que deja de leerla. Le pasa a cualquiera con su propio trabajo, y también a Claude con el suyo.
-[Comprobar antes de clase: que esa vista siga mostrando cuatro indicadores, sin quejas.]
-[Si falla: usa el navegador de reserva, abierto en esta misma vista.]
+La torre terminada, la que tienen ustedes, ya lo corrige. Alguien la criticó.
+[Si falla: lee en voz alta lo que falta y enseña la vista corregida en la torre terminada.]
 
 ### 28. Pide ojos frescos
 

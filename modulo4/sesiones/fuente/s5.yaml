@@ -14,7 +14,7 @@ tarea: "40 minutos: juntar de dos a tres mensajes o minutas reales de su proyect
 notas: |
   Hábito de la sesión. «A la segunda corrección fallida, sesión nueva» viene de la documentación oficial de Claude Code: https://code.claude.com/docs/en/best-practices
   Preguntar qué le faltaba saber a Claude y guardarlo viene de Boris Cherny, creador de Claude Code, 23 dic 2026: https://x.com/bcherny/status/2135821781680509089
-  Tener listo antes de clase: (1) la torre terminada en el navegador, con el ejemplo de Faro cargado en la semana 6; (2) la app de Claude, pestaña Code, con una copia de la carpeta de arranque; (3) tres salas para pares de equipos, 1 con 2, 3 con 4 y 5 con 6, además de las seis salas de siempre; (4) un documento compartido donde cada equipo pega su regla.
+  Tener listo antes de clase: (1) la torre terminada en el navegador, con el ejemplo de Faro cargado en la semana 6, y en otra pestaña `torre-borrador.html`, el primer borrador, con Faro en la semana 12; (2) la app de Claude, pestaña Code, con una copia de la carpeta de arranque donde `torre.html` sea ese primer borrador; (3) tres salas para pares de equipos, 1 con 2, 3 con 4 y 5 con 6, además de las seis salas de siempre; (4) un documento compartido donde cada equipo pega su regla.
   Supuesto de clase: en Faro las quejas de la semana 12 son 31. El 52 de la demo «Verde que no es verde» se captura a mano y se deshace al final.
   La torre de Faro escribe «Director de Experiencia del Cliente»; en las láminas decimos Dirección de Experiencia del Cliente. Es la misma persona.
 bloques:
@@ -420,7 +420,10 @@ laminas:
     [Clic en Inicio. Debe verse «Fuera de tolerancia» y «No. 1 de 5 indicadores en rojo».]
     Rojo. Un solo indicador bastó, porque las quejas son lo que no debe empeorar. Y abajo volvió la frase: falta pedir una decisión.
     [Clic en ¿Quién decide? y en Ver como patrocinador. Baja despacio.]
-    Ahora un detalle que se encontró probando esta misma torre. Aquí arriba, en «Por qué», sí salen las quejas. Pero bajen a «Los números»: cuatro indicadores, y las quejas no están. Guárdense ese detalle. Lo usamos después del break.
+    Aquí se ve todo: arriba, en «Por qué», las quejas; abajo, en «Los números», los cinco indicadores.
+    [Cambia a la pestaña del primer borrador, misma vista.]
+    Pero así salió la primera versión de esta torre. En «Los números» hay cuatro indicadores y las quejas no están. Con el proyecto dentro de tolerancia, nadie habría notado que subían. Guárdense ese detalle. Lo usamos después del break.
+    [Regresa a la torre terminada.]
     [Clic en Volver. Datos, Historial, Deshacer en «Registró el dato de la semana 12».]
     [Si falla: enseña la siguiente lámina y cuenta el supuesto de palabra.]
 
@@ -503,7 +506,7 @@ laminas:
   guion: |
     [Comparte la app de Claude, pestaña Code, con la copia de la carpeta. Abre una sesión nueva.]
     [Comprobar antes de clase: dónde está el botón de sesión nueva, cuánto tarda en contestar y cómo se abre MEMORIA.md desde la app.]
-    Recuerden: en la vista del patrocinador, «Los números» no enseñaba las quejas. Supongamos que ya lo pedimos dos veces y no quedó.
+    Recuerden el primer borrador: en la vista del patrocinador, «Los números» no enseñaba las quejas. Supongamos que ya lo pedimos dos veces y no quedó.
     [Pega: Esperaba ver las quejas en «Los números» de la vista del patrocinador y pasó que solo salen los primeros cuatro indicadores. Lo hice así: abrí la semana 12 y entré a la vista. Ya se corrigió dos veces y no quedó. No cambies nada todavía.]
     [Luego pega: ¿Qué te faltaba saber para hacerlo bien a la primera?]
     Mientras contesta, háganlo ustedes. ¿Qué regla le escribirían? Una línea en el chat: qué hacer y por qué.

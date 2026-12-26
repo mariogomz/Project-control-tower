@@ -115,7 +115,7 @@ PERMISOS = [
     ("Enviar el brief al patrocinador", "pregunta", "Regla de la torre"),
     ("Proponer un canal de siniestros sin autenticación", "nunca", "Del acta"),
     ("Citar el «−70%» del proveedor o el 6% de abandono como evidencia", "nunca", "Del acta"),
-    ("Cambiar metas, umbrales o la línea base", "nunca", "Regla de la torre"),
+    ("Cambiar metas, límites o la línea base", "nunca", "Regla de la torre"),
     ("Escribirle a un cliente", "nunca", "Del acta: ninguna IA sola"),
 ]
 

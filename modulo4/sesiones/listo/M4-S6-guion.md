@@ -11,8 +11,8 @@ Una semana completa cerrada con mensajes reales y tres lecciones guardadas como 
 
 [Antes de clase, unos 30 minutos:
 1. Abre la torre terminada del curso. Clic en «Ver el ejemplo de Faro», escribe tu nombre, clic en «Traer». Abre en la semana 6. Déjala así: es la pestaña 1.
-2. Abre la misma torre en otro navegador, o en una ventana privada, y avanza a la semana 8 con la flecha «Semana siguiente». Es la pestaña 2.
-3. En la pestaña 2 entra a Datos y da clic en «Descargar respaldo». Baja con el nombre respaldo-torre-semana-8.json. Cámbiale el nombre a respaldo.json y ponlo en la carpeta datos de una copia nueva de la carpeta de arranque.
+2. Copia ese archivo a otra carpeta, ábrelo ahí, trae Faro otra vez y avanza a la semana 8 con la flecha «Semana siguiente». Es la pestaña 2.
+3. En la pestaña 2 entra a Datos y da clic en «Descargar respaldo». Baja con el nombre respaldo-torre-semana-8.json. Ponlo en la carpeta datos de una copia nueva de la carpeta de arranque.
 4. En esa copia, dentro de datos/mensajes, deja solo semana-08-despacho.txt. Abre la copia en la pestaña Code.
 5. Ensaya una vez el mensaje /semana y guarda aparte lo que quede en datos/propuestas. Ese es tu respaldo de la demo. Luego borra esas propuestas de la copia.
 6. Ordena a los seis equipos para la muestra y ten un cronómetro a la vista.
@@ -197,7 +197,7 @@ Dos campos y una fecha. Con eso, dentro de un mes la torre les hace la pregunta 
 
 `0:20:00` · 1.5 min
 
-[Comparte la pestaña Code con la copia preparada. Abre la carpeta datos y enseña dos cosas: respaldo.json y mensajes/semana-08-despacho.txt.]
+[Comparte la pestaña Code con la copia preparada. Abre la carpeta datos y enseña dos cosas: el respaldo de la semana 8 y mensajes/semana-08-despacho.txt.]
 
 Pasamos a la semana ocho de Faro. Llegó un correo del despacho. Trae un número, una mala noticia y una solicitud de dinero. O sea, un correo normal.
 
@@ -299,11 +299,11 @@ El primer mensaje son dos renglones. También está en su carpeta, en el archivo
 
 [Pega los dos en el chat, por separado.]
 
-Un tropiezo que les quiero ahorrar. Cuando descargan el respaldo, baja con un nombre largo, algo como «respaldo torre semana ocho». Claude busca uno que se llame solo «respaldo». Así que cámbienle el nombre y pónganlo en la carpeta datos. Si ya había uno viejo, reemplácenlo.
+Un tropiezo que les quiero ahorrar. El respaldo baja a Descargas, y Claude solo ve lo que está en su carpeta. Así que muévanlo a la carpeta datos. Si no, Claude va a trabajar con datos viejos o les va a pedir el archivo.
 
 Es como la llave del casillero: si está en otra bolsa, no abre.
 
-[Escribe en el chat: «El respaldo va en la carpeta datos y se llama respaldo.json».]
+[Escribe en el chat: «Muevan el respaldo de Descargas a la carpeta datos».]
 
 Abro las salas. Ronda uno, seis minutos.
 
@@ -313,7 +313,7 @@ Abro las salas. Ronda uno, seis minutos.
 
 `0:31:30` · 6.5 min
 
-[Mensaje a todas las salas al empezar: «Ronda 1, 6 minutos. Respaldo en datos con el nombre respaldo.json. Mensajes en datos/mensajes, sin nombres».]
+[Mensaje a todas las salas al empezar: «Ronda 1, 6 minutos. Respaldo en la carpeta datos. Mensajes en datos/mensajes, sin nombres».]
 
 [Entra primero a la sala que tuvo problemas con su torre la sesión pasada. Dos minutos por sala, no más.]
 

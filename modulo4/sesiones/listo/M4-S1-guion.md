@@ -11,7 +11,7 @@ La torre del equipo abre con su proyecto adentro y una tolerancia escrita.
 
 [Antes de clase, unos 45 minutos:
 1. Abre la torre terminada del curso en tu navegador. Clic en «Ver el ejemplo de Faro», escribe tu nombre, clic en «Traer». Abre en la semana 6. Déjala así.
-2. Haz lo mismo en otro navegador distinto. Es tu reserva: dos pestañas del mismo navegador comparten los datos.
+2. Copia ese archivo a otra carpeta, ábrelo ahí y haz lo mismo. Es tu reserva: cada carpeta guarda sus propios datos, así que lo que cambies en una no toca la otra.
 3. Prepara la entrevista en vivo como dice el guion de la lámina «Entrevista en vivo» y ensáyala una vez completa. Guarda aparte el SPEC.md que salga.
 4. Ten listo para pegar en el chat: el enlace o el archivo de la torre terminada, la carpeta de arranque y los dos mensajes de las láminas de prompt.
 5. Avísale al invitado que entra a las 20:22 y que habla nueve minutos. Ten preparada tu propia historia por si no llega.
@@ -490,7 +490,6 @@ Setenta y cinco: atención. El equipo avisa, y todavía lo resuelve solo.
 
 Cincuenta y cinco: fuera de tolerancia. Aquí el equipo ya no decide solo. Y nadie eligió el color: salió del límite que se escribió antes.
 
-Un detalle: en esta tabla la columna del límite ámbar dice «Aviso» y la del rojo dice «Decisión». Son los mismos dos límites.
 
 [Repite con 31 para dejar Faro como estaba. Si nadie contesta los votos, no insistas: guarda y pregunta «¿se lo esperaban?».]
 
@@ -525,7 +524,7 @@ Sí, romperlo. Una alarma que nunca han oído sonar no saben si sirve. Hoy la ha
 
 Mismos puestos que hace rato. Piloto maneja la torre, y ahora ya no le escribe a Claude: la usa con el ratón, como la va a usar su equipo cada semana.
 
-Una cosa importante. Abran la torre con doble clic, en su navegador de siempre, y siempre en el mismo. Lo que capturan se guarda solo en ese navegador de esa computadora.
+Una cosa importante. Abran la torre con doble clic, en su navegador de siempre, y siempre en el mismo. Lo que capturan se guarda solo en ese navegador de esa computadora y para esa carpeta. Si la mueven o le cambian el nombre, la torre abre vacía. Por eso bajamos el respaldo.
 
 ### 31. ¿Cómo encontraste a Claude?
 
@@ -563,9 +562,8 @@ Reloj, escribe en el chat el nombre del equipo y cuál torre van a usar: «la nu
 
 `1:35:30` · 9 min
 
-[Minuto 95.5, son las 21:05. Pega en el chat los pasos de Piloto, y agrega: «Si arriba dice semana 0, al registrar escriban semana 1».]
+[Minuto 95.5, son las 21:05. Pega en el chat los pasos de Piloto.]
 
-[Lo que más se atora: la semana. Si el proyecto todavía no empieza, la torre está en la semana 0 y ahí los colores no cuentan. Que cambien la semana a 1 al registrar el dato. Si alguien guardó en semana 0 y no pasó nada, no está roto: que registre otra vez con semana 1. Si el proyecto ya empezó, se deja la semana que propone la torre.]
 
 [Si los límites ya venían de la entrevista: no los escriban de nuevo. Que los comparen con lo que puso cada quien en papel y decidan cuáles se quedan.]
 

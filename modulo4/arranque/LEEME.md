@@ -19,6 +19,6 @@ Abre `torre.html` con doble clic cuando quieras: hoy dice «Tu torre está vací
 | `referencia/` | Reglas de cálculo, nombres de los datos y una muestra de cómo se ve |
 | `datos/` | El caso de ejemplo, los mensajes y lo de tu equipo |
 
-**Tus datos.** Abierta con doble clic, la torre guarda solo en ese navegador. Descarga el respaldo al terminar cada sesión: con ese archivo otra persona sigue donde te quedaste. No pongas nombres de clientes, cuentas ni datos personales.
+**Tus datos.** Abierta con doble clic, la torre guarda solo en ese navegador y para esa carpeta. Si mueves o renombras la carpeta, se abre vacía: descarga antes el respaldo y tráelo después. Descarga el respaldo al terminar cada sesión: con ese archivo otra persona sigue donde te quedaste. No pongas nombres de clientes, cuentas ni datos personales.
 
-**Si te atoras.** Descarga tu respaldo, abre la torre terminada que te comparte el curso y tráelo ahí. Sigues trabajando con tus datos y retomas la construcción después.
+**Si te atoras.** Descarga tu respaldo, abre `torre-del-curso.html`, la torre terminada que te comparte el curso, y tráelo en la pantalla Datos. Sigues trabajando con tus datos y retomas la construcción después.

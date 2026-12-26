@@ -15,8 +15,8 @@ actividades:
 tarea: "30 minutos. Cargar los datos de dos semanas en los tres indicadores, con su fuente. Escribir tres cosas que podrían salir mal en el proyecto."
 notas: |
   Antes de clase (20 minutos):
-  1. Abre la torre terminada del curso, trae el ejemplo de Faro desde «Ver el ejemplo de Faro» y descarga un respaldo desde Datos. Ten otra igual de reserva en un navegador distinto: dos pestañas del mismo navegador comparten los datos.
-  2. En la app de Claude, abre una copia de la carpeta de arranque que ya tenga la torre terminada. Corre ahí el mensaje de la lámina «Pídele la prueba» y el de «Ojos frescos». Deja las dos conversaciones abiertas: son tu reserva si en vivo tarda.
+  1. Abre la torre terminada del curso, trae el ejemplo de Faro desde «Ver el ejemplo de Faro» y descarga un respaldo desde Datos. Copia el archivo a otra carpeta y haz lo mismo: es tu reserva, porque cada carpeta guarda sus propios datos. Abre también `torre-borrador.html`, el primer borrador de la torre del curso, y trae ahí el ejemplo de Faro: es la que se critica.
+  2. En la app de Claude, abre una copia de la carpeta de arranque con `torre-borrador.html` en lugar de su torre (cámbiale el nombre a `torre.html`). Corre ahí el mensaje de la lámina «Pídele la prueba» y el de «Ojos frescos». Deja las dos conversaciones abiertas: son tu reserva si en vivo tarda.
   3. Comprueba si el navegador de la app abre torre.html, si enseña capturas y qué datos ve. Si no ve los del equipo, se adjunta una captura de pantalla.
   4. Ten listos para pegar en el chat los tres mensajes de las láminas de prompt y la ficha del indicador.
   5. Elige al equipo que va a compartir y avísale durante la primera actividad.
@@ -46,7 +46,7 @@ laminas:
   bloque: llegada
   min: 0.5
   guion: |
-    [Antes de clase: Faro abierto en semana 12 en dos navegadores distintos y las dos conversaciones de reserva con Claude ya corridas. El detalle está en las notas de la sesión.]
+    [Antes de clase: Faro abierto en semana 12 en la torre y en su copia de reserva y las dos conversaciones de reserva con Claude ya corridas. El detalle está en las notas de la sesión.]
     [Lámina puesta mientras entra la gente. Micrófono abierto, tono de conversación.]
     Buenas noches. Vayan entrando con calma. Hoy su torre va a contestar la primera pregunta: ¿vamos bien? Y la va a contestar con números de ustedes.
 
@@ -164,8 +164,8 @@ laminas:
   alt: "Pantalla ¿Vamos bien? de la torre de Faro en la semana 6, con 4 de 5 indicadores en rojo"
   notas:
   - "**La respuesta:** «No. 4 de 5 indicadores en rojo.»"
-  - "**Aviso:** el número donde pasa a ámbar."
-  - "**Decisión:** el número donde pasa a rojo."
+  - "**Límite ámbar:** el equipo levanta la mano."
+  - "**Límite rojo:** el equipo ya no decide solo."
   - "**De dónde sale:** la fuente de cada dato."
   guion: |
     Esta es la pantalla ¿Vamos bien? de Faro en la semana seis. Léanla en silencio diez segundos.
@@ -174,8 +174,7 @@ laminas:
     [espera. Respuesta probable: «No», o el rojo. Si nadie contesta: «Yo leí la palabra No».]
     Eso es a propósito. La pantalla contesta la pregunta con una palabra y después la defiende. «No. 4 de 5 indicadores en rojo.» Quien tiene prisa se queda ahí. Quien duda, baja a la tabla.
     Veamos el primer renglón. Siniestros abiertos que reciben aviso. Un siniestro es el choque o la pérdida que el cliente reportó a su seguro. Esta semana, 31 por ciento. La meta, 90.
-    Luego vienen dos columnas, Aviso y Decisión. Son los dos límites. En Aviso, 80, el color pasa a ámbar y el equipo levanta la mano. En Decisión, 60, pasa a rojo y el equipo ya no decide solo.
-    En el formulario de su torre se pueden llamar límite ámbar y límite rojo. Es lo mismo.
+    Luego vienen los dos límites. En 80 pasa a ámbar y el equipo levanta la mano. En 60 pasa a rojo y el equipo ya no decide solo.
     Y al final, de dónde sale el dato. Aquí dice: bitácora de envíos de la plataforma de avisos. Fíjense también en el nombre pequeño debajo del indicador: es quien responde por el dato. Es un cargo, porque un área no contesta el teléfono.
     Una pregunta para ustedes: de estas columnas, ¿cuál casi nunca aparece en los reportes que reciben?
     [espera 15 segundos. Respuesta probable: «de dónde sale», «los límites». Si nadie contesta: «Yo casi nunca veo escrito desde qué número hay que preocuparse».]
@@ -271,7 +270,7 @@ laminas:
     Eso cambia una junta. Ya no se discute si estamos en rojo. Se discute qué hacemos, que es para lo que nos juntamos.
     [Registra 94, «Guardar», «Reemplazar». Vuelve a «Atención», 1 de 5.]
     Y lo dejo como estaba. El dato de prueba nunca se queda.
-    [Si falla: usa el navegador de reserva. Si recargas, Faro puede regresar a la semana 6: avanza otra vez con ›. En Datos, cada cambio del historial tiene «Deshacer».]
+    [Si falla: usa la torre de reserva. Si recargas, Faro puede regresar a la semana 6: avanza otra vez con ›. En Datos, cada cambio del historial tiene «Deshacer».]
 
 - tipo: tarjetas
   bloque: verificar
@@ -505,7 +504,7 @@ laminas:
     Esa pregunta llega siempre al final, cuando alguien quiere saber si el dinero valió la pena. Para entonces ya no hay manera de medir el pasado.
     [Clic en «Cancelar».]
     Si su línea base no existe, no la inventen. Escriban «no se medía» en la fuente y empiecen a medir esta semana.
-    [Si falla: pasa al navegador de reserva y pon la semana 7 con ›.]
+    [Si falla: pasa a la torre de reserva y pon la semana 7 con ›.]
 
 - tipo: dos
   bloque: enganan
@@ -557,17 +556,17 @@ laminas:
   - "¿Va bien? ¿Qué te piden? ¿Para cuándo?"
   - "En el chat: lo que **no** pudiste contestar"
   guion: |
-    [Antes de compartir: Faro en semana 6, ¿Quién decide?, clic en «Ver como patrocinador».]
+    [Antes de compartir: abre `torre-borrador.html` con Faro en semana 6, ¿Quién decide?, clic en «Ver como patrocinador».]
     Cambien de silla. Son quien patrocina Faro, van saliendo a otra junta y tienen treinta segundos. Contesten tres cosas: ¿va bien?, ¿qué me piden?, ¿para cuándo? Silencio.
     [Comparte la pantalla. espera 30 segundos completos, sin hablar. Baja despacio hasta «Los números».]
     ¿Qué no pudieron contestar? En el chat.
     [espera 20 segundos y lee tres. Respuesta probable: «qué me piden», «para cuándo».]
     [Si nadie contesta: «Yo sé que va mal. ¿Alguien sabe qué quieren que yo haga?».]
     Se ve claro que va mal: «Fuera de tolerancia». Y dice «Falta pedir una decisión». Pero no dice cuál, ni para cuándo. Quien patrocina se queda preocupado y sin nada que hacer.
-    Hay otra más difícil. En «Los números» salen cuatro indicadores y Faro tiene cinco. Falta justo el de quejas, lo que no debía empeorar, que esa semana estaba en ámbar.
+    Lo que ven es el primer borrador de la torre del curso, tal como salió. Y tiene algo más difícil de ver. En «Los números» salen cuatro indicadores y Faro tiene cinco. Falta justo el de quejas, lo que no debía empeorar, que esa semana estaba en ámbar.
     Quien construye una pantalla la ve tantas veces que deja de leerla. Le pasa a cualquiera con su propio trabajo, y también a Claude con el suyo.
-    [Comprobar antes de clase: que esa vista siga mostrando cuatro indicadores, sin quejas.]
-    [Si falla: usa el navegador de reserva, abierto en esta misma vista.]
+    La torre terminada, la que tienen ustedes, ya lo corrige. Alguien la criticó.
+    [Si falla: lee en voz alta lo que falta y enseña la vista corregida en la torre terminada.]
 
 - tipo: dos
   bloque: borrador
@@ -637,7 +636,7 @@ laminas:
 
 
     **Ejemplo:** Esperaba ver las quejas en la vista del patrocinador y pasó que solo salen cuatro indicadores. Lo hice así: semana 6, ¿Quién decide?, Ver como patrocinador.
-  recuerda: "si falla dos veces, abre una conversación nueva y pregunta: «¿Qué te faltaba saber para hacerlo bien a la primera?»."
+  recuerda: "si falla dos veces, abre una conversación nueva, cuenta qué esperabas y qué pasó, y pregunta: «¿Qué hacía falta saber para hacerlo bien a la primera?»."
   guion: |
     Compárenlo con decir «no sirve, arréglalo». Aquí van tres datos: qué esperaba, qué pasó y cómo llegué ahí.
     El ejemplo de la lámina es lo que encontramos en Faro hace cinco minutos. No dice cómo arreglarlo, porque eso lo averigua Claude. Dice qué vio una persona y por dónde entró, para que él pueda llegar al mismo lugar.
