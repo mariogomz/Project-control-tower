@@ -86,6 +86,7 @@ Cada una responde con una frase y un dato, no con un número suelto: «No. 4 de 
 - Los identificadores existen y los estados son válidos.
 - Todo número en `datos` aparece en el mensaje, en el nombre de un registro o en el presupuesto.
 - No repite una propuesta pendiente ni un dato ya registrado.
+- Un número que llega como texto (`"41"`) se lee con `Torre.leerNumero`; no se rechaza por eso.
 
 Los tipos y sus campos:
 
