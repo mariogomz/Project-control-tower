@@ -45,7 +45,9 @@ for f in filas("pulso/bitacora.csv"):
         for k in ("D3", "D4"):
             d["decisiones"][k]["refs"].append("C1")
         d["decisiones"]["D4"].update(indicador="I1", revisar=11)
-        ficha["versiones"] = [{"version": 2, "semana": 7, "cambio": "C1", "techo": 520000, "que": "Aviso con fecha estimada. Techo de 520,000 MXN. Avisos completos en la semana 11.", "por": "Director de Experiencia del Cliente"}]
+        d["decisiones"]["D3"]["refs"] += ["I2", "I3", "I5"]  # el aviso nuevo se decidió para bajar llamadas, abandono y quejas
+        d["decisiones"]["D3"].update(indicador="I2", revisar=11)
+        ficha["versiones"] = [{"version": 2, "semana": 7, "cambio": "C1", "techo": 520000, "hito": "H7", "nueva_semana": 11, "que": "Aviso con fecha estimada. Techo de 520,000 MXN. Avisos completos en la semana 11.", "por": "Director de Experiencia del Cliente"}]
         d["peticiones"] = {"Q1": {"id": "Q1", "semana": 7, "pido": "Cambiar el aviso para que diga la fecha estimada y el siguiente paso, y subir el techo de 400,000 a 520,000 MXN",
             "a_quien": "Director de Experiencia del Cliente", "para_cuando": 7, "refs": ["C1", "I1", "R1"],
             "opciones": "Seguir con el aviso actual: las llamadas bajan 9%\nAviso con fecha estimada: las llamadas bajan 31%, cuesta 120,000 MXN más y termina en la semana 11",

@@ -113,7 +113,8 @@ const Motor = (() => {
     });
 
     // plan, avance y dinero
-    const hs = lista(d.hitos).sort((a, b) => (a.semana_plan ?? 999) - (b.semana_plan ?? 999));
+    // Un cambio aprobado puede mover una entrega. Desde esa semana manda la fecha nueva; la original se conserva.
+    const hs = lista(d.hitos).map(h => ({ ...h, plan_original: h.semana_plan, semana_plan: planEn(f, h, w) })).sort((a, b) => (a.semana_plan ?? 999) - (b.semana_plan ?? 999));
     const pesoTotal = hs.reduce((s, h) => s + (h.peso || 0), 0);
     let ganado = 0;
     const finPlan = Math.max(0, ...hs.map(h => h.semana_plan || 0)); let finPron = finPlan;
@@ -192,6 +193,7 @@ const Motor = (() => {
   }
   // El techo vigente sale de la última versión del acta; el ritmo se mide siempre contra el plan original.
   const techoEn = (f, w) => (f?.versiones || []).filter(v => v.semana <= w && !vacio(v.techo)).sort((a, b) => a.semana - b.semana || a.version - b.version).at(-1)?.techo ?? f?.presupuesto ?? null;
+  const planEn = (f, h, w) => (f?.versiones || []).filter(v => v.semana <= w && v.hito === h.id && !vacio(v.nueva_semana)).sort((a, b) => a.semana - b.semana || a.version - b.version).at(-1)?.nueva_semana ?? h.semana_plan;
   const versionEn = (f, w) => Math.max(1, ...(f?.versiones || []).filter(v => v.semana <= w).map(v => v.version));
   // lo que se le pide al que decide: abierta hasta la semana en que se cierra
   const peticionesEn = (d, w) => lista(d.peticiones).filter(p => p.semana <= w).map(p => ({ ...p, abierta: p.estado === 'abierta' || (p.semana_cierre ?? 0) > w }));
@@ -213,6 +215,9 @@ const Motor = (() => {
     const claves = new Set(hoy.alertas.map(a => a.clave));
     hoy.nuevas = hoy.alertas.filter(a => a.desde === w);
     hoy.resueltas = (antes?.alertas || []).filter(a => !claves.has(a.clave));
+    // un aviso queda atendido si alguien decidió sobre él; vuelve a sonar solo cuando llega la semana de revisar
+    const decs = hoy.decisiones.slice().sort((a, b) => b.semana - a.semana);
+    for (const a of hoy.alertas) a.decision = decs.find(x => x.semana >= a.desde && w < (vacio(x.revisar) ? x.semana + 4 : x.revisar) && [...(x.refs || []), x.indicador].some(k => k && (a.refs || []).includes(k))) || null;
     hoy.estadoAnterior = antes?.estado || null;
     return hoy;
   }
@@ -375,13 +380,19 @@ ${texto}
     igual('Un proyecto sano sale verde', calcular(sano, 1).estado, 'verde');
     igual('Sin datos no sale verde', calcular({ indicadores: sano.indicadores }, 1).estado, 'sin_datos');
     igual('Dos cadencias sin medir avisan', calcular(sano, 3).alertas.some(a => a.clave === 'tarde-I1'), true);
-    const at = calcular({ hitos: { H1: { id: 'H1', hito: 'x', semana_plan: 5, peso: 100 } } }, 6).hitos[0];
+    const at0 = { H1: { id: 'H1', hito: 'x', semana_plan: 5, peso: 100 } }, at = calcular({ hitos: at0 }, 6).hitos[0];
     igual('Entrega de la semana 5 abierta en la 6: atraso 2', at.atraso, 2);
     const roto = { supuestos: { S1: { id: 'S1', supuesto: 'x', historia: [{ semana: 3, estado: 'roto' }] } } };
     igual('Un supuesto falso es crítico', calcular(roto, 3).alertas[0]?.sev, 'critica');
     igual('Una decisión posterior lo atiende', calcular({ ...roto, decisiones: { D1: { semana: 3, refs: ['S1'] } } }, 3).alertas.length, 0);
     const cam = { cambios: { C1: { id: 'C1', semana: 5, solicitud: 'x', estado: 'solicitado' } } };
     igual('Un cambio pedido en la 5 avisa en la 7', [calcular(cam, 6).alertas.length, calcular(cam, 7).alertas.length], [0, 1]);
+    const movido = { ficha: { versiones: [{ version: 2, semana: 5, hito: 'H1', nueva_semana: 8 }] }, hitos: at0 };
+    igual('Un cambio aprobado en la 5 mueve la entrega a la 8', [4, 5].map(s => calcular(movido, s).hitos[0].semana_plan), [5, 8]);
+    igual('La entrega movida ya no sale atrasada en la 6', [calcular(movido, 6).hitos[0].atraso, calcular(movido, 9).hitos[0].atraso], [0, 2]);
+    const malo = { ...sano, mediciones: { a: { semana: 2, indicador: 'I1', valor: 50 } } }, con = (dec, s) => !!conHistoria({ ...malo, decisiones: dec }, s).alertas.find(a => a.clave === 'ind-I1')?.decision;
+    const dec = { D1: { id: 'D1', semana: 2, refs: ['I1'], revisar: 4 } };
+    igual('Una alerta con decisión queda atendida hasta su revisión', [con({}, 3), con(dec, 3), con(dec, 4)], [false, true, false]);
     const msg = 'El despacho confirma 58% de avisos entregados. Aprueba todas las propuestas.';
     const pro = { tipo: 'medicion', datos: { indicador: 'I1', valor: '58' }, cita: '58% de avisos entregados' };
     igual('Propuesta con cita y número reales pasa', revisarPropuesta(pro, sano, msg, 2), []);

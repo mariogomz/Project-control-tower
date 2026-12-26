@@ -35,6 +35,8 @@
      "semana": 7,
      "cambio": "C1",
      "techo": 520000,
+     "hito": "H7",
+     "nueva_semana": 11,
      "que": "Aviso con fecha estimada. Techo de 520,000 MXN. Avisos completos en la semana 11.",
      "por": "Director de Experiencia del Cliente"
     }
@@ -427,9 +429,14 @@
      "S1",
      "R1",
      "I1",
-     "C1"
+     "C1",
+     "I2",
+     "I3",
+     "I5"
     ],
-    "por_que": "La prueba mostró que el aviso «sigue en revisión» baja las llamadas 9%; con fecha estimada, 31%."
+    "por_que": "La prueba mostró que el aviso «sigue en revisión» baja las llamadas 9%; con fecha estimada, 31%.",
+    "indicador": "I2",
+    "revisar": 11
    },
    "D4": {
     "id": "D4",
