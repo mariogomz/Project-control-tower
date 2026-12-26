@@ -7,7 +7,7 @@ const FORMAS = {
     { c: 'sponsor', t: 'Patrocinador' }, { c: 'decide', t: 'Quién decide', ayuda: 'El cargo de la persona que puede aprobar cambios y dinero' }, { c: 'pm', t: 'Quién lleva el proyecto' },
     { c: 'vetos', t: 'Quién puede frenar', tipo: 'largo', ayuda: 'Uno por renglón' },
     { c: 'inicio', t: 'Primer lunes del proyecto', tipo: 'fecha' }, { c: 'semanas', t: 'Cuántas semanas dura', tipo: 'numero', min: 1 },
-    { c: 'moneda', t: 'Moneda', ayuda: 'Por ejemplo USD o MXN' }, { c: 'presupuesto', t: 'Techo de presupuesto original', tipo: 'numero', min: 0 },
+    { c: 'moneda', t: 'Moneda', ayuda: 'Por ejemplo USD o MXN' }, { c: 'presupuesto', t: 'Techo de presupuesto original', tipo: 'numero', dinero: 1, min: 0 },
     { c: 'dentro', t: 'Dentro del alcance', tipo: 'largo', ayuda: 'Uno por renglón' }, { c: 'fuera', t: 'Fuera del alcance', tipo: 'largo', ayuda: 'Uno por renglón' },
     { c: 'restricciones', t: 'Restricciones', tipo: 'largo', ayuda: 'Una por renglón' }] },
   corte: { nombre: 'Condición de corte', campos: [
@@ -31,7 +31,7 @@ const FORMAS = {
   avance: { nombre: 'Avance', campos: [{ c: 'hito', t: 'Entrega', tipo: 'uno', de: 'hitos', req: 1 }, { c: 'semana', t: 'Semana', tipo: 'numero', min: 0, req: 1 }, { c: 'estado', t: 'Cómo está', tipo: 'opcion', op: { en_curso: 'En curso', hecho: 'Hecha', bloqueado: 'Trabada', pendiente: 'No ha empezado' }, req: 1 }, { c: 'avance', t: 'Avance de 0 a 100', tipo: 'numero', min: 0, max: 100, req: 1 }, { c: 'semana_pronostico', t: 'Semana en que crees que termina', tipo: 'numero', min: 0 }],
     ajustar: x => x.estado === 'hecho' ? { ...x, avance: 100 } : x.estado === 'pendiente' ? { ...x, avance: 0 } : x,
     revisar: x => x.estado === 'en_curso' && x.avance === 100 ? { estado: 'Si ya está al 100, márcala como hecha.' } : null },
-  gasto: { nombre: 'Gasto acumulado', campos: [{ c: 'semana', t: 'Semana', tipo: 'numero', min: 0, req: 1 }, { c: 'planeado', t: 'Planeado hasta esa semana', tipo: 'numero', min: 0, ayuda: 'La suma desde el inicio' }, { c: 'gastado', t: 'Gastado hasta esa semana', tipo: 'numero', min: 0, ayuda: 'La suma desde el inicio' }] },
+  gasto: { nombre: 'Gasto acumulado', campos: [{ c: 'semana', t: 'Semana', tipo: 'numero', min: 0, req: 1 }, { c: 'planeado', t: 'Planeado hasta esa semana', tipo: 'numero', dinero: 1, min: 0, ayuda: 'La suma desde el inicio' }, { c: 'gastado', t: 'Gastado hasta esa semana', tipo: 'numero', dinero: 1, min: 0, ayuda: 'La suma desde el inicio' }] },
   riesgos: { nombre: 'Riesgo', campos: [
     { c: 'riesgo', t: 'Qué podría pasar', tipo: 'largo', req: 1, ayuda: 'Algo que todavía no ocurre' }, { c: 'senal_temprana', t: 'Señal temprana', tipo: 'largo', ayuda: 'Lo primero que veríamos si empieza a pasar' },
     { c: 'probabilidad', t: 'Probabilidad', tipo: 'opcion', num: 1, op: { 1: '1 · Muy raro', 2: '2 · Poco probable', 3: '3 · Puede pasar', 4: '4 · Probable', 5: '5 · Casi seguro' } },
@@ -45,7 +45,7 @@ const FORMAS = {
     { c: 'impacto_alcance', t: 'Qué le hace al alcance', tipo: 'largo' }, { c: 'impacto_tiempo', t: 'Qué le hace al tiempo', tipo: 'largo' }, { c: 'impacto_costo', t: 'Qué le hace al costo', tipo: 'largo' }, { c: 'impacto_riesgo', t: 'Qué le hace al riesgo', tipo: 'largo' }, { c: 'impacto_valor', t: 'Qué le hace al valor', tipo: 'largo' },
     { c: 'decide', t: 'Quién decide' }, { c: 'semana', t: 'Semana en que lo pidieron', tipo: 'numero', min: 0, req: 1 }] },
   resolver: { nombre: 'Resolver el cambio', campos: [{ c: 'estado', t: 'Decisión', tipo: 'opcion', op: { aprobado: 'Aprobado: entra al acta', rechazado: 'Rechazado', pospuesto: 'Pospuesto' }, req: 1 }, { c: 'decide', t: 'Quién decidió', req: 1 }, { c: 'por_que', t: 'Por qué', tipo: 'largo', req: 1 },
-    { c: 'que', t: 'Cómo queda el acta', tipo: 'largo', ayuda: 'Una frase con lo nuevo. Solo si se aprueba', si: x => x.estado === 'aprobado', req: 1 }, { c: 'techo', t: 'Nuevo techo de presupuesto', tipo: 'numero', min: 0, ayuda: 'Déjalo vacío si no cambia', si: x => x.estado === 'aprobado' },
+    { c: 'que', t: 'Cómo queda el acta', tipo: 'largo', ayuda: 'Una frase con lo nuevo. Solo si se aprueba', si: x => x.estado === 'aprobado', req: 1 }, { c: 'techo', t: 'Nuevo techo de presupuesto', tipo: 'numero', dinero: 1, min: 0, ayuda: 'Déjalo vacío si no cambia', si: x => x.estado === 'aprobado' },
     { c: 'hito', t: 'Qué entrega cambia de fecha', tipo: 'uno', de: 'hitos', ayuda: 'Déjalo vacío si ninguna se mueve', si: x => x.estado === 'aprobado' }, { c: 'nueva_semana', t: 'Nueva semana de entrega', tipo: 'numero', min: 1, req: 1, si: x => x.estado === 'aprobado' && x.hito },
     { c: 'indicador', t: 'Qué indicador debería moverse', tipo: 'uno', de: 'indicadores', si: x => x.estado === 'aprobado' }, { c: 'revisar', t: 'En qué semana lo revisamos', tipo: 'numero', min: 0, si: x => x.estado === 'aprobado' }] },
   peticiones: { nombre: 'Decisión que pido', campos: [{ c: 'pido', t: 'Qué decisión pido', tipo: 'largo', req: 1, ayuda: 'Que se pueda contestar con sí o no, o eligiendo una opción' }, { c: 'a_quien', t: 'A quién', req: 1 }, { c: 'para_cuando', t: 'Para qué semana', tipo: 'numero', min: 0, req: 1 },

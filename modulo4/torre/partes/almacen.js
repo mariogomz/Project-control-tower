@@ -94,7 +94,8 @@ const Almacen = (() => {
           }
         };
         await Promise.all([obrero(), obrero(), obrero(), obrero()]);
-        D = n;
+        // Se vuelve a leer lo guardado: trae las versiones que la base puso, sin ellas la primera edición chocaría.
+        for (const c of COLS) { const m = Object.fromEntries((await db.collection(c).get()).docs.map(x => [x.id, copia(x.data())])); if (c === 'ficha') D.ficha = m.principal || {}; else D[c] = m; }
       }
       await apuntar({ quien, accion, origen: 'persona', coleccion: 'todo', objetivo: '', antes: null, despues: null });
       avisar();

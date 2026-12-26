@@ -49,11 +49,12 @@ function respuestas() {
   const ya = r.riesgos.filter(x => x.estado === 'materializado'), sen = r.riesgos.filter(x => x.estado === 'con_senales'), altos = r.riesgos.filter(x => x.nivel === 'alto' && x.estado !== 'mitigado'), dudas = r.supuestos.filter(x => ['en_duda', 'roto'].includes(x.estado) || x.vencida);
   const cual = ya[0] || sen[0] || altos[0], viene = { color: ya.length ? 'rojo' : sen.length || altos.length || dudas.length ? 'ambar' : r.riesgos.length ? 'verde' : 'sin_datos' };
   const partes = [ya.length && `${n(ya.length, 'riesgo ya ocurrió', 'riesgos ya ocurrieron')}`, sen.length && `${n(sen.length, 'riesgo da señales', 'riesgos dan señales')}`].filter(Boolean);
-  viene.titulo = partes.length ? partes.join(' y ') + '.' : altos.length ? `${n(altos.length, 'riesgo alto', 'riesgos altos')}, sin señales todavía.` : r.riesgos.length ? 'Nada da señales por ahora.' : 'Todavía no hay riesgos escritos.';
+  viene.titulo = partes.length ? partes.join(' y ') + '.' : altos.length ? `${n(altos.length, 'riesgo alto', 'riesgos altos')}, sin señales todavía.` : r.riesgos.length ? r.riesgos.every(x => M.vacio(x.senal_temprana)) ? 'Los riesgos aún no tienen señal que vigilar.' : 'Nada da señales por ahora.' : 'Todavía no hay riesgos escritos.';
   viene.detalle = cual ? cual.riesgo + '.' : dudas.length ? `${n(dudas.length, 'supuesto necesita', 'supuestos necesitan')} prueba.` : r.riesgos.length ? `${n(r.riesgos.length, 'riesgo', 'riesgos')} en vigilancia.` : 'Escribe tres, cada uno con la señal que lo delata.';
   viene.detalle = viene.detalle.replace('..', '.');
   const ab = r.cambios.filter(c => c.abierto), ver = M.versionEn(d.ficha, w), cambia = { color: ab.some(c => c.espera >= 2) ? 'rojo' : ab.length ? 'ambar' : 'verde', titulo: ab.length ? `${n(ab.length, 'cambio espera', 'cambios esperan')} respuesta.` : 'Nada espera respuesta.', detalle: ab[0]?.solicitud || `El acta va en la versión ${ver}.` };
   const pet = M.peticionesEn(d, w).filter(p => p.abierta), graves = r.alertas.filter(a => a.sev === 'critica'), sueltos = graves.filter(a => !a.decision), decide = { color: 'verde', titulo: 'Nadie, por ahora.', detalle: 'Todo sigue en tolerancia: no hay nada que escalar.' };
+  if (r.estado === 'sin_datos') { decide.color = 'sin_datos'; decide.titulo = 'Todavía no se sabe.'; decide.detalle = 'Primero hace falta un indicador con sus límites y un dato.'; }
   if (pet.length) { decide.color = 'ambar'; decide.titulo = `${pet[0].a_quien}, semana ${pet[0].para_cuando}.`; decide.detalle = pet[0].pido; }
   else if (sueltos.length) { decide.color = 'rojo'; decide.titulo = 'Falta pedir una decisión.'; decide.detalle = `${n(sueltos.length, 'asunto crítico sigue', 'asuntos críticos siguen')} sin que nadie haya decidido.`; }
   else if (graves.length) { decide.color = 'ambar'; decide.titulo = 'Ya se decidió. Falta ver si sirve.'; decide.detalle = `${n(graves.length, 'asunto crítico tiene', 'asuntos críticos tienen')} decisión tomada.`; }
@@ -105,7 +106,7 @@ function abrirForma(op) {
       const es = [...cuerpo.querySelectorAll(`[name="${c.c}"]`)]; if (!es.length) continue;
       if (c.tipo === 'varios') x[c.c] = es.filter(e => e.checked).map(e => e.value);
       else if (c.tipo === 'numero' || c.num) {
-        const t = es[0].value.trim(), n = t === '' ? { valor: null } : M.numero(t); x[c.c] = n.valor ?? null;
+        const t = es[0].value.trim(), n = t === '' ? { valor: null } : M.numero(t, c.dinero); x[c.c] = n.valor ?? null;
         if (n.error) err[c.c] = n.error; else if (n.valor !== null && c.min !== undefined && n.valor < c.min) err[c.c] = `Debe ser ${c.min} o más.`; else if (n.valor !== null && c.max !== undefined && n.valor > c.max) err[c.c] = `Debe ser ${c.max} o menos.`;
         const nota = $(`#c-${c.c}-n`); if (nota) nota.textContent = n.valor !== null && !n.error && t !== '' && t !== String(n.valor) ? `Se entiende como ${n.valor.toLocaleString('es-MX', { maximumFractionDigits: 6 })}` : '';
       } else x[c.c] = es[0].value.trim() || null;
@@ -119,7 +120,7 @@ function abrirForma(op) {
   const tocar = () => { cajon.tocado = true; const { err } = leer(); condicional(); campos.forEach(c => { const e = $(`#c-${c.c}-e`); if (e?.textContent && !err[c.c]) e.textContent = ''; }); if (cajon.reemplazo) { cajon.reemplazo = null; general.textContent = ''; pieNormal(); } };
   let version = op.version;
   const guardar = async () => {
-    const sinNombre = $('#c-nombre'); if (sinNombre) { const n = sinNombre.value.trim(); if (!n) { $('#c-nombre-e').textContent = 'Escribe tu nombre para saber quién hizo el cambio.'; sinNombre.focus(); return; } S.nombre = n; memoria.poner('torre-nombre', n); }
+    const sinNombre = $('#p-nombre'); if (sinNombre) { const n = sinNombre.value.trim(); if (!n) { $('#p-nombre-e').textContent = 'Escribe tu nombre para saber quién hizo el cambio.'; sinNombre.focus(); return; } S.nombre = n; memoria.poner('torre-nombre', n); }
     let { x, err } = leer(); campos.forEach(c => { if (c.si && !c.si(x)) { delete err[c.c]; x[c.c] = null; } });
     if (!Object.keys(err).length && F.ajustar) x = F.ajustar(x);
     if (!Object.keys(err).length && F.revisar) err = F.revisar(x) || {};
@@ -149,7 +150,7 @@ function abrirForma(op) {
   cajon = { vuelve: document.activeElement, tocado: false, pie: (...x) => pie.replaceChildren(...x), pieNormal };
   const f = h('form', { class: 'panel-cajon', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'cajon-t', novalidate: true, onsubmit: e => { e.preventDefault(); guardar(); } },
     h('header', {}, h('h2', { id: 'cajon-t', tabindex: '-1' }, op.titulo || F.nombre), boton('Cerrar', pedirCierre, 'texto')), cuerpo, pie);
-  cuerpo.append(...[op.nota && h('p', { class: 'nota' }, op.nota), general, ...campos.map(c => campo(c, inicial[c.c], tocar)), !S.nombre && op.forma !== 'nombre' && h('div', { class: 'campo' }, h('label', { for: 'c-nombre' }, 'Tu nombre'), h('span', { class: 'ayuda' }, 'Se anota en el historial. Solo lo pedimos una vez.'), h('input', { id: 'c-nombre', autocomplete: 'name' }), h('span', { class: 'error', id: 'c-nombre-e' }))].filter(Boolean));
+  cuerpo.append(...[op.nota && h('p', { class: 'nota' }, op.nota), general, ...campos.map(c => campo(c, inicial[c.c], tocar)), !S.nombre && op.forma !== 'nombre' && h('div', { class: 'campo' }, h('label', { for: 'p-nombre' }, 'Tu nombre'), h('span', { class: 'ayuda' }, 'Se anota en el historial. Solo lo pedimos una vez.'), h('input', { id: 'p-nombre', autocomplete: 'name' }), h('span', { class: 'error', id: 'p-nombre-e' }))].filter(Boolean));
   $('#cajon').replaceChildren(h('div', { class: 'velo', onclick: pedirCierre }), f); document.body.classList.add('con-cajon'); $('#app').inert = true; pieNormal(); condicional();
   (cuerpo.querySelector('input:not([type=checkbox]),textarea,select') || $('#cajon-t')).focus();
 }
@@ -331,7 +332,7 @@ async function recibir(texto) {
     if (mal.length) { no.push(`${M.TIPOS_IA[p.tipo]?.nombre || 'Propuesta'}: ${mal.join(' ')}`); continue; }
     await Almacen.crear('propuestas', { tipo: p.tipo, objetivo: p.objetivo || null, datos: p.datos, cita: p.cita, motivo: p.motivo || '', pregunta: p.pregunta || '', fuente: S.fuente, semana: w, estado: 'pendiente', cuando: new Date().toISOString() }); si++;
   }
-  S.aviso = { titulo: `${M.plural(si, 'propuesta', 'propuestas')} por decidir.` + (no.length ? ` ${no.length} no ${M.plural(no.length, 'entró', 'entraron')}:` : ps.length ? '' : ' Claude no encontró nada que registrar.'), no };
+  S.aviso = { titulo: `${M.plural(si, 'propuesta', 'propuestas')} por decidir.` + (no.length ? ` ${no.length} no ${no.length === 1 ? "entró" : "entraron"}:` : ps.length ? '' : ' Claude no encontró nada que registrar.'), no };
   if (si) { S.respuesta = ''; } pintar();
 }
 const ETIQ = { indicador: 'Indicador', valor: 'Valor', refs: 'Toca', texto: 'Qué se vio', riesgo: 'Riesgo', senal_temprana: 'Señal temprana', respuesta: 'Qué haremos', dueno: 'Quién lo vigila', estado: 'Estado', nota: 'Qué lo demuestra', solicitud: 'Qué piden', quien_pide: 'Quién lo pide', impacto_alcance: 'Alcance', impacto_tiempo: 'Tiempo', impacto_costo: 'Costo', impacto_riesgo: 'Riesgo', impacto_valor: 'Valor', hito: 'Entrega', avance: 'Avance', semana_pronostico: 'Termina en la semana' };
@@ -370,7 +371,7 @@ function revisarBloque(t) {
   try { reemplazarTodo(M.desdeBloque(j), 'Trajo el bloque POS', 'tu bloque POS'); } catch (e) { decir('El bloque se leyó pero algo no cuadra: ' + e.message, true); }
 }
 function reemplazarTodo(datos, accion, que) {
-  const n = c => Object.keys(datos[c] || {}).length, hay = d.ficha.id || M.lista(d.indicadores).length || M.lista(d.riesgos).length, trae = [['indicadores', 'indicador', 'indicadores'], ['riesgos', 'riesgo', 'riesgos'], ['supuestos', 'supuesto', 'supuestos'], ['hitos', 'entrega', 'entregas'], ['decisiones', 'decisión', 'decisiones']].filter(x => n(x[0])).map(x => `${n(x[0])} ${M.plural(n(x[0]), x[1], x[2])}`).join(', ');
+  const n = c => Object.keys(datos[c] || {}).length, hay = d.ficha.id || M.lista(d.indicadores).length || M.lista(d.riesgos).length, trae = [['indicadores', 'indicador', 'indicadores'], ['riesgos', 'riesgo', 'riesgos'], ['supuestos', 'supuesto', 'supuestos'], ['hitos', 'entrega', 'entregas'], ['decisiones', 'decisión', 'decisiones']].filter(x => n(x[0])).map(x => M.plural(n(x[0]), x[1], x[2])).join(', ');
   FORMAS.reemplazo = { nombre: hay ? 'Reemplazar lo que hay' : 'Traer datos', campos: hay ? [{ c: 'seguro', t: 'Escribe REEMPLAZAR para confirmar', req: 1 }] : [], revisar: x => hay && String(x.seguro).trim().toUpperCase() !== 'REEMPLAZAR' ? { seguro: 'Escribe la palabra completa: REEMPLAZAR.' } : null };
   abrirForma({ forma: 'reemplazo', boton: hay ? 'Reemplazar' : 'Traer', nota: `${trae ? `Trae ${trae}.` : 'Deja la torre vacía.'}${hay ? ` Lo que hay ahora se borra y queda ${que}. Descarga o copia un respaldo antes.` : ''}`, alGuardar: async () => { await Almacen.reemplazar(datos, { quien: S.nombre, accion, avance: (a, b) => { $('#aviso').className = 'aviso ver'; $('#aviso').textContent = `Guardando ${a} de ${b}…`; } }); S.semana = null; S.bloque = ''; pintar(); ir('inicio'); return 'Listo.'; } });
 }

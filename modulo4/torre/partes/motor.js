@@ -7,10 +7,12 @@ const Motor = (() => {
   const lista = o => Object.values(o || {});
 
   // ---------- números: "400 mil" = 400000 · "1.250,50" = 1250.5 · "0,5" = 0.5 · "1,250" se pregunta
-  function numero(texto) {
+  function numero(texto, dinero) {
     if (typeof texto === 'number') return { valor: Number.isFinite(texto) ? texto : null };
     let t = llano(texto);
     if (!t) return { valor: null };
+    // en dinero, tres cifras tras la coma o el punto son miles: «$200,000» = 200000
+    const pesos = dinero || /\$|€|\b(mxn|usd|cop|clp|ars|pen|eur|pesos?|dolar(es)?|euros?|soles)\b/.test(t);
     let factor = 1;
     if (/\b(millones|millon|mdp|mdd)\b/.test(t)) factor = 1e6;
     else if (/\d\s*m\b/.test(t)) factor = 1e6;
@@ -26,6 +28,7 @@ const Motor = (() => {
     } else if (comas + puntos === 1) {
       const [ent, dec] = n.split(/[.,]/);
       if (dec.length === 3 && ent.replace('-', '') !== '0' && factor === 1) {
+        if (pesos) return { valor: Number(ent + dec) };
         return { valor: null, error: `¿Es ${ent}${dec} o ${ent}.${dec}? Escríbelo sin separador de miles.` };
       }
       n = ent + '.' + dec;
@@ -337,7 +340,7 @@ ${texto}
     if (typeof t !== 'string') return Array.isArray(t) ? t : t?.propuestas || [];
     const a = t.indexOf('['), b = t.lastIndexOf(']');
     if (a < 0 || b < a) throw new Error('La respuesta no trae la lista de propuestas.');
-    return JSON.parse(t.slice(a, b + 1));
+    try { return JSON.parse(t.slice(a, b + 1)); } catch { throw new Error('La respuesta de Claude llegó mal formada. Vuelve a pedirla.'); }
   }
 
   // ---------- lo que traen del módulo 1: el bloque POS se convierte en registros; lo desconocido queda vacío
@@ -364,6 +367,8 @@ ${texto}
     igual('«1,250.50» son 1250.5', numero('$1,250.50').valor, 1250.5);
     igual('«0,5» es medio', numero('0,5').valor, 0.5);
     igual('«1.2 M» son 1200000', numero('1.2 M').valor, 1200000);
+    igual('«$200,000» son 200000', numero('$200,000').valor, 200000);
+    igual('«200.000» en un campo de dinero son 200000', numero('200.000', true).valor, 200000);
     igual('«1,250» se pregunta', numero('1,250').valor, null);
     const sube = { sentido: 'sube', ambar: 80, rojo: 60 }, baja = { sentido: 'baja', ambar: 34, rojo: 40 };
     igual('Justo en el límite rojo queda ámbar', colorIndicador(sube, 60), 'ambar');

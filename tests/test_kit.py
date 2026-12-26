@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-SOLO_PREPARACION = ("CLAUDE.md", ".claude", ".gitattributes", "tests/test_kit.py", "torre/vendor/")
+# modulo4/ queda fuera: quien dirige el curso decidió que el Módulo 4 se da con esa herramienta, no con Codex.
+SOLO_PREPARACION = ("CLAUDE.md", ".claude", ".gitattributes", "tests/test_kit.py", "torre/vendor/", "modulo4/")
 PALABRA = "cl" + "aude"
 
 
