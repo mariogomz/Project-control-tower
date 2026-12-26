@@ -33,7 +33,7 @@ Vacío da `valor: null` sin error. Muestra junto al campo cómo se entendió el 
 
 ## 1. ¿Vamos bien?
 
-**Color del indicador.** `ambar` y `rojo` son límites. Si `sentido` es `sube`: menos que `rojo` es rojo, menos que `ambar` es ámbar, lo demás es verde. Si es `baja`: más que `rojo` es rojo, más que `ambar` es ámbar. Justo en el límite conserva el color mejor. Sin valor: `sin_dato`. Sin límites: `sin_limites`. Antes de `desde_semana`: `no_aplica`.
+**Color del indicador.** `ambar` y `rojo` son límites. Si `sentido` es `sube`: menos que `rojo` es rojo, menos que `ambar` es ámbar, lo demás es verde. Si es `baja`: más que `rojo` es rojo, más que `ambar` es ámbar. Justo en el límite conserva el color mejor. Sin valor: `sin_dato`. Con un solo límite se usa ese: del lado bueno es verde. Sin ninguno: `sin_limites`. Antes de `desde_semana`: `no_aplica`.
 
 **Tendencia.** Compara los dos últimos valores: `mejora`, `empeora` o `igual`, según `sentido`. Con un solo dato, `null`.
 
@@ -51,7 +51,7 @@ Vacío da `valor: null` sin error. Muestra junto al campo cómo se entendió el 
 
 **Sin señal temprana.** Un riesgo abierto sin señal temprana no se puede vigilar: aparece en «Lo que la torre todavía no puede ver» con su ref y qué le falta. Igual un indicador sin límites o sin dato, y un riesgo sin dueño.
 
-**Señales.** Dos señales sobre lo mismo sin decisión: `atencion`. Tres, o una de hace tres semanas o más: `critica`. Agrúpalas en una sola alerta con la ref que señalan.
+**Señales.** Una sola señal no avisa. Dos o más sobre lo mismo sin decisión: `atencion`. Pasan a `critica` si son tres o más, o si la primera es de hace tres semanas o más. Agrúpalas en una sola alerta con la ref que señalan. Si el riesgo queda mitigado o el supuesto validado, sus señales anteriores dejan de avisar.
 
 **Supuestos.** `roto` es `critica`; `en_duda`, `atencion`; `sin_probar` con `semana_prueba` vencida, `atencion`.
 
@@ -70,6 +70,8 @@ Un cambio `solicitado` que lleva dos semanas sin respuesta es `atencion` (`refs:
 **Atendida.** Una alerta está atendida si hay una decisión con esa ref, tomada desde que empezó la alerta y vigente hasta su semana `revisar` (si no dice, cuatro semanas). Marca `atendida: true` con la decisión al lado. El color no cambia: decidir no arregla el número.
 
 **Lo que pido.** Una petición tiene qué pido, a quién, para cuándo, opciones y recomendación. Si hay alertas críticas sin atender y ninguna petición abierta, la pantalla dice «Falta pedir una decisión.»
+
+**Tarjeta del equipo.** Si tiene límites, se porta como un indicador: ámbar es `atencion`, rojo es `critica` y cambia el estado del proyecto. Si no tiene, solo informa, y la tarjeta dice «Sin límites: informa, no avisa».
 
 ## Las cuatro tarjetas del inicio
 

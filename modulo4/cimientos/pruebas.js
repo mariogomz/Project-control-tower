@@ -25,7 +25,7 @@ const Revision = (() => {
   caso(P1, 'Justo en el límite conserva el color mejor', () => [color(sube, 60), color(sube, 80), color(baja, 40)], ['ambar', 'verde', 'ambar']);
   caso(P1, 'Pasarse del límite rojo es rojo, suba o baje', () => [color(sube, 59.9), color(baja, 41)], ['rojo', 'rojo']);
   caso(P1, 'Sin dato no hay color', () => color(sube, null), 'sin_dato');
-  caso(P1, 'Sin límites no hay color', () => color({ ...sube, ambar: null, rojo: null }, 50), 'sin_limites');
+  caso(P1, 'Con un solo límite hay color; sin ninguno no', () => [color({ ...sube, ambar: null }, 1000), color({ ...sube, ambar: null, rojo: null }, 50)], ['verde', 'sin_limites']);
   caso(P1, 'Bajar de 46 a 41 mejora si menos es mejor', () => con({ indicadores: de(baja), mediciones: de(med(1, 'I2', 46), med(2, 'I2', 41)) }, 2).indicadores.I2.tendencia, 'mejora');
   caso(P1, 'La semana 1 no conoce los datos de la semana 2', () => con({ indicadores: de(sube), mediciones: de(med(1, 'I1', 90), med(2, 'I1', 50)) }, 1).indicadores.I1.valor, 90);
   caso(P1, 'Un proyecto sano sale verde', () => con({ indicadores: de(sube), mediciones: de(med(1, 'I1', 90)) }, 1).estado, 'verde');
@@ -44,7 +44,7 @@ const Revision = (() => {
   caso(P2, 'Un riesgo que ya ocurrió es crítico, desde su semana', () => [alerta(con({ riesgos: de(ya) }, 2), 'R1').length, alerta(con({ riesgos: de(ya) }, 3), 'R1').map(a => a.gravedad)], [0, ['critica']]);
   caso(P2, 'Una decisión posterior sobre ese riesgo lo atiende', () => alerta(con({ riesgos: de(ya), decisiones: de({ id: 'D1', semana: 3, decision: 'Plan manual', refs: ['R1'] }) }, 3), 'R1').length, 0);
   const n = (id, semana) => ({ id, semana, refs: ['R1'], texto: 'TI pidió otra semana', fuente: 'Correo' });
-  caso(P2, 'Dos señales sin decisión avisan; tres son críticas', () => [de(n('N1', 2), n('N2', 3)), de(n('N1', 2), n('N2', 3), n('N3', 3))].map(senales => alerta(con({ riesgos: de(r), senales }, 3), 'R1').map(a => a.gravedad)), [['atencion'], ['critica']]);
+  caso(P2, 'Una señal no avisa; dos avisan; tres son críticas', () => [de(n('N1', 0)), de(n('N1', 2), n('N2', 3)), de(n('N1', 2), n('N2', 3), n('N3', 3))].map(senales => alerta(con({ riesgos: de(r), senales }, 3), 'R1').map(a => a.gravedad)), [[], ['atencion'], ['critica']]);
 
   const c = { id: 'C1', semana: 5, solicitud: 'Agregar fecha estimada', quien_pide: 'Ventas', estado: 'solicitado' };
   caso(P3, 'Un cambio pedido en la 5 avisa en la 7, no en la 6', () => [6, 7].map(w => alerta(con({ cambios: de(c) }, w), 'C1').length), [0, 1]);

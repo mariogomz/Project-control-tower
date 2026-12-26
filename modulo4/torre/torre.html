@@ -244,8 +244,10 @@ const Motor = (() => {
     });
     const nombres = nombresDe(d);
     const sen = lista(d.senales).filter(s => s.semana <= w), grupos = {};
+    const cerrado = Object.fromEntries([...riesgos, ...supuestos].filter(x => x.estado === 'mitigado' || x.estado === 'validado').map(x => [x.id, estadoEn(x, w).semana]));
     for (const ref of new Set(sen.flatMap(s => s.refs || []))) {
-      const sem = sen.filter(s => (s.refs || []).includes(ref)).map(s => s.semana).sort((a, b) => a - b);
+      const desde = cerrado[ref] ?? -1;   // mitigado o validado: lo anterior ya no avisa
+      const sem = sen.filter(s => (s.refs || []).includes(ref) && s.semana > desde).map(s => s.semana).sort((a, b) => a - b);
       if (sem.length >= 2 && !decidido(ref, sem[0])) (grupos[sem.join()] ||= { sem, refs: [] }).refs.push(ref);
     }
     for (const { sem, refs } of Object.values(grupos)) {
