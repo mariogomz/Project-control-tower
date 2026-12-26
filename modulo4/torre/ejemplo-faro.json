@@ -1,0 +1,1366 @@
+{
+ "formato": "torre-1",
+ "datos": {
+  "ficha": {
+   "proyecto": "Estatus sin llamar",
+   "organizacion": "Aseguradora Faro",
+   "sponsor": "Director de Experiencia del Cliente",
+   "decide": "Director de Experiencia del Cliente",
+   "vetos": "Legal (autenticación)\nTI (presupuesto)",
+   "pm": "PM del proyecto",
+   "a": "Los clientes con siniestro activo no saben en qué estado está su trámite: 46% de los contactos preguntan por el estatus y los avisos automáticos están apagados desde febrero.",
+   "b": "El cliente con siniestro activo sabe cómo va su trámite sin llamar, y Grupo Industrial del Bajío se queda.",
+   "dentro": "Reactivar avisos\nMedir el SLA del despacho\nEjecutivo para GIB",
+   "fuera": "Chatbot en la app\nCanales nuevos\nRenegociar el contrato del despacho",
+   "restricciones": "Cualquier canal de siniestros autentica al cliente (Legal)\n≤1.2 M MXN en Q4 (TI)\nAntes de diciembre",
+   "inicio": "2026-09-07",
+   "semanas": 12,
+   "moneda": "MXN",
+   "presupuesto": 400000,
+   "condiciones_corte": [
+    {
+     "texto": "en la semana 6 los avisos llegan a menos de 60% de los siniestros abiertos",
+     "indicador": "I1",
+     "si": "<",
+     "valor": 60,
+     "semana": 6
+    }
+   ],
+   "id": "principal",
+   "ejemplo": true,
+   "semana_vista": 6
+  },
+  "indicadores": {
+   "I1": {
+    "id": "I1",
+    "nombre": "Siniestros abiertos que reciben aviso",
+    "tipo": "adelantado",
+    "unidad": "%",
+    "linea_base": 0,
+    "meta": 90,
+    "ambar": 80,
+    "rojo": 60,
+    "sentido": "sube",
+    "fuente": "Bitácora de envíos de la plataforma de avisos",
+    "dueno": "PM del proyecto",
+    "cadencia_semanas": 1,
+    "desde_semana": 4
+   },
+   "I2": {
+    "id": "I2",
+    "nombre": "Contactos que preguntan por estatus",
+    "tipo": "rezagado",
+    "unidad": "%",
+    "linea_base": 46,
+    "meta": 30,
+    "ambar": 34,
+    "rojo": 40,
+    "sentido": "baja",
+    "fuente": "Clasificación de contactos del call center",
+    "dueno": "Dirección de Siniestros",
+    "cadencia_semanas": 1,
+    "desde_semana": 6
+   },
+   "I3": {
+    "id": "I3",
+    "nombre": "Abandono de llamadas",
+    "tipo": "rezagado",
+    "unidad": "%",
+    "linea_base": 18,
+    "meta": 10,
+    "ambar": 14,
+    "rojo": 17,
+    "sentido": "baja",
+    "fuente": "Reporte telefónico, todas las llamadas",
+    "dueno": "Dirección de Siniestros",
+    "cadencia_semanas": 1,
+    "desde_semana": 6
+   },
+   "I4": {
+    "id": "I4",
+    "nombre": "Siniestros dentro del SLA de 10 días del despacho",
+    "tipo": "adelantado",
+    "unidad": "%",
+    "linea_base": null,
+    "meta": 80,
+    "ambar": 65,
+    "rojo": 45,
+    "sentido": "sube",
+    "fuente": "Reporte semanal del despacho de ajustadores",
+    "dueno": "Compras",
+    "cadencia_semanas": 1,
+    "desde_semana": 3
+   },
+   "I5": {
+    "id": "I5",
+    "nombre": "Quejas formales por semana",
+    "tipo": "rezagado",
+    "unidad": "quejas",
+    "linea_base": 34,
+    "meta": 34,
+    "ambar": 38,
+    "rojo": 45,
+    "sentido": "baja",
+    "fuente": "Registro de quejas de Atención a Clientes",
+    "dueno": "PM del proyecto",
+    "cadencia_semanas": 1,
+    "desde_semana": 4
+   }
+  },
+  "riesgos": {
+   "R1": {
+    "id": "R1",
+    "riesgo": "Los avisos dicen «sigue en revisión» y las llamadas no bajan.",
+    "senal_temprana": "Los contactos de estatus no bajan dos semanas después de encender avisos.",
+    "probabilidad": 4,
+    "impacto": 4,
+    "dueno": "PM del proyecto",
+    "respuesta": "Aviso con fecha estimada y siguiente paso, no solo el estatus.",
+    "semana_impacto": 7,
+    "estado": "abierto",
+    "historia": [
+     {
+      "semana": 7,
+      "estado": "materializado",
+      "nota": "Los avisos «sigue en revisión» no bajan las llamadas y suben las quejas."
+     },
+     {
+      "semana": 9,
+      "estado": "mitigado",
+      "nota": "El aviso nuevo ya está en autos y en los siniestros de GIB."
+     }
+    ]
+   },
+   "R2": {
+    "id": "R2",
+    "riesgo": "El despacho sigue tardando 23 días.",
+    "senal_temprana": "Menos de 45% de los siniestros dentro del SLA de 10 días.",
+    "probabilidad": 4,
+    "impacto": 5,
+    "dueno": "Dirección de Siniestros",
+    "respuesta": "Escalar a Compras y abrir la renegociación del contrato como proyecto aparte.",
+    "semana_impacto": 8,
+    "estado": "abierto"
+   },
+   "R3": {
+    "id": "R3",
+    "riesgo": "Legal frena los SMS por datos personales.",
+    "senal_temprana": "Legal pide revisar plantillas o no responde en 5 días hábiles.",
+    "probabilidad": 3,
+    "impacto": 4,
+    "dueno": "PM del proyecto",
+    "respuesta": "Aviso sin datos del siniestro, con enlace que exige autenticación.",
+    "semana_impacto": 4,
+    "estado": "abierto",
+    "historia": [
+     {
+      "semana": 5,
+      "estado": "mitigado",
+      "nota": "Plantillas aprobadas con el formato de enlace autenticado."
+     }
+    ]
+   },
+   "R4": {
+    "id": "R4",
+    "riesgo": "GIB se va antes de ver resultados.",
+    "senal_temprana": "GIB pide reunión con dirección, cotiza con otra aseguradora o deja de contestar.",
+    "probabilidad": 3,
+    "impacto": 5,
+    "dueno": "Director de Experiencia del Cliente",
+    "respuesta": "Ejecutivo dedicado y reporte quincenal a GIB con sus siniestros.",
+    "semana_impacto": 9,
+    "estado": "abierto",
+    "historia": [
+     {
+      "semana": 9,
+      "estado": "mitigado",
+      "nota": "GIB acepta esperar a marzo tras el primer reporte quincenal."
+     }
+    ]
+   }
+  },
+  "supuestos": {
+   "S1": {
+    "id": "S1",
+    "supuesto": "Si el cliente recibe el aviso de estatus, deja de llamar.",
+    "si_falla": "La causa de fondo es el despacho y conviene la opción más ambiciosa.",
+    "prueba": "Reactivar avisos para un tipo de siniestro durante 2 semanas y comparar.",
+    "dueno": "PM del proyecto",
+    "semana_prueba": 5,
+    "estado": "sin_probar",
+    "historia": [
+     {
+      "semana": 7,
+      "estado": "en_duda",
+      "nota": "Con el aviso actual las llamadas de estatus bajan 9%. Con fecha estimada y siguiente paso bajan 31%."
+     },
+     {
+      "semana": 9,
+      "estado": "validado",
+      "nota": "Con fecha estimada, la baja de 31% en llamadas de estatus se sostiene tres semanas."
+     }
+    ]
+   },
+   "S2": {
+    "id": "S2",
+    "supuesto": "46% de los contactos preguntan por el estatus.",
+    "si_falla": "El beneficio en llamadas evitadas es menor al del caso.",
+    "prueba": "Reclasificar una muestra de 400 contactos.",
+    "dueno": "Dirección de Siniestros",
+    "semana_prueba": 2,
+    "estado": "sin_probar",
+    "historia": [
+     {
+      "semana": 2,
+      "estado": "validado",
+      "nota": "Muestra de 400 contactos reclasificada: 44% preguntan por el estatus."
+     }
+    ]
+   },
+   "S3": {
+    "id": "S3",
+    "supuesto": "Los avisos automáticos se pueden reactivar sobre el sistema migrado sin desarrollo nuevo.",
+    "si_falla": "El costo y la fecha del caso dejan de ser válidos.",
+    "prueba": "TI enciende los avisos en ambiente de prueba.",
+    "dueno": "TI",
+    "semana_prueba": 2,
+    "estado": "sin_probar",
+    "historia": [
+     {
+      "semana": 2,
+      "estado": "en_duda",
+      "nota": "En ambiente de prueba los avisos solo salen para siniestros ajustados en casa."
+     },
+     {
+      "semana": 4,
+      "estado": "roto",
+      "nota": "TI confirma que 70% de los siniestros, los del despacho, no generan evento de estatus. Reactivar no alcanza: hace falta integrar un archivo diario."
+     }
+    ]
+   },
+   "S4": {
+    "id": "S4",
+    "supuesto": "Legal aprueba avisos por SMS si el cliente se autentica.",
+    "si_falla": "No hay canal para avisar antes de diciembre.",
+    "prueba": "Legal revisa las plantillas de aviso.",
+    "dueno": "Legal",
+    "semana_prueba": 3,
+    "estado": "sin_probar",
+    "historia": [
+     {
+      "semana": 3,
+      "estado": "en_duda",
+      "nota": "Legal no confirma; pide revisar las plantillas."
+     },
+     {
+      "semana": 5,
+      "estado": "validado",
+      "nota": "Legal aprueba el aviso sin datos del siniestro, con enlace que exige autenticación."
+     }
+    ]
+   },
+   "S5": {
+    "id": "S5",
+    "supuesto": "GIB espera a ver resultados antes de decidir su renovación.",
+    "si_falla": "Se pierden ~US$480 mil al año en primas aunque el proyecto salga bien.",
+    "prueba": "El ejecutivo de la cuenta lo confirma con GIB.",
+    "dueno": "Director de Experiencia del Cliente",
+    "semana_prueba": 6,
+    "estado": "sin_probar",
+    "historia": [
+     {
+      "semana": 6,
+      "estado": "en_duda",
+      "nota": "GIB pidió cotización a otra aseguradora."
+     },
+     {
+      "semana": 7,
+      "estado": "roto",
+      "nota": "GIB avisa que no renovará en enero si no ve cambios."
+     },
+     {
+      "semana": 9,
+      "estado": "validado",
+      "nota": "Con el reporte quincenal, GIB acepta esperar a marzo."
+     }
+    ]
+   },
+   "S6": {
+    "id": "S6",
+    "supuesto": "El costo cabe en el techo de 400 mil MXN (estimado de TI).",
+    "si_falla": "Hay que volver con el patrocinador y con TI por presupuesto.",
+    "prueba": "Comparar gasto real contra estimado en la semana 4.",
+    "dueno": "PM del proyecto",
+    "semana_prueba": 4,
+    "estado": "sin_probar",
+    "historia": [
+     {
+      "semana": 4,
+      "estado": "en_duda",
+      "nota": "La integración suma unos 180 mil MXN al estimado."
+     },
+     {
+      "semana": 7,
+      "estado": "roto",
+      "nota": "El costo proyectado supera el techo de 400 mil MXN."
+     }
+    ]
+   }
+  },
+  "permisos": {
+   "P1": {
+    "id": "P1",
+    "accion": "Analizar datos agregados de contactos",
+    "nivel": "puede",
+    "nota": "Del acta"
+   },
+   "P2": {
+    "id": "P2",
+    "accion": "Redactar borradores internos: brief, minuta, reporte",
+    "nivel": "puede",
+    "nota": "Del acta"
+   },
+   "P3": {
+    "id": "P3",
+    "accion": "Registrar en el pulso una medición que viene de un reporte oficial",
+    "nivel": "puede",
+    "nota": "Regla de la torre"
+   },
+   "P4": {
+    "id": "P4",
+    "accion": "Avisar al PM cuando un indicador sale de rango",
+    "nivel": "puede",
+    "nota": "Del acta"
+   },
+   "P5": {
+    "id": "P5",
+    "accion": "Cualquier texto para clientes",
+    "nivel": "pregunta",
+    "nota": "Del acta"
+   },
+   "P6": {
+    "id": "P6",
+    "accion": "Cualquier compromiso de gasto",
+    "nivel": "pregunta",
+    "nota": "Del acta"
+   },
+   "P7": {
+    "id": "P7",
+    "accion": "Cualquier cosa que toque la autenticación",
+    "nivel": "pregunta",
+    "nota": "Del acta"
+   },
+   "P8": {
+    "id": "P8",
+    "accion": "Cambiar el estado de un supuesto o de un riesgo",
+    "nivel": "pregunta",
+    "nota": "Regla de la torre"
+   },
+   "P9": {
+    "id": "P9",
+    "accion": "Enviar el brief al patrocinador",
+    "nivel": "pregunta",
+    "nota": "Regla de la torre"
+   },
+   "P10": {
+    "id": "P10",
+    "accion": "Proponer un canal de siniestros sin autenticación",
+    "nivel": "nunca",
+    "nota": "Del acta"
+   },
+   "P11": {
+    "id": "P11",
+    "accion": "Citar el «−70%» del proveedor o el 6% de abandono como evidencia",
+    "nivel": "nunca",
+    "nota": "Del acta"
+   },
+   "P12": {
+    "id": "P12",
+    "accion": "Cambiar metas, umbrales o la línea base",
+    "nivel": "nunca",
+    "nota": "Regla de la torre"
+   },
+   "P13": {
+    "id": "P13",
+    "accion": "Escribirle a un cliente",
+    "nivel": "nunca",
+    "nota": "Del acta: ninguna IA sola"
+   }
+  },
+  "decisiones": {
+   "D1": {
+    "id": "D1",
+    "semana": 0,
+    "decision": "GO: pasa a planeación con un techo de 400 mil MXN. El chatbot: todavía no, cuando existan datos de los avisos.",
+    "decide": "Director de Experiencia del Cliente",
+    "refs": [],
+    "por_que": "El chatbot no pasa el filtro: US$150 mil contra US$64 mil disponibles y sin autenticación fuerte."
+   },
+   "D2": {
+    "id": "D2",
+    "semana": 5,
+    "decision": "El aviso no lleva datos del siniestro; lleva un enlace que exige autenticación.",
+    "decide": "Director de Experiencia del Cliente, con visto bueno de Legal",
+    "refs": [
+     "S4",
+     "R3"
+    ],
+    "por_que": "Cumple la restricción de autenticación sin frenar el envío."
+   },
+   "D3": {
+    "id": "D3",
+    "semana": 7,
+    "decision": "Cambiar el aviso: fecha estimada y siguiente paso, alimentado por un archivo diario del despacho. Primero autos y los siniestros de GIB.",
+    "decide": "Director de Experiencia del Cliente",
+    "refs": [
+     "S3",
+     "S1",
+     "R1",
+     "I1"
+    ],
+    "por_que": "La prueba mostró que el aviso «sigue en revisión» baja las llamadas 9%; con fecha estimada, 31%."
+   },
+   "D4": {
+    "id": "D4",
+    "semana": 7,
+    "decision": "Subir el techo de 400 a 520 mil MXN y mover los avisos completos de la semana 8 a la 11.",
+    "decide": "Director de Experiencia del Cliente, con visto bueno de TI",
+    "refs": [
+     "S6",
+     "H7"
+    ],
+    "por_que": "La integración con el despacho no estaba en el estimado."
+   },
+   "D5": {
+    "id": "D5",
+    "semana": 7,
+    "decision": "Reporte quincenal a GIB con el estado de sus siniestros, a cargo del nuevo ejecutivo.",
+    "decide": "Director de Experiencia del Cliente",
+    "refs": [
+     "R4",
+     "S5",
+     "H2"
+    ],
+    "por_que": "GIB avisó que no renovará en enero si no ve cambios."
+   },
+   "D6": {
+    "id": "D6",
+    "semana": 7,
+    "decision": "Compras exige al despacho el reporte semanal de SLA que marca el contrato.",
+    "decide": "Director de Experiencia del Cliente",
+    "refs": [
+     "R2",
+     "I4"
+    ],
+    "por_que": "Dos semanas sin reporte: no se puede gobernar lo que no se mide."
+   },
+   "D7": {
+    "id": "D7",
+    "semana": 12,
+    "decision": "La renegociación del contrato del despacho se abre como proyecto aparte, antes de marzo de 2027.",
+    "decide": "Director de Experiencia del Cliente",
+    "refs": [
+     "R2",
+     "I4"
+    ],
+    "por_que": "Los avisos ya funcionan, pero el trámite sigue lejos del SLA de 10 días."
+   }
+  },
+  "hitos": {
+   "H1": {
+    "id": "H1",
+    "hito": "Acta firmada y línea base medida",
+    "semana_plan": 1,
+    "peso": 5,
+    "dueno": "PM del proyecto"
+   },
+   "H2": {
+    "id": "H2",
+    "hito": "Ejecutivo asignado a la cuenta GIB",
+    "semana_plan": 2,
+    "peso": 10,
+    "dueno": "Director de Experiencia del Cliente"
+   },
+   "H3": {
+    "id": "H3",
+    "hito": "Avisos encendidos en ambiente de prueba",
+    "semana_plan": 3,
+    "peso": 15,
+    "dueno": "TI"
+   },
+   "H4": {
+    "id": "H4",
+    "hito": "Plantillas de aviso aprobadas por Legal",
+    "semana_plan": 3,
+    "peso": 10,
+    "dueno": "Legal"
+   },
+   "H5": {
+    "id": "H5",
+    "hito": "Prueba de 2 semanas con siniestros de autos",
+    "semana_plan": 5,
+    "peso": 15,
+    "dueno": "PM del proyecto"
+   },
+   "H6": {
+    "id": "H6",
+    "hito": "Tablero de SLA del despacho funcionando",
+    "semana_plan": 4,
+    "peso": 10,
+    "dueno": "Compras"
+   },
+   "H7": {
+    "id": "H7",
+    "hito": "Avisos para todos los siniestros abiertos",
+    "semana_plan": 8,
+    "peso": 20,
+    "dueno": "TI"
+   },
+   "H8": {
+    "id": "H8",
+    "hito": "Primera revisión con el patrocinador",
+    "semana_plan": 6,
+    "peso": 5,
+    "dueno": "PM del proyecto"
+   },
+   "H9": {
+    "id": "H9",
+    "hito": "Reporte de beneficios y decisión sobre la fase 2",
+    "semana_plan": 12,
+    "peso": 10,
+    "dueno": "Dirección de Siniestros"
+   }
+  },
+  "mediciones": {
+   "1-I2": {
+    "id": "1-I2",
+    "semana": 1,
+    "indicador": "I2",
+    "valor": 46,
+    "fuente": "Clasificación de contactos del call center"
+   },
+   "1-I3": {
+    "id": "1-I3",
+    "semana": 1,
+    "indicador": "I3",
+    "valor": 18,
+    "fuente": "Reporte telefónico, todas las llamadas"
+   },
+   "1-I5": {
+    "id": "1-I5",
+    "semana": 1,
+    "indicador": "I5",
+    "valor": 34,
+    "fuente": "Registro de quejas de Atención a Clientes"
+   },
+   "2-I2": {
+    "id": "2-I2",
+    "semana": 2,
+    "indicador": "I2",
+    "valor": 44,
+    "fuente": "Clasificación de contactos del call center"
+   },
+   "2-I3": {
+    "id": "2-I3",
+    "semana": 2,
+    "indicador": "I3",
+    "valor": 18.2,
+    "fuente": "Reporte telefónico, todas las llamadas"
+   },
+   "2-I5": {
+    "id": "2-I5",
+    "semana": 2,
+    "indicador": "I5",
+    "valor": 33,
+    "fuente": "Registro de quejas de Atención a Clientes"
+   },
+   "3-I2": {
+    "id": "3-I2",
+    "semana": 3,
+    "indicador": "I2",
+    "valor": 45,
+    "fuente": "Clasificación de contactos del call center"
+   },
+   "3-I3": {
+    "id": "3-I3",
+    "semana": 3,
+    "indicador": "I3",
+    "valor": 17.9,
+    "fuente": "Reporte telefónico, todas las llamadas"
+   },
+   "3-I4": {
+    "id": "3-I4",
+    "semana": 3,
+    "indicador": "I4",
+    "valor": 38,
+    "fuente": "Reporte semanal del despacho de ajustadores"
+   },
+   "3-I5": {
+    "id": "3-I5",
+    "semana": 3,
+    "indicador": "I5",
+    "valor": 35,
+    "fuente": "Registro de quejas de Atención a Clientes"
+   },
+   "4-I1": {
+    "id": "4-I1",
+    "semana": 4,
+    "indicador": "I1",
+    "valor": 27,
+    "fuente": "Bitácora de envíos de la plataforma de avisos"
+   },
+   "4-I2": {
+    "id": "4-I2",
+    "semana": 4,
+    "indicador": "I2",
+    "valor": 46,
+    "fuente": "Clasificación de contactos del call center"
+   },
+   "4-I3": {
+    "id": "4-I3",
+    "semana": 4,
+    "indicador": "I3",
+    "valor": 18.4,
+    "fuente": "Reporte telefónico, todas las llamadas"
+   },
+   "4-I4": {
+    "id": "4-I4",
+    "semana": 4,
+    "indicador": "I4",
+    "valor": 40,
+    "fuente": "Reporte semanal del despacho de ajustadores"
+   },
+   "4-I5": {
+    "id": "4-I5",
+    "semana": 4,
+    "indicador": "I5",
+    "valor": 36,
+    "fuente": "Registro de quejas de Atención a Clientes"
+   },
+   "5-I1": {
+    "id": "5-I1",
+    "semana": 5,
+    "indicador": "I1",
+    "valor": 29,
+    "fuente": "Bitácora de envíos de la plataforma de avisos"
+   },
+   "5-I2": {
+    "id": "5-I2",
+    "semana": 5,
+    "indicador": "I2",
+    "valor": 45,
+    "fuente": "Clasificación de contactos del call center"
+   },
+   "5-I3": {
+    "id": "5-I3",
+    "semana": 5,
+    "indicador": "I3",
+    "valor": 18.6,
+    "fuente": "Reporte telefónico, todas las llamadas"
+   },
+   "5-I4": {
+    "id": "5-I4",
+    "semana": 5,
+    "indicador": "I4",
+    "valor": 41,
+    "fuente": "Reporte semanal del despacho de ajustadores"
+   },
+   "5-I5": {
+    "id": "5-I5",
+    "semana": 5,
+    "indicador": "I5",
+    "valor": 36,
+    "fuente": "Registro de quejas de Atención a Clientes"
+   },
+   "6-I1": {
+    "id": "6-I1",
+    "semana": 6,
+    "indicador": "I1",
+    "valor": 31,
+    "fuente": "Bitácora de envíos de la plataforma de avisos"
+   },
+   "6-I2": {
+    "id": "6-I2",
+    "semana": 6,
+    "indicador": "I2",
+    "valor": 45,
+    "fuente": "Clasificación de contactos del call center"
+   },
+   "6-I3": {
+    "id": "6-I3",
+    "semana": 6,
+    "indicador": "I3",
+    "valor": 18.5,
+    "fuente": "Reporte telefónico, todas las llamadas"
+   },
+   "6-I5": {
+    "id": "6-I5",
+    "semana": 6,
+    "indicador": "I5",
+    "valor": 41,
+    "fuente": "Registro de quejas de Atención a Clientes"
+   },
+   "7-I1": {
+    "id": "7-I1",
+    "semana": 7,
+    "indicador": "I1",
+    "valor": 34,
+    "fuente": "Bitácora de envíos de la plataforma de avisos"
+   },
+   "7-I2": {
+    "id": "7-I2",
+    "semana": 7,
+    "indicador": "I2",
+    "valor": 44,
+    "fuente": "Clasificación de contactos del call center"
+   },
+   "7-I3": {
+    "id": "7-I3",
+    "semana": 7,
+    "indicador": "I3",
+    "valor": 19,
+    "fuente": "Reporte telefónico, todas las llamadas"
+   },
+   "7-I5": {
+    "id": "7-I5",
+    "semana": 7,
+    "indicador": "I5",
+    "valor": 47,
+    "fuente": "Registro de quejas de Atención a Clientes"
+   },
+   "8-I1": {
+    "id": "8-I1",
+    "semana": 8,
+    "indicador": "I1",
+    "valor": 48,
+    "fuente": "Bitácora de envíos de la plataforma de avisos"
+   },
+   "8-I2": {
+    "id": "8-I2",
+    "semana": 8,
+    "indicador": "I2",
+    "valor": 41,
+    "fuente": "Clasificación de contactos del call center"
+   },
+   "8-I3": {
+    "id": "8-I3",
+    "semana": 8,
+    "indicador": "I3",
+    "valor": 17.5,
+    "fuente": "Reporte telefónico, todas las llamadas"
+   },
+   "8-I4": {
+    "id": "8-I4",
+    "semana": 8,
+    "indicador": "I4",
+    "valor": 44,
+    "fuente": "Reporte semanal del despacho de ajustadores"
+   },
+   "8-I5": {
+    "id": "8-I5",
+    "semana": 8,
+    "indicador": "I5",
+    "valor": 43,
+    "fuente": "Registro de quejas de Atención a Clientes"
+   },
+   "9-I1": {
+    "id": "9-I1",
+    "semana": 9,
+    "indicador": "I1",
+    "valor": 66,
+    "fuente": "Bitácora de envíos de la plataforma de avisos"
+   },
+   "9-I2": {
+    "id": "9-I2",
+    "semana": 9,
+    "indicador": "I2",
+    "valor": 38,
+    "fuente": "Clasificación de contactos del call center"
+   },
+   "9-I3": {
+    "id": "9-I3",
+    "semana": 9,
+    "indicador": "I3",
+    "valor": 16,
+    "fuente": "Reporte telefónico, todas las llamadas"
+   },
+   "9-I4": {
+    "id": "9-I4",
+    "semana": 9,
+    "indicador": "I4",
+    "valor": 52,
+    "fuente": "Reporte semanal del despacho de ajustadores"
+   },
+   "9-I5": {
+    "id": "9-I5",
+    "semana": 9,
+    "indicador": "I5",
+    "valor": 37,
+    "fuente": "Registro de quejas de Atención a Clientes"
+   },
+   "10-I1": {
+    "id": "10-I1",
+    "semana": 10,
+    "indicador": "I1",
+    "valor": 81,
+    "fuente": "Bitácora de envíos de la plataforma de avisos"
+   },
+   "10-I2": {
+    "id": "10-I2",
+    "semana": 10,
+    "indicador": "I2",
+    "valor": 35,
+    "fuente": "Clasificación de contactos del call center"
+   },
+   "10-I3": {
+    "id": "10-I3",
+    "semana": 10,
+    "indicador": "I3",
+    "valor": 14.5,
+    "fuente": "Reporte telefónico, todas las llamadas"
+   },
+   "10-I4": {
+    "id": "10-I4",
+    "semana": 10,
+    "indicador": "I4",
+    "valor": 58,
+    "fuente": "Reporte semanal del despacho de ajustadores"
+   },
+   "10-I5": {
+    "id": "10-I5",
+    "semana": 10,
+    "indicador": "I5",
+    "valor": 33,
+    "fuente": "Registro de quejas de Atención a Clientes"
+   },
+   "11-I1": {
+    "id": "11-I1",
+    "semana": 11,
+    "indicador": "I1",
+    "valor": 92,
+    "fuente": "Bitácora de envíos de la plataforma de avisos"
+   },
+   "11-I2": {
+    "id": "11-I2",
+    "semana": 11,
+    "indicador": "I2",
+    "valor": 32,
+    "fuente": "Clasificación de contactos del call center"
+   },
+   "11-I3": {
+    "id": "11-I3",
+    "semana": 11,
+    "indicador": "I3",
+    "valor": 13,
+    "fuente": "Reporte telefónico, todas las llamadas"
+   },
+   "11-I4": {
+    "id": "11-I4",
+    "semana": 11,
+    "indicador": "I4",
+    "valor": 61,
+    "fuente": "Reporte semanal del despacho de ajustadores"
+   },
+   "11-I5": {
+    "id": "11-I5",
+    "semana": 11,
+    "indicador": "I5",
+    "valor": 32,
+    "fuente": "Registro de quejas de Atención a Clientes"
+   },
+   "12-I1": {
+    "id": "12-I1",
+    "semana": 12,
+    "indicador": "I1",
+    "valor": 94,
+    "fuente": "Bitácora de envíos de la plataforma de avisos"
+   },
+   "12-I2": {
+    "id": "12-I2",
+    "semana": 12,
+    "indicador": "I2",
+    "valor": 30,
+    "fuente": "Clasificación de contactos del call center"
+   },
+   "12-I3": {
+    "id": "12-I3",
+    "semana": 12,
+    "indicador": "I3",
+    "valor": 12,
+    "fuente": "Reporte telefónico, todas las llamadas"
+   },
+   "12-I4": {
+    "id": "12-I4",
+    "semana": 12,
+    "indicador": "I4",
+    "valor": 63,
+    "fuente": "Reporte semanal del despacho de ajustadores"
+   },
+   "12-I5": {
+    "id": "12-I5",
+    "semana": 12,
+    "indicador": "I5",
+    "valor": 31,
+    "fuente": "Registro de quejas de Atención a Clientes"
+   }
+  },
+  "avance": {
+   "1-H1": {
+    "id": "1-H1",
+    "semana": 1,
+    "hito": "H1",
+    "estado": "hecho",
+    "avance": 100,
+    "semana_pronostico": 1
+   },
+   "2-H2": {
+    "id": "2-H2",
+    "semana": 2,
+    "hito": "H2",
+    "estado": "en_curso",
+    "avance": 30,
+    "semana_pronostico": 4
+   },
+   "2-H3": {
+    "id": "2-H3",
+    "semana": 2,
+    "hito": "H3",
+    "estado": "en_curso",
+    "avance": 40,
+    "semana_pronostico": 3
+   },
+   "2-H4": {
+    "id": "2-H4",
+    "semana": 2,
+    "hito": "H4",
+    "estado": "en_curso",
+    "avance": 20,
+    "semana_pronostico": 3
+   },
+   "3-H2": {
+    "id": "3-H2",
+    "semana": 3,
+    "hito": "H2",
+    "estado": "en_curso",
+    "avance": 50,
+    "semana_pronostico": 4
+   },
+   "3-H3": {
+    "id": "3-H3",
+    "semana": 3,
+    "hito": "H3",
+    "estado": "en_curso",
+    "avance": 70,
+    "semana_pronostico": 4
+   },
+   "3-H4": {
+    "id": "3-H4",
+    "semana": 3,
+    "hito": "H4",
+    "estado": "en_curso",
+    "avance": 50,
+    "semana_pronostico": 5
+   },
+   "3-H6": {
+    "id": "3-H6",
+    "semana": 3,
+    "hito": "H6",
+    "estado": "en_curso",
+    "avance": 50,
+    "semana_pronostico": 4
+   },
+   "4-H2": {
+    "id": "4-H2",
+    "semana": 4,
+    "hito": "H2",
+    "estado": "hecho",
+    "avance": 100,
+    "semana_pronostico": 4
+   },
+   "4-H3": {
+    "id": "4-H3",
+    "semana": 4,
+    "hito": "H3",
+    "estado": "hecho",
+    "avance": 100,
+    "semana_pronostico": 4
+   },
+   "4-H4": {
+    "id": "4-H4",
+    "semana": 4,
+    "hito": "H4",
+    "estado": "en_curso",
+    "avance": 60,
+    "semana_pronostico": 5
+   },
+   "4-H6": {
+    "id": "4-H6",
+    "semana": 4,
+    "hito": "H6",
+    "estado": "hecho",
+    "avance": 100,
+    "semana_pronostico": 4
+   },
+   "5-H4": {
+    "id": "5-H4",
+    "semana": 5,
+    "hito": "H4",
+    "estado": "hecho",
+    "avance": 100,
+    "semana_pronostico": 5
+   },
+   "5-H5": {
+    "id": "5-H5",
+    "semana": 5,
+    "hito": "H5",
+    "estado": "en_curso",
+    "avance": 30,
+    "semana_pronostico": 7
+   },
+   "5-H7": {
+    "id": "5-H7",
+    "semana": 5,
+    "hito": "H7",
+    "estado": "en_curso",
+    "avance": 10,
+    "semana_pronostico": 9
+   },
+   "6-H5": {
+    "id": "6-H5",
+    "semana": 6,
+    "hito": "H5",
+    "estado": "en_curso",
+    "avance": 70,
+    "semana_pronostico": 7
+   },
+   "6-H7": {
+    "id": "6-H7",
+    "semana": 6,
+    "hito": "H7",
+    "estado": "en_curso",
+    "avance": 15,
+    "semana_pronostico": 10
+   },
+   "6-H8": {
+    "id": "6-H8",
+    "semana": 6,
+    "hito": "H8",
+    "estado": "pendiente",
+    "avance": 0,
+    "semana_pronostico": 7
+   },
+   "7-H5": {
+    "id": "7-H5",
+    "semana": 7,
+    "hito": "H5",
+    "estado": "hecho",
+    "avance": 100,
+    "semana_pronostico": 7
+   },
+   "7-H7": {
+    "id": "7-H7",
+    "semana": 7,
+    "hito": "H7",
+    "estado": "en_curso",
+    "avance": 20,
+    "semana_pronostico": 11
+   },
+   "7-H8": {
+    "id": "7-H8",
+    "semana": 7,
+    "hito": "H8",
+    "estado": "hecho",
+    "avance": 100,
+    "semana_pronostico": 7
+   },
+   "8-H7": {
+    "id": "8-H7",
+    "semana": 8,
+    "hito": "H7",
+    "estado": "en_curso",
+    "avance": 35,
+    "semana_pronostico": 11
+   },
+   "9-H7": {
+    "id": "9-H7",
+    "semana": 9,
+    "hito": "H7",
+    "estado": "en_curso",
+    "avance": 55,
+    "semana_pronostico": 11
+   },
+   "10-H7": {
+    "id": "10-H7",
+    "semana": 10,
+    "hito": "H7",
+    "estado": "en_curso",
+    "avance": 75,
+    "semana_pronostico": 11
+   },
+   "11-H7": {
+    "id": "11-H7",
+    "semana": 11,
+    "hito": "H7",
+    "estado": "hecho",
+    "avance": 100,
+    "semana_pronostico": 11
+   },
+   "11-H9": {
+    "id": "11-H9",
+    "semana": 11,
+    "hito": "H9",
+    "estado": "en_curso",
+    "avance": 30,
+    "semana_pronostico": 13
+   },
+   "12-H9": {
+    "id": "12-H9",
+    "semana": 12,
+    "hito": "H9",
+    "estado": "en_curso",
+    "avance": 70,
+    "semana_pronostico": 13
+   }
+  },
+  "gasto": {
+   "0": {
+    "id": "0",
+    "semana": 0,
+    "planeado": 0
+   },
+   "1": {
+    "id": "1",
+    "semana": 1,
+    "planeado": 20000,
+    "gastado": 22000
+   },
+   "2": {
+    "id": "2",
+    "semana": 2,
+    "planeado": 60000,
+    "gastado": 66000
+   },
+   "3": {
+    "id": "3",
+    "semana": 3,
+    "planeado": 140000,
+    "gastado": 150000
+   },
+   "4": {
+    "id": "4",
+    "semana": 4,
+    "planeado": 190000,
+    "gastado": 215000
+   },
+   "5": {
+    "id": "5",
+    "semana": 5,
+    "planeado": 245000,
+    "gastado": 270000
+   },
+   "6": {
+    "id": "6",
+    "semana": 6,
+    "planeado": 275000,
+    "gastado": 318000
+   },
+   "7": {
+    "id": "7",
+    "semana": 7,
+    "planeado": 315000,
+    "gastado": 362000
+   },
+   "8": {
+    "id": "8",
+    "semana": 8,
+    "planeado": 355000,
+    "gastado": 385000
+   },
+   "9": {
+    "id": "9",
+    "semana": 9,
+    "planeado": 370000,
+    "gastado": 405000
+   },
+   "10": {
+    "id": "10",
+    "semana": 10,
+    "planeado": 380000,
+    "gastado": 422000
+   },
+   "11": {
+    "id": "11",
+    "semana": 11,
+    "planeado": 390000,
+    "gastado": 440000
+   },
+   "12": {
+    "id": "12",
+    "semana": 12,
+    "planeado": 400000,
+    "gastado": 455000
+   }
+  },
+  "senales": {
+   "N1": {
+    "id": "N1",
+    "semana": 1,
+    "refs": [
+     "S3"
+    ],
+    "texto": "La documentación de avisos que tenemos es el manual de 2023, anterior a la migración de febrero.",
+    "fuente": "Reunión semanal con TI"
+   },
+   "N2": {
+    "id": "N2",
+    "semana": 2,
+    "refs": [
+     "S3",
+     "R2"
+    ],
+    "texto": "El evento de cambio de estatus no llega desde el portal del despacho; solo lo vemos en los siniestros que ajustamos en casa.",
+    "fuente": "Reunión semanal con TI"
+   },
+   "N3": {
+    "id": "N3",
+    "semana": 2,
+    "refs": [
+     "H2",
+     "R4"
+    ],
+    "texto": "La vacante del ejecutivo de GIB entra a la fila con las otras seis.",
+    "fuente": "Correo de Recursos Humanos"
+   },
+   "N4": {
+    "id": "N4",
+    "semana": 2,
+    "refs": [
+     "S4",
+     "R3"
+    ],
+    "texto": "Antes de cualquier envío queremos ver las plantillas. No podemos dar fecha.",
+    "fuente": "Correo de Legal"
+   },
+   "N5": {
+    "id": "N5",
+    "semana": 3,
+    "refs": [
+     "S3",
+     "R2"
+    ],
+    "texto": "El despacho actualiza el estatus en su portal una vez por semana, en lote.",
+    "fuente": "Llamada con el despacho"
+   },
+   "N6": {
+    "id": "N6",
+    "semana": 3,
+    "refs": [
+     "R2",
+     "I4"
+    ],
+    "texto": "Primera medición: 38% de los siniestros dentro del SLA de 10 días. El despacho cuestiona cómo se midió.",
+    "fuente": "Tablero de SLA"
+   },
+   "N7": {
+    "id": "N7",
+    "semana": 3,
+    "refs": [
+     "S4",
+     "R3"
+    ],
+    "texto": "Legal no ha respondido en 6 días hábiles.",
+    "fuente": "Seguimiento del PM"
+   },
+   "N8": {
+    "id": "N8",
+    "semana": 4,
+    "refs": [
+     "R4",
+     "S5"
+    ],
+    "texto": "GIB pidió reunión con dirección y preguntó por tres siniestros abiertos.",
+    "fuente": "Correo del ejecutivo de GIB"
+   },
+   "N9": {
+    "id": "N9",
+    "semana": 4,
+    "refs": [
+     "S6",
+     "H7"
+    ],
+    "texto": "Integrar el archivo diario del despacho no estaba en el estimado. Serían unos 180 mil MXN más.",
+    "fuente": "Reunión semanal con TI"
+   },
+   "N10": {
+    "id": "N10",
+    "semana": 5,
+    "refs": [
+     "S6",
+     "H7"
+    ],
+    "texto": "TI mueve la fecha de avisos completos por segunda vez.",
+    "fuente": "Reunión semanal con TI"
+   },
+   "N11": {
+    "id": "N11",
+    "semana": 6,
+    "refs": [
+     "R1",
+     "S1"
+    ],
+    "texto": "En la prueba, 4 de cada 10 clientes que reciben «sigue en revisión» llaman ese mismo día.",
+    "fuente": "Supervisoras del call center"
+   },
+   "N12": {
+    "id": "N12",
+    "semana": 6,
+    "refs": [
+     "R4",
+     "S5"
+    ],
+    "texto": "GIB pidió cotización a otra aseguradora.",
+    "fuente": "Corredor de GIB"
+   },
+   "N13": {
+    "id": "N13",
+    "semana": 6,
+    "refs": [
+     "I4",
+     "R2"
+    ],
+    "texto": "El despacho no envió el reporte semanal.",
+    "fuente": "Compras"
+   },
+   "N14": {
+    "id": "N14",
+    "semana": 7,
+    "refs": [
+     "R4",
+     "S5"
+    ],
+    "texto": "GIB avisa que no renovará en enero si no ve cambios.",
+    "fuente": "Reunión con GIB"
+   },
+   "N15": {
+    "id": "N15",
+    "semana": 9,
+    "refs": [
+     "R4"
+    ],
+    "texto": "GIB recibió el primer reporte quincenal de sus siniestros y acepta esperar a marzo.",
+    "fuente": "Ejecutivo de GIB"
+   },
+   "N16": {
+    "id": "N16",
+    "semana": 10,
+    "refs": [
+     "R2",
+     "I4"
+    ],
+    "texto": "El despacho pide revisar el SLA de 10 días; dice que con el volumen actual no es alcanzable.",
+    "fuente": "Compras"
+   }
+  },
+  "cambios": {}
+ }
+}
