@@ -37,7 +37,7 @@ En cada actividad, la última lámina de ronda o el guion dice las tres rutas: l
 | 7 | rojo | 34% | 44% | 19% | 41% | 47, rojo |
 | 12 | ámbar | 94% | 30% | 12% | 63%, ámbar | 31 |
 
-- Semana 6: 4 de 5 indicadores en rojo y «Falta pedir una decisión». Es el ejercicio.
+- Semana 6: 4 de 5 indicadores en rojo y «11 asuntos críticos siguen sin petición». Es el ejercicio.
 - Semana 7: se decide. Los avisos decían «sigue en revisión» y la gente seguía llamando; se cambia a fecha estimada y siguiente paso (en la prueba, las llamadas bajaron 31% contra 9%). El techo pasa de 400 a 520 mil MXN y los avisos completos de la semana 8 a la 11. Decide la Dirección de Experiencia del Cliente. El acta pasa a versión 2.
 - Semana 12: avisos en 94%, contactos en 30%. Sigue en ámbar por el despacho.
 - Quejas es lo que no debe empeorar.

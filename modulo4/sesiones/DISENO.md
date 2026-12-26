@@ -134,7 +134,7 @@ Las sesiones 2 a 6 no «construyen lo que falta»: usan la torre con datos del e
 | llegada | Las cuatro preguntas | 5 | |
 | repaso | ¿Qué cambia? con sus datos | 5 | |
 | peticion | De estatus a decisión | 12 | Faro, semana 6: falta pedir una decisión. El grupo la escribe; se compara con la semana 7 |
-| pedir | Actividad: pide una decisión y termina tu tarjeta | 28 | manos |
+| pedir | Actividad: pide una decisión y ensaya la respuesta | 28 | manos |
 | verde | Verde que no es verde | 8 | Avisos en 94% y quejas subiendo |
 | pausa | Pausa | 5 | |
 | reiniciar | Dos strikes y sesión nueva | 8 | En vivo: qué te faltaba saber → `MEMORIA.md` |
@@ -159,7 +159,7 @@ Las sesiones 2 a 6 no «construyen lo que falta»: usan la torre con datos del e
 | semana | Actividad: una semana completa | 35 | manos · mensajes → propuestas → aprobar → estado → petición |
 | pausa | Pausa | 5 | |
 | lecciones | Actividad: tres lecciones | 15 | manos · dos para el proyecto, una para Claude en `MEMORIA.md` |
-| muestra | Las torres | 20 | Seis equipos, tres minutos: las cuatro preguntas en voz alta |
+| muestra | Las torres | 20 | Por pares, en tres salas: tres minutos por equipo; el otro escribe la decisión que entendió y contesta con una letra |
 | sigue | Qué sigue | 4 | La torre el próximo lunes; el taller War Room va aparte |
 | evaluacion | Evaluación y encuesta | 8 | |
 | cierre | Cierre y foto | 5 | |

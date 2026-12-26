@@ -2,7 +2,7 @@
 
 ## Antes de clase
 
-1. Pestaña 1, la torre del curso (la de demostraciones). «Ver el ejemplo de Faro», escribe tu nombre y «Traer». Déjala en Inicio, semana 6: es para la petición de Faro. Después de esa demo, pásala a la semana 12 para «Verde que no es verde».
+1. Pestaña 1, la torre del curso (la de demostraciones). En «Ver el ejemplo de Faro», clic en «Semana 6», escribe tu nombre y «Traer». Déjala en Inicio: es para la petición de Faro. Después de esa demo, pásala a la semana 12 con el botón de arriba, para «Verde que no es verde».
 2. Pestaña 2, torre-borrador.html, el primer borrador de la torre. Trae Faro, avanza a la semana 12 y déjala en «Ver como patrocinador». No la recargues: al recargar vuelve a la semana 6.
 3. App de Claude, pestaña Code: una copia de la carpeta de arranque donde torre.html sea ese primer borrador. Es para la demo «¿Qué te faltaba saber?».
 4. Conversación de reserva en esa misma copia: antes de clase manda los tres mensajes de la lámina «En la sesión nueva, tres mensajes», con el caso de las quejas, y déjala abierta con la respuesta. Si en vivo tarda más de un minuto, enseñas esa.
@@ -118,6 +118,7 @@ Pide una decisión y ensaya la respuesta · escojan su ruta
 Hoja de su equipo: [enlace al documento del grupo]
 Si se atoran: 1) lean la hoja de sala; 2) pregúntenle a Claude «¿qué me falta?»; 3) pidan ayuda en Zoom.
 Dos minutos atorados: carpeta de rescate con el respaldo de su equipo: [enlace a la carpeta de rescate]
+La carpeta de rescate no trae su tarjeta propia. No la rehagan hoy: para pedir una decisión no hace falta.
 ```
 
 ### 19:53 · lámina 16 · Escriban la petición

@@ -4,8 +4,8 @@ Cada equipo sale con tres riesgos con señal temprana, dueño y respuesta, y con
 
 ## Antes de clase
 
-1. Pestaña 1, la torre del curso (la de demostraciones). Ábrela, clic en «Ver el ejemplo de Faro», escribe tu nombre y «Traer». Abre en la semana 6. Déjala ahí, en ¿Qué viene?: es para la demo de los riesgos.
-2. Pestaña 2, otra vez la torre del curso con Faro. Clic en «Semana siguiente» hasta que arriba diga Semana 8. Es para la demo del correo y para la minuta. No recargues la página: regresa a la semana 6.
+1. Pestaña 1, la torre del curso (la de demostraciones). Ábrela, en «Ver el ejemplo de Faro», clic en «Semana 6», escribe tu nombre y «Traer». Déjala en ¿Qué viene?: es para la demo de los riesgos.
+2. Pestaña 2, una copia de la torre del curso en otra carpeta, con Faro en la Semana 8. Es para la demo del correo y para la minuta.
 3. En la pestaña 2, entra a Mensajes. En «De dónde viene» escribe Despacho Ríos y en «Texto completo» pega arranque/datos/mensajes/semana-08-despacho.txt completo.
 4. Archivo de texto aparte, solo para ti, con las Respuestas A, B y C que vienen en las notas de esta sesión. La C contiene la trampa: nunca va al chat del grupo.
 5. Conversación nueva en la app de Claude. Ensaya una vez el correo del despacho: copia la instrucción, pégala y mira qué propone. Si lo que propone no te sirve para la demo, usa la Respuesta A. No apruebes nada en la pestaña 2 durante el ensayo; si aprobaste algo, usa «Deshacer».
@@ -564,8 +564,8 @@ ANTES DE SEGUIR: si los datos de su equipo están en la torre del curso, descarg
 
 PONER A FARO EN LA SEMANA 8
 a. Abran la torre del curso, no la de su equipo.
-b. Clic en «Ver el ejemplo de Faro». Si la torre ya tiene datos, primero ofrece descargar el respaldo: acepten. Escriban su nombre y clic en «Traer».
-c. Clic en «Semana siguiente» hasta que arriba diga Semana 8. Si recargan la página, vuelve a la 6.
+b. Vacía: en «Ver el ejemplo de Faro», clic en «Semana 8» y «Traer». Con Faro ya puesto: arriba, clic en «Semana 8».
+c. Con datos de su equipo: Datos → «Ver el ejemplo de Faro» → «Semana 8». Bajen el respaldo que les ofrece, escriban REEMPLAZAR y clic en «Reemplazar».
 
 LEER UN MENSAJE
 1. Mensajes: peguen el mensaje completo en «Texto completo». El de Faro es datos/mensajes/semana-08-minuta.txt

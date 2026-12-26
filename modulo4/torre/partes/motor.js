@@ -172,7 +172,7 @@ const Motor = (() => {
       const e = estadoEn(s, w), vencida = e.estado === 'sin_probar' && !vacio(s.semana_prueba) && s.semana_prueba < w;
       if (e.estado === 'roto' && !decidido(s.id, e.semana)) alerta('sup-' + s.id, 'critica', 'Un supuesto resultó falso', s.supuesto, `Si falla: ${s.si_falla || 'por confirmar'}`, [s.id], 'riesgos');
       if (e.estado === 'en_duda' && !decidido(s.id, e.semana)) alerta('sup-' + s.id, 'atencion', 'Un supuesto está en duda', s.supuesto, `Si falla: ${s.si_falla || 'por confirmar'}`, [s.id], 'riesgos');
-      if (vencida) alerta('sup-' + s.id, 'atencion', 'Prueba vencida', s.supuesto, `Había que probarlo en la semana ${s.semana_prueba}: ${s.prueba || 'prueba por definir'}. Responde: ${s.dueno || 'por confirmar'}.`, [s.id], 'riesgos');
+      if (vencida) alerta('sup-' + s.id, 'atencion', 'Prueba vencida', s.supuesto, `Había que probarlo en la semana ${s.semana_prueba}: ${String(s.prueba || "prueba por definir").replace(/[.]+$/, "")}. Responde: ${s.dueno || 'por confirmar'}.`, [s.id], 'riesgos');
       return { ...s, estado: e.estado, nota: e.nota, vencida };
     });
     const nombres = nombresDe(d);
@@ -200,10 +200,12 @@ const Motor = (() => {
       const ind = indicadores.find(x => x.id === c.indicador);
       if (!ind || ind.valor === null || w < (c.semana || 0)) return;
       const cumple = c.si === '<' ? ind.valor < c.valor : ind.valor > c.valor;
-      if (cumple && !decidido(ind.id, c.semana)) alerta('corte-' + i, 'critica', 'Se cumplió una condición de corte', c.texto, `${ind.nombre} está en ${formato(ind.valor, ind.unidad)}. El acta obliga a decidir si el proyecto sigue. Decide: ${f.decide || 'por confirmar'}.`, [ind.id], 'cambios');
+      if (cumple && !decidido(ind.id, c.semana)) alerta('corte-' + i, 'critica', 'Condición de corte', 'Se cumplió una condición de corte', `El acta dice: ${String(c.texto || '').replace(/[.]+$/, '')}. ${ind.nombre} está en ${formato(ind.valor, ind.unidad)}. El acta obliga a decidir si el proyecto sigue. Decide: ${f.decide || 'por confirmar'}.`, [ind.id], 'cambios');
     });
 
-    alertas.sort((a, b) => (a.sev === b.sev ? 0 : a.sev === 'critica' ? -1 : 1));
+    // primero la condición de corte: es la única que el acta obliga a decidir
+    const orden = a => (a.clave.startsWith('corte-') ? 0 : a.sev === 'critica' ? 1 : 2);
+    alertas.sort((a, b) => orden(a) - orden(b));
     const hayPulso = [...lista(d.mediciones), ...lista(d.avance), ...lista(d.gasto), ...lista(d.senales)].some(x => x.semana <= w);
     // si ningún indicador puede opinar todavía, la torre tampoco opina
     const mudos = indicadores.length > 0 && indicadores.every(i => GRISES.includes(i.color));

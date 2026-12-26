@@ -2,7 +2,7 @@
 
 ## Antes de clase
 
-1. Pestaña 1 (3 min): abre la torre terminada del curso, `torre-del-curso.html`. Clic en «Ver el ejemplo de Faro», escribe tu nombre y «Traer». Abre en la semana 6: clic en «Semana siguiente» hasta la 12 y déjala en Inicio. Es la de los límites en vivo; no la recargues. Descarga un respaldo desde Datos.
+1. Pestaña 1 (3 min): abre la torre terminada del curso, `torre-del-curso.html`. En «Ver el ejemplo de Faro», clic en «Semana 12», escribe tu nombre y «Traer». Déjala en Inicio. Es la de los límites en vivo. Descarga un respaldo desde Datos.
 2. Pestaña 2 (3 min): la misma torre, copiada a otra carpeta de tu computadora y con Faro en la semana 12. Es tu reserva; una torre en otra carpeta guarda sus datos aparte.
 3. Pestaña 3 (2 min): abre `torre-borrador.html`, trae el ejemplo de Faro y déjala en la semana 6, en ¿Vamos bien? Es la que se critica después de la pausa. No la enseñes antes.
 4. Carpeta de demostración (4 min): copia completa la carpeta de arranque y pon ahí `torre-borrador.html` con el nombre `torre.html`. Guarda en su carpeta `datos/` una captura de la pestaña 3 con el nombre `pantalla.png`. Abre esa carpeta en la app de Claude.
@@ -362,7 +362,7 @@ Pegar en el chat:
 
 ```text
 Tarea para el lunes 25, 30 minutos por equipo:
-1. Datos, 15 min: dos semanas de datos en sus tres indicadores, con su fuente. ¿El proyecto apenas empieza? Los que haya. Lo que falte lleva quién lo trae y la fecha del primer dato. No inventen ninguno.
+1. Datos, 15 min: dos semanas de datos en sus tres indicadores, con su fuente. ¿El proyecto apenas empieza? Los que haya. Lo que falte lleva quién lo trae y la fecha del primer dato. No inventen ninguno. Si ya los saben, sumen en ¿Vamos bien? cuánto llevan de su primera entrega y cuánto han gastado.
 2. Riesgos, 10 min: tres cosas que podrían salir mal en el proyecto, una línea cada una.
 3. Entrega de la torre, 5 min:
    a. Quien la tuvo pone el respaldo en la carpeta datos, comprime la carpeta completa y la manda.

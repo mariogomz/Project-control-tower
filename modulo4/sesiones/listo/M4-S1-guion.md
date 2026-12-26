@@ -6,7 +6,7 @@ La torre del equipo abre con su proyecto adentro y una tolerancia escrita.
 
 1. Dos días antes, operación pide a cada equipo una captura de la carpeta abierta en la app y marca una computadora con app por equipo. Al equipo que no tenga ninguna le pasa una persona con app antes de las 20:00. Si no se puede, trabaja con la carpeta de rescate, que abre sin la app.
 2. En una computadora con la app recién instalada: [Comprobar antes de clase: cuál es el nombre exacto del modo de permisos que deja trabajar a Claude sin detenerse, dónde se abre una sesión nueva, cómo se abre SPEC.md y si la construcción sigue con la pantalla apagada]. Escribe ese nombre en la lámina «20:18 · Que la construya» y en su mensaje.
-3. Abre la torre del curso en tu navegador: «Ver el ejemplo de Faro», tu nombre, «Traer». Déjala en Inicio, semana 6. Haz lo mismo con una copia en otra carpeta: es tu reserva.
+3. Abre la torre del curso en tu navegador: en «Ver el ejemplo de Faro», clic en «Semana 6», escribe tu nombre y «Traer». Déjala en Inicio. Haz lo mismo con una copia en otra carpeta: es tu reserva.
 4. Entrevista en vivo: copia la carpeta de arranque y crea datos/proyecto-demo.txt con este texto: «Proyecto inventado: Citas a tiempo. Clínicas Lumen. Decide: Directora de Operaciones. Hoy el 28% de los pacientes falta a su cita. Meta: 15%, para junio. Solución: recordatorios por WhatsApp. Costo estimado: 180 a 220 mil pesos. Autorizado: hasta 200 mil. Empieza el 1 de febrero de 2027 y dura 10 semanas. Lo que no debe empeorar: las quejas».
 5. Ensaya esa entrevista completa una vez y guarda el SPEC.md que salga: es tu reserva. Para la clase abre otra copia limpia.
 6. Descarga la carpeta de rescate desde el enlace que vas a mandar, descomprímela y abre su torre.html. Debe abrir vacía. Pon ese enlace y el de la carpeta de arranque en los mensajes de la hoja de operación.
@@ -142,9 +142,9 @@ Esto es la torre terminada, con los datos de Faro. Arriba, debajo del nombre, di
 
 Vamos con las tarjetas, una por una. ¿Vamos bien? «No. 4 de 5 indicadores en rojo.» Y nos da la razón: 31 por ciento de avisos. Ojo, la meta de 90 es para el final, nadie la esperaba hoy. Pero para la semana 6 debían ir en al menos 60, y van en 31. Ahí está lo que nos faltaba para votar.
 
-¿Qué viene? Tres riesgos altos. ¿Qué cambia? Nada espera respuesta, el acta sigue en su primera versión.
+¿Qué viene? Tres riesgos altos, y esta semana llegaron señales. ¿Qué cambia? Nada espera respuesta, el acta sigue en su primera versión.
 
-Y la última es la que más me importa. ¿Quién decide? «Falta pedir una decisión.» Once asuntos críticos, y nadie ha decidido nada.
+Y la última es la que más me importa. ¿Quién decide? «11 asuntos críticos siguen sin petición.» Nadie ha pedido nada, así que nadie ha decidido nada.
 
 [clic en «¿Vamos bien?» en el menú de arriba]
 
@@ -219,11 +219,11 @@ La hoja de medidas se llama SPEC.md, por especificación. Es un texto común y c
 
 Esta es la app. A la izquierda están mis conversaciones y aquí escribo. Mi proyecto de ejemplo también es inventado: unas clínicas donde hoy falta el 28 por ciento de los pacientes, y quieren bajar a 15.
 
-[Escribe y envía: /entrevista En `datos/` está el bloque POS de mi equipo. Pregúntame lo que falte.]
+[Escribe y envía: /entrevista En la carpeta datos está el bloque POS de mi equipo. Pregúntame lo que falte.]
 
 Mientras lee la carpeta, fíjense: la diagonal con una palabra llama a un procedimiento que ya viene en su carpeta. No tienen que explicarle cómo se hace una entrevista.
 
-[Lee en voz alta la primera pregunta y contesta en una frase. Tu respuesta a la mano: «Hasta 20 estamos tranquilos. Desde 20 el equipo avisa. Desde 25 ya no lo decidimos solos: ese día se entera la Directora de Operaciones». Si pregunta otra cosa, di «no sé, lo sabe la coordinadora de agenda».]
+[Lee en voz alta la primera pregunta y contesta en una frase. Tu respuesta a la mano: «Hasta 20 estamos tranquilos. Desde 20 el equipo lo atiende y se ve en la torre. Desde 25 ya no lo decidimos solos: ese día se entera la Directora de Operaciones». Si pregunta otra cosa, di «no sé, lo sabe la coordinadora de agenda».]
 
 No contesté «que mejore». Di un número y a quién le aviso. La segunda la contestan ustedes, en el chat.
 
@@ -349,7 +349,7 @@ ANUNCIO A TODAS LAS SALAS:
 Ronda 1, hasta las 20:14. Piloto envía el mensaje:
 
 /entrevista
-En `datos/` está el bloque POS de mi equipo. Pregúntame lo que falte.
+En la carpeta datos está el bloque POS de mi equipo. Pregúntame lo que falte.
 
 Datos contesta números y fuente. Patrocinador, los límites. Reloj, a quién se le avisa.
 
@@ -471,7 +471,7 @@ Si cuenta puro éxito: «¿Qué hubieras querido saber dos semanas antes?»]
 [HISTORIA DE RESERVA. Es un caso inventado y así se dice: «Les cuento un caso inventado, para practicar».
 Lo que miraban: una cadena de veinte tiendas cambia sus cajas de cobro. Cada lunes veían un número, tiendas instaladas. Iban ocho y el plan decía ocho. Todo verde.
 El momento de avisar: en soporte veían otro número, las llamadas por cajas trabadas. Pasaron de 10 a 40 por semana. Quien contestaba lo comentó en el pasillo. En la junta no salió, porque nadie había dicho cuántas eran demasiadas. Tres semanas después, una supervisora lo dijo en voz alta: «Con 40 llamadas, yo no abro otra tienda».
-Lo que se decidió: la Directora de Operaciones paró dos semanas las instalaciones, corrigieron la falla y siguieron. El límite que escribirían hoy: desde 15 llamadas el equipo avisa, desde 25 se detiene y decide ella.]
+Lo que se decidió: la Directora de Operaciones paró dos semanas las instalaciones, corrigieron la falla y siguieron. El límite que escribirían hoy: desde 15 llamadas lo atiende el equipo, desde 25 se detiene y decide ella.]
 
 [Con la historia de reserva te sobran cinco minutos. Haz estas cuatro preguntas, una por minuto, al chat: ¿Qué número avisó? ¿Quién lo vio primero y por qué no lo dijo en la junta? ¿Dónde habrías puesto tú el ámbar y el rojo? ¿A quién le tocaba decidir? Si prefieres contar un proyecto tuyo, que sea uno donde avisaste tarde.]
 
@@ -602,7 +602,7 @@ Ahora sin tocar la torre. ¿Y si fuera 75? Color, y quién se entera.
 
 [espera 10 segundos]
 
-Ámbar. La torre diría «Atención». El equipo avisa, y todavía lo resuelve solo.
+Ámbar. La torre diría «Atención». Se ve en la torre, y el equipo todavía lo resuelve solo.
 
 [Registra 55 igual que el primero. Debe verse «Fuera de tolerancia».]
 
@@ -638,7 +638,7 @@ PEGAR EN EL CHAT:
 En papel, cada quien por su lado:
 1. El número que mejor dice si su proyecto va bien, y su meta
 2. Cuánto debería marcar a la mitad del proyecto
-3. Ámbar desde: el equipo avisa y lo resuelve
+3. Ámbar desde: se ve en la torre y lo atiende el equipo
 4. Rojo desde: el equipo ya no decide solo
 5. Quién se entera, por su puesto
 Reloj: escribe tu equipo y si Claude «terminó» o «sigue».

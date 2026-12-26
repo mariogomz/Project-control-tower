@@ -4,8 +4,8 @@ Una semana completa cerrada con un mensaje real, una decisión que ya se puede r
 
 ## Antes de clase
 
-1. Pestaña 1, la torre del curso (la de demostraciones). Clic en «Ver el ejemplo de Faro», escribe tu nombre y «Traer». Abre en la semana 6. Déjala ahí: es para la demo de «¿Sirvió?».
-2. Pestaña 2, una copia de la torre del curso en otra carpeta, con Faro. Clic en «Semana siguiente» hasta que arriba diga Semana 8. No la recargues: regresa a la semana 6. En Datos, «Descargar respaldo».
+1. Pestaña 1, la torre del curso (la de demostraciones). En «Ver el ejemplo de Faro», clic en «Semana 6», escribe tu nombre y «Traer». Déjala ahí: es para la demo de «¿Sirvió?».
+2. Pestaña 2, una copia de la torre del curso en otra carpeta, con Faro en la Semana 8. En Datos, «Descargar respaldo».
 3. Carpeta de la demo: una copia nueva de la carpeta de arranque. Pon ese respaldo en datos/ y deja en datos/mensajes solo semana-08-minuta.txt. Ábrela en la app de Claude.
 4. Ensaya ahí /semana una vez y mide cuánto tarda (en las pruebas, alrededor de un minuto). Debe salir un cambio con la cita «Piden un reporte cada semana, no cada quince días.». Copia el archivo de datos/propuestas a otro lugar: es tu reserva. Borra el original y cierra esa conversación.
 5. Cuatro enlaces listos: la página «Tu lunes en 15 minutos» (tu-lunes.md), la carpeta de rescate, las tres hojas de sala y el enlace único de evaluación y encuesta. Ábrelos en una ventana sin sesión iniciada, una semana antes. [Comprobar antes de clase: los cuatro abren sin pedir permisos]
@@ -147,11 +147,11 @@ Les pregunto a ustedes. Pasan cinco semanas. ¿De qué color está el proyecto e
 
 `0:12:00` · 3.5 min
 
-[Comparte la pestaña 1. Está en la semana 6. Un clic en la flecha «Semana siguiente». Clic en «¿Quién decide?». Baja hasta «Decisiones tomadas» y señala «Cambiar el aviso».]
+[Comparte la pestaña 1. Está en la semana 6. Clic en «Semana 7», arriba. Clic en «¿Quién decide?». Baja hasta «Decisiones tomadas» y señala «Cambiar el aviso».]
 
 Aquí está la decisión de la semana siete. Lean la línea de abajo: se revisa en la semana once. Cuando la registraron, alguien contestó dos preguntas: qué número debería moverse y cuándo volvemos a verlo. Es como la cita de control con el médico. La receta sola no te dice si te curaste.
 
-[Clic en «Semana siguiente» cinco veces, hasta la semana 12. Cuenta en voz alta. Quédate en «Decisiones tomadas».]
+[Clic en «Semana 12», arriba. Quédate en «Decisiones tomadas».]
 
 Misma decisión, semana doce. Ahora la torre dice que los contactos que preguntan por estatus pasaron de cuarenta y cuatro a treinta por ciento: mejoró.
 
@@ -303,7 +303,7 @@ PEGAR EN EL CHAT:
 Actividad 1: cierren una semana completa. 35 minutos, cuatro rondas.
 Su hoja de sala y la página «Tu lunes en 15 minutos» van aquí: [Comprobar antes de clase: los dos enlaces]
 · Base: UN mensaje de su proyecto, de principio a fin.
-· No trajeron mensaje: carpeta de rescate [Comprobar antes de clase: enlace]. En Datos, «Ver el ejemplo de Faro»; avancen hasta que arriba diga Semana 8, descarguen ese respaldo y usen semana-08-despacho.txt.
+· No trajeron mensaje: carpeta de rescate [Comprobar antes de clase: enlace]. En Datos, «Ver el ejemplo de Faro» y «Sí, traerlo»; avancen con la flecha hasta la Semana 8, descarguen ese respaldo y usen semana-08-despacho.txt.
 · Reto, si acaban antes de la ronda 4: un segundo mensaje.
 ¿Atorados? 1) la hoja de sala; 2) pregúntenle a Claude «¿qué me falta?»; 3) pidan ayuda en Zoom. A los dos minutos, carpeta de rescate.
 
@@ -412,7 +412,7 @@ OPERACIÓN: A los 4 minutos, a todas las salas: «Mitad. Ya deberían ir en la d
 ANUNCIO A TODAS LAS SALAS:
 RONDA 4 · 8 minutos · Cierren la semana. Tres cosas, en este orden:
 1. Datos: su tarjeta propia, la próxima entrega y el gasto de la semana.
-2. Petición: ¿ya contestaron? Botón «Responder» (en la carpeta de rescate puede decir «Registrar respuesta»). Si no, relean: ¿sus números siguen siendo ciertos?
+2. Petición: ¿ya contestaron? Botón «Responder». Si no, relean: ¿sus números siguen siendo ciertos?
 3. ¿Sirvió?: en una decisión ya tomada, qué indicador debe moverse y en qué semana se revisa. Si aún no hay resultado, hoy solo se apunta la fecha.
 Si está dentro y se prevé que siga dentro, lo resuelve el equipo. Si salió o se prevé que salga, se pide una decisión.
 Al final, descarguen el respaldo.

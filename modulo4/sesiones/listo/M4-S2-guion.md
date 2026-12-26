@@ -4,7 +4,7 @@ La torre del equipo tiene tres indicadores con límites y fuente. Al cruzar un l
 
 ## Antes de clase
 
-1. Pestaña 1 (3 min): abre la torre terminada del curso, `torre-del-curso.html`. Clic en «Ver el ejemplo de Faro», escribe tu nombre y «Traer». Abre en la semana 6: clic en «Semana siguiente» hasta la 12 y déjala en Inicio. Es la de los límites en vivo; no la recargues. Descarga un respaldo desde Datos.
+1. Pestaña 1 (3 min): abre la torre terminada del curso, `torre-del-curso.html`. En «Ver el ejemplo de Faro», clic en «Semana 12», escribe tu nombre y «Traer». Déjala en Inicio. Es la de los límites en vivo. Descarga un respaldo desde Datos.
 2. Pestaña 2 (3 min): la misma torre, copiada a otra carpeta de tu computadora y con Faro en la semana 12. Es tu reserva; una torre en otra carpeta guarda sus datos aparte.
 3. Pestaña 3 (2 min): abre `torre-borrador.html`, trae el ejemplo de Faro y déjala en la semana 6, en ¿Vamos bien? Es la que se critica después de la pausa. No la enseñes antes.
 4. Carpeta de demostración (4 min): copia completa la carpeta de arranque y pon ahí `torre-borrador.html` con el nombre `torre.html`. Guarda en su carpeta `datos/` una captura de la pestaña 3 con el nombre `pantalla.png`. Abre esa carpeta en la app de Claude.
@@ -208,7 +208,7 @@ Mientras corren hacia su meta, ¿qué se puede romper en su proyecto sin que nad
 
 `0:22:00` · 4 min
 
-[Comparte la pestaña 1: Faro, semana 12. Quédate en Inicio.]
+[Comparte la pestaña 1: Faro, semana 12. Quédate en Inicio. Arriba sale una pregunta, «¿Sirvió?»: hoy no la contestes, es de la sesión 6.]
 Faro, semana doce. Arriba dice «Atención». ¿Vamos bien? «Con cuidado. 1 de 5 en atención.» ¿Quién decide? «El equipo, dentro de su margen.» Los avisos van en 94.
 El lunes ya cruzaron una tolerancia. Hoy lo hacemos con apuesta: antes de cada clic, ustedes me dicen qué va a pasar.
 [Entra a ¿Vamos bien? En «Siniestros abiertos que reciben aviso», clic en «Registrar dato». Escribe 79, sin guardar.]
@@ -218,7 +218,7 @@ El indicador pasó a ámbar y ahora son 2 de 5. Pero el proyecto ya estaba en at
 [Vuelve a ¿Vamos bien?, «Registrar dato», escribe 58, sin guardar.]
 Ahora 58, debajo del límite rojo. ¿Qué va a cambiar? Digan todo lo que se les ocurra.
 [espera 10 segundos. «Guardar», «Reemplazar». Ve a Inicio despacio y quédate callado cinco segundos.]
-Miren. «Fuera de tolerancia». ¿Vamos bien? «No. 1 de 5 indicadores en rojo.» Y la cuarta tarjeta: «Falta pedir una decisión.»
+Miren. «Fuera de tolerancia». ¿Vamos bien? «No. 1 de 5 indicadores en rojo.» Y la cuarta tarjeta: «1 asunto crítico sigue sin petición.» Falta pedir una decisión.
 Yo escribí un solo número. Cambiaron el color, el estado y quién tiene que decidir. Nadie tuvo que atreverse a decir «estamos en rojo». La regla lo dijo. Y la junta ya no discute si estamos en rojo: discute qué hacemos.
 [Registra 94, «Guardar», «Reemplazar». Vuelve a «Atención», 1 de 5.]
 Y lo dejo como estaba. El dato de prueba nunca se queda.
@@ -400,7 +400,7 @@ Los demás: va a registrar un dato que pasa el rojo. En el chat, antes de que gu
 Ahora el grupo: una pregunta de patrocinador, en el chat.
 [espera 20 segundos y lee dos. Si nadie escribe: «¿De qué fecha es ese dato?». El equipo contesta una, en una frase.]
 Gracias. Regresen el dato real antes de cerrar la torre. El color se ve fácil. La decisión la tuvieron que pensar.
-[Si el equipo no puede compartir: cruza tú las quejas en Faro, semana 12, de 31 a 47. El inicio dice «No. 1 de 5 indicadores en rojo» y «Falta pedir una decisión». Regresa el 31.]
+[Si el equipo no puede compartir: cruza tú las quejas en Faro, semana 12, de 31 a 47. El inicio dice «No. 1 de 5 indicadores en rojo» y «1 asunto crítico sigue sin petición». Regresa el 31.]
 
 OPERACIÓN: Dale permiso de compartir pantalla al equipo antes de que regresen las salas. Avisa a los 3 minutos: faltan las preguntas del grupo.
 
@@ -682,7 +682,7 @@ Ejemplo de Faro: «Con cuidado. Los avisos van en 94% según la bitácora de env
 `1:58:00` · 2 min
 
 Tres cosas, media hora en total, antes del lunes 25. Todo está en el chat.
-Primera: dos semanas de datos en sus tres indicadores. Si su proyecto apenas empieza, los que haya. Lo que falte lleva el nombre de quién lo trae y la fecha del primero.
+Primera: dos semanas de datos en sus tres indicadores. Si su proyecto apenas empieza, los que haya. Lo que falte lleva el nombre de quién lo trae y la fecha del primero. Y si ya lo saben, cuánto llevan de su primera entrega y cuánto han gastado.
 Segunda: tres cosas que podrían salir mal. Una línea cada una, sin tabla ni calificación. Escriban las que de verdad les quitan el sueño: el lunes esa lista es la materia prima.
 Tercera: la entrega. Quien hoy fue Piloto manda la carpeta completa, con el respaldo adentro. Quien la recibe la abre y comprueba que dice el nombre de su proyecto. No lo dejen para el lunes en la noche.
 ¿Quién la recibe en su equipo? Escriban el nombre en el chat antes de irse.
@@ -694,7 +694,7 @@ OPERACIÓN: Pega la tarea y nombra por equipo a quien recibe la carpeta. Si a un
 
 PEGAR EN EL CHAT:
 Tarea para el lunes 25, 30 minutos por equipo:
-1. Datos, 15 min: dos semanas de datos en sus tres indicadores, con su fuente. ¿El proyecto apenas empieza? Los que haya. Lo que falte lleva quién lo trae y la fecha del primer dato. No inventen ninguno.
+1. Datos, 15 min: dos semanas de datos en sus tres indicadores, con su fuente. ¿El proyecto apenas empieza? Los que haya. Lo que falte lleva quién lo trae y la fecha del primer dato. No inventen ninguno. Si ya los saben, sumen en ¿Vamos bien? cuánto llevan de su primera entrega y cuánto han gastado.
 2. Riesgos, 10 min: tres cosas que podrían salir mal en el proyecto, una línea cada una.
 3. Entrega de la torre, 5 min:
    a. Quien la tuvo pone el respaldo en la carpeta datos, comprime la carpeta completa y la manda.

@@ -4,7 +4,7 @@ Un cambio con impactos y decisión, el acta en versión 2 y la primera tarjeta p
 
 ## Antes de clase
 
-1. Pestaña 1, la torre del curso. Ábrela, clic en «Ver el ejemplo de Faro», escribe tu nombre y «Traer». Abre en la semana 6. Avanza con la flecha hasta la semana 8 y déjala ahí. Si recargas la página, regresa a la 6 y hay que avanzar otra vez.
+1. Pestaña 1, la torre del curso. Ábrela, en «Ver el ejemplo de Faro», clic en «Semana 8», escribe tu nombre y «Traer».
 2. En esa pestaña, semana 8: ¿Qué cambia?, «Registrar solicitud», y captura la petición del despacho. Los siete textos son los del chat de la lámina «Un cambio de principio a fin». Guarda. Debe decir «1 cambio espera respuesta.». No la resuelvas: eso se hace en vivo.
 3. Tu red de seguridad: en Datos, «Descargar respaldo». Copia la torre a otra carpeta, ábrela ahí, trae ese respaldo y déjala en otra pestaña. Cada carpeta guarda sus propios datos.
 4. Carpeta de demostración: una copia de la carpeta de rescate, con la torre construida y vacía. No le cargues el ejemplo de Faro: en nuestra prueba, la tarjeta nueva no se mostró mientras el ejemplo estaba puesto.
@@ -249,7 +249,7 @@ UN CAMBIO DE PRINCIPIO A FIN · escojan su ruta
 
 ¿No es decisión real? En «Quién lo decidió» escriban: Ensayo, no autorizado
 
-¿No traen ningún cambio? En la carpeta de rescate: «Ver el ejemplo de Faro», avancen a la semana 8 y registren este:
+¿No traen ningún cambio? En la carpeta de rescate, Datos: «Ver el ejemplo de Faro» y «Sí, traerlo»; avancen con la flecha a la semana 8 y registren este:
 Qué piden: Ampliar el contrato del despacho para cubrir fines de semana
 Quién lo pide: Coordinación, Despacho Ríos
 Alcance: Entra algo que el acta dejó fuera: renegociar el contrato del despacho.
@@ -756,7 +756,7 @@ ENTREGA DE LA TORRE
 2. Piloto del lunes: descomprime la carpeta y ábrela en la app de Claude.
 3. Piloto del lunes: abre la torre, entra a Datos, «Abrir archivo» y elige el respaldo. ¿Se ve el nombre de su proyecto? Contesta LISTO en el grupo del equipo.
 
-¿La tarjeta no quedó? Constrúyanla primero, antes de entregar.
+¿La tarjeta no quedó? Constrúyanla si les alcanza el tiempo. Para la próxima sesión no es obligatoria: lo que sí hace falta es su torre con datos.
 
 SI QUIEREN UN RETO
 Pidan a otro equipo un dato que rompa su tarjeta. Anoten qué no avisó.

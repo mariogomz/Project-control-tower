@@ -102,7 +102,7 @@ const caso = (que, ok, nota) => { ok ? bien++ : mal++; console.log((ok ? 'bien  
     await llenar(p, { solicitud: 'Agregar una sede' }); await p.locator('#cajon').getByLabel('Quién lo pide').fill('Operación'); await guardar(p);
     const falla = await p.locator('#cajon form').count() ? await texto(p, '#cajon') : ''; const id = await p.evaluate(() => Motor.lista(d.cambios).find(c => c.solicitud === 'Agregar una sede')?.id); caso('Se registra el cambio', !!id, falla.slice(0, 300));
     await foto(p, 'cambios-8', true);
-    await clic(p, 'Crear petición de Agregar una sede'); caso('6 · Del cambio sale una petición en pregunta', /^¿.*\?$/.test(await p.locator('#c-pido').inputValue()));
+    await clic(p, 'Pedir una decisión de Agregar una sede'); caso('6 · Del cambio sale una petición en pregunta', /^¿.*\?$/.test(await p.locator('#c-pido').inputValue()));
     await p.locator('#c-pido').fill('Agregar una sede'); if (await p.locator('#c-recomendacion').count()) await p.locator('#c-recomendacion').fill('Aprobarlo'); await guardar(p);
     caso('6 · Sin pregunta no se guarda', await p.locator('#cajon form').count() === 1, await texto(p, '#cajon')); await p.locator('#c-pido').fill('¿Agregamos una sede?'); await foto(p, 'forma-peticion'); await guardar(p);
     await ir(p, 'decidir'); let t = await texto(p); caso('6 · Las opciones llevan letra', /A[.\s]+Aprobarlo/.test(t) && /B[.\s]+No aprobarlo/.test(t) && /Contesta con una letra/.test(t), t.slice(0, 500));

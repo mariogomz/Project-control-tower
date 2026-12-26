@@ -4,7 +4,7 @@
 
 1. Dos días antes, operación pide a cada equipo una captura de la carpeta abierta en la app y marca una computadora con app por equipo. Al equipo que no tenga ninguna le pasa una persona con app antes de las 20:00. Si no se puede, trabaja con la carpeta de rescate, que abre sin la app.
 2. En una computadora con la app recién instalada: [Comprobar antes de clase: cuál es el nombre exacto del modo de permisos que deja trabajar a Claude sin detenerse, dónde se abre una sesión nueva, cómo se abre SPEC.md y si la construcción sigue con la pantalla apagada]. Escribe ese nombre en la lámina «20:18 · Que la construya» y en su mensaje.
-3. Abre la torre del curso en tu navegador: «Ver el ejemplo de Faro», tu nombre, «Traer». Déjala en Inicio, semana 6. Haz lo mismo con una copia en otra carpeta: es tu reserva.
+3. Abre la torre del curso en tu navegador: en «Ver el ejemplo de Faro», clic en «Semana 6», escribe tu nombre y «Traer». Déjala en Inicio. Haz lo mismo con una copia en otra carpeta: es tu reserva.
 4. Entrevista en vivo: copia la carpeta de arranque y crea datos/proyecto-demo.txt con este texto: «Proyecto inventado: Citas a tiempo. Clínicas Lumen. Decide: Directora de Operaciones. Hoy el 28% de los pacientes falta a su cita. Meta: 15%, para junio. Solución: recordatorios por WhatsApp. Costo estimado: 180 a 220 mil pesos. Autorizado: hasta 200 mil. Empieza el 1 de febrero de 2027 y dura 10 semanas. Lo que no debe empeorar: las quejas».
 5. Ensaya esa entrevista completa una vez y guarda el SPEC.md que salga: es tu reserva. Para la clase abre otra copia limpia.
 6. Descarga la carpeta de rescate desde el enlace que vas a mandar, descomprímela y abre su torre.html. Debe abrir vacía. Pon ese enlace y el de la carpeta de arranque en los mensajes de la hoja de operación.
@@ -99,7 +99,7 @@ Pegar en el chat:
 
 ```text
 /entrevista
-En `datos/` está el bloque POS de mi equipo. Pregúntame lo que falte.
+En la carpeta datos está el bloque POS de mi equipo. Pregúntame lo que falte.
 ```
 
 ### 20:03 · lámina 17 · Si algo se atora, no se detengan
@@ -127,7 +127,7 @@ Anuncio a todas las salas:
 Ronda 1, hasta las 20:14. Piloto envía el mensaje:
 
 /entrevista
-En `datos/` está el bloque POS de mi equipo. Pregúntame lo que falte.
+En la carpeta datos está el bloque POS de mi equipo. Pregúntame lo que falte.
 
 Datos contesta números y fuente. Patrocinador, los límites. Reloj, a quién se le avisa.
 ```
@@ -247,7 +247,7 @@ Pegar en el chat:
 En papel, cada quien por su lado:
 1. El número que mejor dice si su proyecto va bien, y su meta
 2. Cuánto debería marcar a la mitad del proyecto
-3. Ámbar desde: el equipo avisa y lo resuelve
+3. Ámbar desde: se ve en la torre y lo atiende el equipo
 4. Rojo desde: el equipo ya no decide solo
 5. Quién se entera, por su puesto
 Reloj: escribe tu equipo y si Claude «terminó» o «sigue».

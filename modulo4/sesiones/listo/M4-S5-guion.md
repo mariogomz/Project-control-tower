@@ -4,7 +4,7 @@ Al terminar: una petición con fecha, opciones con letra y recomendación; otra 
 
 ## Antes de clase
 
-1. Pestaña 1, la torre del curso (la de demostraciones). «Ver el ejemplo de Faro», escribe tu nombre y «Traer». Déjala en Inicio, semana 6: es para la petición de Faro. Después de esa demo, pásala a la semana 12 para «Verde que no es verde».
+1. Pestaña 1, la torre del curso (la de demostraciones). En «Ver el ejemplo de Faro», clic en «Semana 6», escribe tu nombre y «Traer». Déjala en Inicio: es para la petición de Faro. Después de esa demo, pásala a la semana 12 con el botón de arriba, para «Verde que no es verde».
 2. Pestaña 2, torre-borrador.html, el primer borrador de la torre. Trae Faro, avanza a la semana 12 y déjala en «Ver como patrocinador». No la recargues: al recargar vuelve a la semana 6.
 3. App de Claude, pestaña Code: una copia de la carpeta de arranque donde torre.html sea ese primer borrador. Es para la demo «¿Qué te faltaba saber?».
 4. Conversación de reserva en esa misma copia: antes de clase manda los tres mensajes de la lámina «En la sesión nueva, tres mensajes», con el caso de las quejas, y déjala abierta con la respuesta. Si en vivo tarda más de un minuto, enseñas esa.
@@ -49,7 +49,7 @@ Piloto de hoy (quien recibió la torre el miércoles): ábrela ahora. ¿Arriba s
 
 `0:02:00` · 1 min
 
-Las cuatro preguntas de siempre. Las tres primeras ya las contesta su torre: tienen límites, tienen señales, tienen un cambio decidido.
+Las cuatro preguntas de siempre. Las tres primeras ya las contesta su torre: tienen límites, tienen señales, tienen un cambio con su impacto a la vista. Si lo del miércoles fue ensayo y lo deshicieron, el cambio sigue esperando respuesta: hoy lo pueden pedir.
 Hoy encendemos la cuarta: ¿quién decide? La regla es una sola y está abajo. Si está dentro y se prevé que siga dentro, lo resuelve el equipo, y nadie molesta al patrocinador. Si salió o se prevé que salga, se pide una decisión. No se avisa: se pide.
 Esto no es un método nuevo. Son las preguntas del seguimiento de siempre, con las tolerancias de PRINCE2.
 
@@ -133,8 +133,8 @@ Eres la Dirección de Experiencia del Cliente de Faro y abres esta pantalla. ¿Q
 
 `0:11:30` · 1 min
 
-Esta es la pantalla que contesta quién decide. La parte de arriba está vacía. Y miren el detalle de abajo: el primer asunto está en rojo desde la semana cuatro. Van dos semanas en rojo y nadie levantó la mano.
-[La alerta «Se cumplió una condición de corte» está más abajo y no sale en la imagen. Si preguntan, enséñala en la pestaña 1.]
+Esta es la pantalla que contesta quién decide. La parte de arriba está vacía. Y miren el primer renglón de abajo: se cumplió la condición de corte que el propio equipo firmó en su acta. Otro asunto lleva en rojo desde la semana cuatro. Nadie levantó la mano.
+[Señala el primer renglón de «Lo que se salió de su margen»: «Se cumplió una condición de corte».]
 ¿Les suena? El reporte sale puntual cada viernes, con el rojo bien pintado. Todos lo vieron. Todos supusieron que alguien más estaba en eso. Un reporte informa. Una petición le pone nombre y fecha a la respuesta.
 
 ### 11. Una petición trae cinco cosas
@@ -176,7 +176,7 @@ Recomiendo ___ porque ___
 
 `0:17:30` · 3 min
 
-[Pestaña 1: torre del curso, Faro, semana 6. Clic en ¿Quién decide? y luego en Pedir decisión, el botón verde de arriba.]
+[Pestaña 1: torre del curso, Faro, semana 6. Clic en ¿Quién decide? y luego en Pedir una decisión, el botón verde de arriba.]
 La torre ya puso a quién y para qué semana, porque salen del acta. Voy a guardar sin escribir nada.
 [Clic en Guardar. Debe verse «Falta este dato».]
 No me deja. Una petición a medias no entra.
@@ -186,10 +186,10 @@ Esto ve la Dirección. Lo primero ya no es el problema: es la pregunta. Debajo, 
 ¿Cambió el color?
 [espera 5 segundos; respuesta probable: «no». Si nadie contesta, señala «Fuera de tolerancia»]
 Sigue en rojo. Pedir no arregla el número. Ahora alguien tiene que contestar, y tiene fecha.
-[Clic en Volver y luego en Inicio. En ¿Quién decide? debe verse «1 petición espera respuesta» y cuántos asuntos críticos siguen sin petición. Comprobar antes de clase: qué número sale.]
+[Clic en Volver y luego en Inicio. En ¿Quién decide? debe verse «1 petición espera respuesta. 9 asuntos críticos siguen sin petición.» si la petición se apoya en el indicador de avisos.]
 Y una petición no tapa lo demás. Los otros asuntos críticos siguen contados.
 [Ve a Datos, Historial, y clic en Deshacer en «Agregó la petición».]
-[Si falla: di «les enseño cómo se ve ya contestada» y pasa a la siguiente lámina.]
+[Si falla: comparte las imágenes de reserva M4-S5-peticion-guardada.png y M4-S5-inicio-con-peticion.png, y pasa a la siguiente lámina.]
 
 OPERACIÓN: Pega el modelo cuando la petición ya esté guardada en pantalla, no antes. Les sirve de ejemplo en su sala.
 
@@ -241,6 +241,7 @@ Pide una decisión y ensaya la respuesta · escojan su ruta
 Hoja de su equipo: [enlace al documento del grupo]
 Si se atoran: 1) lean la hoja de sala; 2) pregúntenle a Claude «¿qué me falta?»; 3) pidan ayuda en Zoom.
 Dos minutos atorados: carpeta de rescate con el respaldo de su equipo: [enlace a la carpeta de rescate]
+La carpeta de rescate no trae su tarjeta propia. No la rehagan hoy: para pedir una decisión no hace falta.
 
 ### 16. Escriban la petición
 
@@ -337,7 +338,7 @@ No siempre es mentira. Muchas veces nadie mintió: todos miraron el número que 
 
 `0:51:30` · 3.5 min
 
-[Pestaña 1, torre del curso, Faro en la semana 12. Si no está ahí, avanza con «Semana siguiente». Clic en ¿Vamos bien?]
+[Pestaña 1, torre del curso, Faro en la semana 12. Si no está ahí, clic en «Semana 12», arriba. Clic en ¿Vamos bien?]
 Semana doce. Los avisos, que eran el problema, ya van en 94%. Las llamadas bajaron. Uno diría: listo, aplausos.
 Ahora vamos a suponer algo que en Faro no pasó. Los avisos llegan, pero con fechas que no se cumplen, y la gente se queja más.
 [En el renglón Quejas formales por semana, clic en Registrar dato. Valor: 52. Guardar. La torre avisa que la semana 12 ya tiene 31 quejas; clic en Reemplazar.]
@@ -345,7 +346,7 @@ Ahora vamos a suponer algo que en Faro no pasó. Los avisos llegan, pero con fec
 Los avisos siguen en 94%. ¿De qué color está el proyecto? Al chat.
 [espera 10 segundos; respuesta probable: dividida entre ámbar y rojo. Si nadie contesta, sigue]
 [Clic en Inicio. Debe verse «Fuera de tolerancia» y «No. 1 de 5 indicadores en rojo».]
-Rojo. Un solo rojo basta. Y este nadie lo buscaba, porque todos miraban los avisos. Y abajo volvió la frase: falta pedir una decisión.
+Rojo. Un solo rojo basta. Y este nadie lo buscaba, porque todos miraban los avisos. Y abajo avisa que un asunto crítico sigue sin petición.
 [Clic en ¿Quién decide? y en Ver como patrocinador. Baja despacio.]
 Aquí se ve todo: arriba, en «Por qué», las quejas; abajo, en «Los números», los cinco indicadores.
 [Cambia a la pestaña 2, el primer borrador, misma vista.]

@@ -418,8 +418,8 @@ def hojas(ses):
     r = []
     for b in ses['bloques']:
         ls = [l for l in ses['laminas'] if l.get('bloque') == b['id']]
-        if not any(l['tipo'] == 'ronda' for l in ls): continue
         acts = [l for l in ls if l['tipo'] == 'actividad']
+        if not any(l['tipo'] == 'ronda' and not str(l.get('ronda', '')).startswith('del grupo') for l in ls): continue  # lo que se hace en grupo no lleva hoja de sala
         r.append({'sesion': ses['sesion'], 'titulo': acts[0]['titulo'] if acts else b['nombre'], 'dura': f'{b["min"]:g}',
                   'archivo': str(SALIDA / 'hojas' / f'M4-S{ses["sesion"]}-{b["id"]}.png'),
                   'partes': [{k: l[k] for k in ('prompt', 'ronda', 'titulo', 'dura', 'pantalla', 'equipo', 'listo', 'pantalla_titulo', 'equipo_titulo') if k in l}
