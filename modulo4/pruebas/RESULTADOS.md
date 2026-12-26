@@ -7,6 +7,7 @@ Agentes sin contexto hicieron de equipo: recibieron la carpeta inicial, contesta
 | Qué recibió Claude | Modelo | Minutos | Comprobaciones |
 |---|---|---|---|
 | Carpeta inicial, con navegador | Opus | 16.4 | 24 de 24 |
+| Carpeta inicial corregida, con navegador | Opus | 15.4 | 24 de 24 |
 | Carpeta inicial, sin navegador | Opus | 15.9 | 24 de 24 |
 | Carpeta inicial, sin navegador | Sonnet | 12.8 | 24 de 24 |
 | Carpeta sin los cimientos (guardado, autorrevisión y aspecto) | Opus | 16.5 | 21 de 24 |
@@ -34,6 +35,10 @@ La segunda tardó la mitad y se ve bien. Lo que le falta no se nota hasta que se
 | Indicadores | 9.3 |
 | Riesgos | 4.9 |
 | Cambios | 4.6 |
+| Decidir | 5.1 |
+| Mensajes | 10.5 |
+
+En total, 34 minutos repartidos en cinco pedidos. La torre terminada pasó 24 de 24.
 
 ## Qué aprendimos
 

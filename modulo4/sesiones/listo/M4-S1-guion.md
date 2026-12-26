@@ -564,7 +564,6 @@ Reloj, escribe en el chat el nombre del equipo y cuál torre van a usar: «la nu
 
 [Minuto 95.5, son las 21:05. Pega en el chat los pasos de Piloto.]
 
-
 [Si los límites ya venían de la entrevista: no los escriban de nuevo. Que los comparen con lo que puso cada quien en papel y decidan cuáles se quedan.]
 
 [Si preguntan de qué lado va el rojo: «¿Su número es mejor cuando sube o cuando baja?». Eso también se elige al editar el indicador. Si mejora al bajar, como las faltas a una cita, el rojo es más alto que el ámbar.]
