@@ -177,3 +177,63 @@ Las sesiones 2 a 6 no «construyen lo que falta»: usan la torre con datos del e
 | Un equipo no trae datos | Usa Faro con el mismo ejercicio; captura los suyos de tarea |
 | Falta la persona que tiene la app | Otra persona abre la carpeta y trae el respaldo |
 | La actividad se alarga | Se corta el micro abierto, nunca la pausa ni el cierre |
+
+## Revisión 1: lo que cambió después de la clase simulada
+
+Tres equipos, tres estudiantes sueltos y una persona que da la clase recorrieron las seis sesiones. Dejaron 193 hallazgos. Estas decisiones mandan sobre todo lo anterior.
+
+### Quien da la clase no trabaja de memoria
+
+- Cada sesión abre con `preparar`: lista numerada y corta. Qué pestañas, en qué semana, con qué archivo, y qué conversación de reserva.
+- Cada lámina con demo, salas, encuesta o pausa lleva `operacion`: lo que hace la persona de operación (salas, reloj, qué manda y cuándo).
+- Todo texto que se pega va completo en `chat`, en la lámina donde se manda. Prohibido «el texto de tus notas». El programa arma con eso la hoja de operación.
+- Las salas se avisan con «Anuncio a todas las salas»: el chat general no llega a las salas.
+- Visitas: quien da la clase pasa por las salas 1 a 3 y operación por las 4 a 6. En la segunda actividad se cambian.
+
+### El equipo no pierde el hilo dentro de la sala
+
+- Cada actividad tiene una **hoja de sala**, una imagen vertical que se lee en el teléfono. El programa la arma con las rondas, así que las rondas deben entenderse solas. Se manda 30 segundos antes de abrir salas.
+- Orden de ayuda, igual siempre: 1) la hoja de sala, 2) preguntarle a Claude «¿qué me falta?», 3) pedir ayuda en Zoom. **Dos minutos atorados y pasan a la carpeta de rescate.**
+- **Carpeta de rescate:** una carpeta igual a la de arranque con la torre ya construida. Acepta su respaldo y todas las órdenes (`/tarjeta`, `/critica`, `/semana`). Es para quien no terminó o rompió la suya. La torre del curso con Faro es la de las demostraciones; nadie carga ahí sus datos.
+- El puesto de Piloto cambia en cada sesión, obligatorio. **Entrega de la torre**, tres pasos: 1) quien la tuvo descarga el respaldo y manda la carpeta completa, comprimida; 2) quien la recibe la descomprime y la abre en la app; 3) trae el respaldo en Datos y comprueba que se ve el nombre del proyecto. Se hace de tarea y se comprueba en 3 minutos al llegar.
+- Hay dos personas que saben abrirla: Piloto de hoy y Piloto de la próxima. La segunda sigue los pasos en su equipo si tiene cuenta.
+- Cada ronda deja algo escrito de cada puesto. Nadie mira tres minutos a otra persona teclear.
+- El respaldo viaja siempre igual: **navegador → descarga → carpeta `datos/`**. Claude lee la carpeta, no la página. Si no se movió el archivo, Claude lee datos viejos.
+- Si Claude termina antes (entre 3 segundos y 4 minutos es lo normal), hay **segunda vuelta** escrita: otra persona maneja y se repite con otro caso.
+- Antes de leer la respuesta de Claude, el equipo **apuesta**: escribe la suya. Después compara.
+
+### Una sola regla para escalar
+
+«Si está dentro y se prevé que siga dentro, lo resuelve el equipo. Si salió o se prevé que salga, se pide una decisión.» Con esas palabras en las sesiones 3, 5 y 6.
+
+### Un hilo para las seis sesiones
+
+Faro, semana 6: debían ir en al menos 60% y van en 31%. La sesión 1 muestra el problema, la 2 pone el límite, la 3 busca la señal que avisó tarde, la 4 mide el cambio, la 5 pide la decisión y la 6 revisa si sirvió.
+
+### Atención
+
+- Después de la pausa se hace algo con las manos o con la voz antes de 8 minutos.
+- Cada bloque de más de 5 minutos hablados trae una apuesta, un voto o algo que escribir.
+- Cada sesión tiene un reto real para quien ya sabe, y una frase de rescate para quien llega tarde a Faro («Faro es una aseguradora inventada; sus clientes llaman porque no saben en qué va su siniestro»).
+
+### Proyectos que apenas empiezan
+
+- Un proyecto sin dato **no inventa uno**. Se prueba el límite con un dato de prueba, se dice en voz alta «es prueba» y se borra con «Borrar».
+- La torre muestra gris y «Todavía no se puede saber» mientras falte el dato, la meta o los límites, o mientras los límites aún no cuenten.
+- Si el primer dato real ya cae en rojo, el límite no se mueve. Se usa «Los límites cuentan desde la semana…» y se dice qué se espera a media carrera.
+- Si se cruza el límite y no cambia el color, casi siempre es porque los límites aún no cuentan: para la prueba se pone la semana actual y luego se regresa.
+
+## Contrato de la torre (lo que las láminas pueden dar por hecho)
+
+Vale para la torre del curso, la de rescate y la que construye cada equipo.
+
+1. **Indicador.** Campos: nombre, si es bueno que suba o que baje (obligatorio), unidad, línea base, meta, «Ámbar desde», «Rojo desde», «Si se pone rojo pedimos que…», fuente, dueño, cada cuándo, «Los límites cuentan desde la semana…».
+2. **Sin dato, sin meta o sin límites, o con límites que aún no cuentan: gris, «Todavía no se puede saber»**, y dice cuál de las razones es. La línea base nunca pinta color. Con todos los indicadores en gris, el estado general es gris.
+3. **Dato.** Capturar otra semana agrega; no mueve ni borra el anterior. Antes de guardar se ve la semana. Acepta «2 de 5» y propone 40% para confirmar. «Borrar» existe.
+4. **Rechazar** una propuesta pide el motivo. La última decisión se puede **Deshacer**.
+5. **Cambio.** «Aprobar» se queda apagado y dice qué falta hasta tener los cinco impactos, «Quién lo decidió» y «Cómo queda el acta». «Quién lo decidió» nunca viene lleno.
+6. **Petición.** «¿Qué pides?» debe ser una pregunta. Las opciones salen con letra (A, B, C) para poder contestar con una. Muestra con qué dato y de qué semana se escribió, y avisa «El número cambió» si ya no coincide. De un cambio se puede crear la petición, y la respuesta cierra los dos.
+7. **Decisión.** Pide qué indicador debe moverse y qué semana se revisa. Al llegar esa semana, Inicio pregunta «¿Sirvió?».
+8. **Inicio, ¿Quién decide?** Junta lo que espera respuesta y lo crítico que nadie ha pedido: «1 petición espera respuesta. 3 asuntos críticos siguen sin petición». Manda el peor color.
+9. **Mensajes.** Cada propuesta muestra su cita y la semana en que entrará, y esa semana se puede cambiar. Si el texto trae teléfono, correo o datos de salud, avisa. La señal temprana de cada riesgo y las peticiones abiertas viajan en la instrucción que se copia.
+10. **Datos.** «Ver el ejemplo de Faro» está siempre; si ya hay datos, primero ofrece descargar el respaldo. El archivo se llama `respaldo-<proyecto>-<fecha>.json`.

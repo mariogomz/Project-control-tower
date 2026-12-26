@@ -5,11 +5,15 @@
     python3 modulo4/sesiones/armar.py 2          # solo la 2
     python3 modulo4/sesiones/armar.py 2 --revisar  # revisa tiempos y textos sin armar
 
-Sale en sesiones/listo/: la presentación (.pptx, con el guion en las notas), el guion (.md) y,
-al armar las seis, el minuto a minuto (.xlsx). Hace falta python-pptx, PyYAML, openpyxl y Pillow.
+Sale en sesiones/listo/: la presentación (.pptx, con el guion en las notas), el guion (.md), la hoja
+de operación (.md, con todo lo que se pega), las hojas de sala (hojas/*.png) y, al armar las seis, el
+minuto a minuto (.xlsx). Hace falta python-pptx, PyYAML, openpyxl, Pillow y Node con Playwright.
 """
+import json
 import re
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import yaml
@@ -377,16 +381,56 @@ def leer(n):
         elif orden[-1] != l['bloque']: avisos.append(f'{d}: el bloque {l["bloque"]} aparece partido')
         p = palabras_dichas(l.get('guion', ''))
         if p / PALABRAS_POR_MIN > l['min'] * 1.1: avisos.append(f'{d}: {p} palabras no caben en {l["min"]} min')
+    for l in ses['laminas']:
+        if l.get('tipo') in ('actividad', 'ronda', 'demo', 'pausa') and not l.get('operacion'):
+            avisos.append(f'S{n} lámina {l.get("n")} ({l["tipo"]}): falta operacion')
+        if re.search(r'(de|en) (tus|las|sus) notas|chat general', l.get('guion', '') + str(l.get('operacion', '')), re.I):
+            avisos.append(f'S{n} lámina {l.get("n")}: remite a unas notas o al chat general; pon el texto en chat')
+    if not ses.get('preparar'): avisos.append(f'S{n}: falta la lista preparar')
     for k, b in bloques.items():
         if abs(suma[k] - b['min']) > .01: avisos.append(f'S{n} bloque {k}: las láminas suman {suma[k]:g} y el bloque dice {b["min"]}')
     if orden != list(bloques): avisos.append(f'S{n}: el orden de los bloques no es el de las láminas')
     if abs(t - 120) > .01: avisos.append(f'S{n}: suma {t:g} minutos, no 120')
     return ses, avisos
 
+def extra(d):
+    t = f'\n\nOPERACIÓN: {d["operacion"].strip()}' if d.get('operacion') else ''
+    if d.get('chat'): t += f'\n\n{"ANUNCIO A TODAS LAS SALAS" if d.get("chat_a") == "salas" else "PEGAR EN EL CHAT"}:\n{d["chat"].strip()}'
+    return t
+
+def hora(m):
+    s = 19 * 60 + 30 + m; return f'{int(s // 60)}:{int(s % 60):02d}'
+
+def operacion(ses):
+    """La hoja de quien opera la clase: preparación, qué hacer y qué pegar, en orden y con hora."""
+    n = ses['sesion']; md = [f'# Sesión {n}: {ses["titulo"]} · hoja de operación\n', '## Antes de clase\n']
+    md += [f'{i}. {p}' for i, p in enumerate(ses.get('preparar', []), 1)] + ['\n## Durante la clase\n']
+    for d in ses['laminas']:
+        texto = d.get('chat') or (d.get('prompt') if d.get('tipo') == 'prompt' else None)
+        if not texto and not d.get('operacion'): continue
+        md.append(f'### {hora(d["inicio"])} · lámina {d["n"]} · {d.get("titulo") or d["tipo"].capitalize()}\n')
+        if d.get('operacion'): md.append(d['operacion'].strip() + '\n')
+        if texto: md.append(('Anuncio a todas las salas' if d.get('chat_a') == 'salas' else 'Pegar en el chat') + f':\n\n```text\n{texto.strip()}\n```\n')
+    return '\n'.join(md)
+
+def hojas(ses):
+    """Las hojas de sala salen de las láminas de cada actividad: no hay un segundo texto que mantener."""
+    r = []
+    for b in ses['bloques']:
+        ls = [l for l in ses['laminas'] if l.get('bloque') == b['id']]
+        if not any(l['tipo'] == 'ronda' for l in ls): continue
+        acts = [l for l in ls if l['tipo'] == 'actividad']
+        r.append({'sesion': ses['sesion'], 'titulo': acts[0]['titulo'] if acts else b['nombre'], 'dura': f'{b["min"]:g}',
+                  'archivo': str(SALIDA / 'hojas' / f'M4-S{ses["sesion"]}-{b["id"]}.png'),
+                  'partes': [{k: l[k] for k in ('prompt', 'ronda', 'titulo', 'dura', 'pantalla', 'equipo', 'listo', 'pantalla_titulo', 'equipo_titulo') if k in l}
+                             for l in ls if l['tipo'] in ('prompt', 'ronda')]})
+    return r
+
 def armar(n, solo_revisar=False):
     ses, avisos = leer(n); deck = Presentation(); deck.slide_width, deck.slide_height = Emu(12192000), Emu(6858000)
     deck.core_properties.title = f'Módulo 4 · Sesión {n}: {ses["titulo"]}'; deck.core_properties.author = 'Colectivo 23'
     md = [f'# Sesión {n}: {ses["titulo"]}\n', f'{ses.get("resultado", "")}\n']; bloque = None
+    if ses.get('preparar'): md.append('## Antes de clase\n\n' + '\n'.join(f'{i}. {p}' for i, p in enumerate(ses['preparar'], 1)) + '\n')
     nombres = {b['id']: b for b in ses['bloques']}
     for d in ses['laminas']:
         if d.get('tipo') not in TIPOS or 'n' not in d: continue
@@ -395,15 +439,21 @@ def armar(n, solo_revisar=False):
         except (KeyError, TypeError, ValueError) as e:
             avisos.append(f'S{n} lámina {d["n"]} ({d["tipo"]}): {type(e).__name__} {e}'); continue
         cab = f'GUION EN VIVO ({reloj(d["inicio"])} · ≈{reloj(d["min"])[2:]})'
-        l.s.notes_slide.notes_text_frame.text = f'{cab}\n\n{d.get("guion", "").strip()}'
+        l.s.notes_slide.notes_text_frame.text = f'{cab}\n\n{d.get("guion", "").strip()}{extra(d)}'
         if d['bloque'] != bloque:
             bloque = d['bloque']; b = nombres[bloque]
             md.append(f'\n## {b["nombre"]} · {b["min"]} min{" · no se corta" if b.get("fijo") else ""}\n')
         nom = d.get('titulo') or (ses['titulo'] if d['tipo'] == 'portada' else d['tipo'].capitalize())
-        md.append(f'### {d["n"]}. {nom}\n\n`{reloj(d["inicio"])}` · {d["min"]:g} min\n\n{d.get("guion", "").strip()}\n')
+        md.append(f'### {d["n"]}. {nom}\n\n`{reloj(d["inicio"])}` · {d["min"]:g} min\n\n{d.get("guion", "").strip()}{extra(d)}\n')
     if not solo_revisar:
         SALIDA.mkdir(exist_ok=True)
         deck.save(SALIDA / f'M4-S{n}.pptx'); (SALIDA / f'M4-S{n}-guion.md').write_text('\n'.join(md), 'utf8')
+        (SALIDA / f'M4-S{n}-operacion.md').write_text(operacion(ses), 'utf8'); hs = hojas(ses)
+        if hs:
+            (SALIDA / 'hojas').mkdir(exist_ok=True)
+            with tempfile.NamedTemporaryFile('w', suffix='.json', encoding='utf8') as f:
+                json.dump(hs, f); f.flush(); x = subprocess.run(['node', str(AQUI / 'hojas.js'), f.name], capture_output=True, text=True)
+            if x.returncode: avisos.append(f'S{n}: no salieron las hojas de sala: {x.stderr.strip()[:200]}')
     return ses, avisos
 
 def minuto_a_minuto(todas):

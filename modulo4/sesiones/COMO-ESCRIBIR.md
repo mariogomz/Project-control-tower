@@ -90,3 +90,13 @@ Imágenes de Faro: `faro-s6-inicio`, `faro-s6-indicadores`, `faro-s6-decidir`, `
 ## Orden
 
 Bienvenida → las cuatro preguntas con la de hoy encendida → de la sesión pasada a hoy → objetivos y agenda → tema → demo → actividad (qué, prompt, rondas, lista de control) → compartir → break → … → tres ideas para llevarte → tarea. Entre 26 y 38 láminas.
+
+## Lo que agrega la revisión 1
+
+Lee «Revisión 1» y «Contrato de la torre» en `DISENO.md`. Campos nuevos:
+
+- Arriba del archivo, `preparar`: lista de 4 a 9 pasos antes de clase. Sale numerada al inicio del guion y de la hoja de operación.
+- En una lámina, `operacion`: una o dos frases para la persona de operación. Obligatorio en `actividad`, `ronda`, `demo` y `pausa`. Va en las notas como «OPERACIÓN».
+- En una lámina, `chat`: el texto exacto que se pega, completo. `chat_a: salas` si es «Anuncio a todas las salas»; si no, va al chat general. Las láminas `prompt` no lo necesitan: su prompt se copia solo a la hoja de operación.
+
+`armar.py` hace además, por sesión: `M4-SN-operacion.md` (preparación, qué hacer y qué pegar, con hora) y `hojas/M4-SN-<bloque>.png` (la hoja de sala, hecha con las láminas `actividad`, `prompt` y `ronda` del bloque). Las rondas se leen solas: nada de «como vimos».
