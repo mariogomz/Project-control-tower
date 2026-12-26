@@ -142,7 +142,7 @@ const Motor = (() => {
     const costoFinal = rinde ? total / rinde : null;
     const sevRazon = x => x < 0.8 ? 'critica' : 'atencion';
     if (w >= 2 && ritmo !== null && ritmo < 0.9) alerta('ritmo', sevRazon(ritmo), 'Avance menor al plan', `Por cada $1 planeado llevamos $${ritmo.toFixed(2)} de avance`, `Avance real ${Math.round(real * 100)}%; a esta semana tocaba ${Math.round(planeado / total * 100)}%.`, [], 'plan');
-    if (w >= 2 && rinde !== null && rinde < 0.9) alerta('rinde', sevRazon(rinde), 'El dinero rinde menos', `Cada $1 gastado rinde $${rinde.toFixed(2)} de avance`, `A este ritmo el proyecto costaría ${formato(costoFinal, '$')}; el techo aprobado es ${formato(total, '$')}.`, [], 'plan');
+    if (w >= 2 && rinde !== null && rinde < 0.9) alerta('rinde', sevRazon(rinde), 'El dinero rinde menos', `Cada $1 gastado rinde $${rinde.toFixed(2)} de avance`, `A este ritmo el proyecto costaría ${formato(costoFinal, '$')}; el techo aprobado es ${formato(techoEn(f, w), '$')}.`, [], 'plan');
 
     // riesgos, supuestos y señales
     const riesgos = lista(d.riesgos).map(r => {
@@ -190,6 +190,19 @@ const Motor = (() => {
     return { semana: w, estado, alertas, indicadores, hitos, riesgos, supuestos, cambios, decisiones: decs, senales: sen,
       plan: { total, real, planeado, gastado, valor, ritmo, rinde, costoFinal, finPlan, finPron, pesoTotal } };
   }
+  // El techo vigente sale de la última versión del acta; el ritmo se mide siempre contra el plan original.
+  const techoEn = (f, w) => (f?.versiones || []).filter(v => v.semana <= w && !vacio(v.techo)).sort((a, b) => a.semana - b.semana || a.version - b.version).at(-1)?.techo ?? f?.presupuesto ?? null;
+  const versionEn = (f, w) => Math.max(1, ...(f?.versiones || []).filter(v => v.semana <= w).map(v => v.version));
+  // lo que se le pide al que decide: abierta hasta la semana en que se cierra
+  const peticionesEn = (d, w) => lista(d.peticiones).filter(p => p.semana <= w).map(p => ({ ...p, abierta: p.estado === 'abierta' || (p.semana_cierre ?? 0) > w }));
+  // cada decisión puede decir qué indicador debía moverse y cuándo revisarlo: así la semana siguiente se comprueba si sirvió
+  function revisionesEn(d, w) {
+    return lista(d.decisiones).filter(x => x.semana <= w && x.indicador && d.indicadores?.[x.indicador]).map(x => {
+      const ind = d.indicadores[x.indicador], val = k => lista(d.mediciones).filter(m => m.indicador === ind.id && m.semana <= k && !vacio(m.valor)).sort((a, b) => a.semana - b.semana).at(-1);
+      const a = val(x.semana), b = val(w), nuevo = a && b && b.semana > a.semana, dif = nuevo ? (b.valor - a.valor) * (ind.sentido === 'baja' ? -1 : 1) : null;
+      return { ...x, ind, antes: a?.valor ?? null, ahora: b?.valor ?? null, toca: !vacio(x.revisar) && w >= x.revisar, movio: dif === null ? 'sin_dato' : dif > 0 ? 'mejoro' : dif < 0 ? 'empeoro' : 'igual' };
+    });
+  }
   const nombresDe = d => Object.fromEntries([...lista(d.indicadores).map(x => [x.id, x.nombre]), ...lista(d.riesgos).map(x => [x.id, x.riesgo]), ...lista(d.supuestos).map(x => [x.id, x.supuesto]), ...lista(d.hitos).map(x => [x.id, x.hito]), ...lista(d.cambios).map(x => [x.id, x.solicitud])]);
 
   // semana en que cada alerta apareció por última vez de forma continua, y qué cambió contra la semana pasada
@@ -234,7 +247,7 @@ const Motor = (() => {
     cambio_nuevo: { col: 'cambios', nombre: 'Registrar una solicitud de cambio', campos: ['solicitud', 'quien_pide', 'impacto_alcance', 'impacto_tiempo', 'impacto_costo', 'impacto_riesgo', 'impacto_valor'] },
     avance: { col: 'avance', nombre: 'Actualizar una entrega', campos: ['hito', 'avance', 'estado', 'semana_pronostico'], estados: ['en_curso', 'hecho', 'bloqueado'] },
   };
-  const PREFIJO = { indicadores: 'I', riesgos: 'R', supuestos: 'S', hitos: 'H', cambios: 'C', decisiones: 'D', senales: 'N', permisos: 'P', propuestas: 'X' };
+  const PREFIJO = { indicadores: 'I', riesgos: 'R', supuestos: 'S', hitos: 'H', cambios: 'C', decisiones: 'D', senales: 'N', permisos: 'P', propuestas: 'X', peticiones: 'Q' };
   function siguienteId(col, mapa) {
     const p = PREFIJO[col], nums = Object.keys(mapa || {}).map(k => Number(k.slice(1))).filter(Number.isFinite);
     return p + (Math.max(0, ...nums) + 1);
@@ -383,5 +396,5 @@ ${texto}
     }
     return r;
   }
-  return { vacio, limpio, llano, lista, numero, numerosEn, formato, plural, cierreSemana, semanaDe, fechaCorta, colorIndicador, exposicion, nivelRiesgo, estadoEn, ultimaSemana, calcular, conHistoria, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, revisarPropuesta, instruccionIA, leerRespuestaIA, desdeBloque, autoprueba };
+  return { vacio, limpio, llano, lista, numero, numerosEn, formato, plural, cierreSemana, semanaDe, fechaCorta, colorIndicador, exposicion, nivelRiesgo, estadoEn, ultimaSemana, calcular, conHistoria, techoEn, versionEn, peticionesEn, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, revisarPropuesta, instruccionIA, leerRespuestaIA, desdeBloque, autoprueba };
 })();

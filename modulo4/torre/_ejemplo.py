@@ -35,6 +35,20 @@ for f in filas("pulso/bitacora.csv"):
         for r in refs(f["ref"]):
             d["supuestos" if f["tipo"] == "supuesto" else "riesgos"][r].setdefault("historia", []).append({"semana": w, "estado": f["estado"], "nota": f["texto"]})
     elif f["tipo"] == "cambio":
-        print("cambio en bitácora:", w, f["texto"][:150])
+        # La bitácora lo cuenta en un párrafo; la torre separa el impacto en sus cinco ejes.
+        d["cambios"]["C1"] = {"id": "C1", "semana": w, "solicitud": "Aviso con fecha estimada y siguiente paso, alimentado por un archivo diario del despacho",
+            "quien_pide": f["fuente"], "impacto_alcance": "El aviso agrega fecha estimada y siguiente paso. Primero autos y los siniestros de GIB.",
+            "impacto_tiempo": "Los avisos completos pasan de la semana 8 a la 11.", "impacto_costo": "El techo sube de 400,000 a 520,000 MXN.",
+            "impacto_riesgo": "Aumenta la dependencia del archivo diario del despacho (R2).", "impacto_valor": "En la prueba las llamadas bajaron 31% con fecha estimada y 9% sin ella.",
+            "estado": "aprobado", "decide": "Director de Experiencia del Cliente, con visto bueno de TI", "semana_decision": 7,
+            "por_que": "La integración con el despacho no estaba en el estimado y el aviso sin fecha casi no baja las llamadas."}
+        for k in ("D3", "D4"):
+            d["decisiones"][k]["refs"].append("C1")
+        d["decisiones"]["D4"].update(indicador="I1", revisar=11)
+        ficha["versiones"] = [{"version": 2, "semana": 7, "cambio": "C1", "techo": 520000, "que": "Aviso con fecha estimada. Techo de 520,000 MXN. Avisos completos en la semana 11.", "por": "Director de Experiencia del Cliente"}]
+        d["peticiones"] = {"Q1": {"id": "Q1", "semana": 7, "pido": "Cambiar el aviso para que diga la fecha estimada y el siguiente paso, y subir el techo de 400,000 a 520,000 MXN",
+            "a_quien": "Director de Experiencia del Cliente", "para_cuando": 7, "refs": ["C1", "I1", "R1"],
+            "opciones": "Seguir con el aviso actual: las llamadas bajan 9%\nAviso con fecha estimada: las llamadas bajan 31%, cuesta 120,000 MXN más y termina en la semana 11",
+            "recomendacion": "Aviso con fecha estimada", "estado": "decidida", "semana_cierre": 7, "decision": "D3"}}
 (aqui / "ejemplo-faro.json").write_text(json.dumps({"formato": "torre-1", "datos": d}, ensure_ascii=False, indent=1), encoding="utf-8")
 print({k: len(v) for k, v in d.items()})
