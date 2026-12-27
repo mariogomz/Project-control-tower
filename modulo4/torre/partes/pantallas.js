@@ -380,9 +380,10 @@ const V = {
   },
   cambios() {
     const tarjeta = c => h('li', { class: 'tarjeta' }, h('div', { class: 'cabeza' }, h('h3', {}, c.solicitud), marca(c.abierto ? 'ambar' : c.estado === 'aprobado' ? 'verde' : 'no_aplica', c.abierto ? 'Espera respuesta' : ESTADOS[c.estado])), h('p', { class: 'tenue' }, `Lo pide ${c.quien_pide || 'alguien sin nombre'}, semana ${c.semana}.`, c.abierto && c.espera ? ` Lleva ${M.plural(c.espera, 'semana', 'semanas')} esperando.` : ''),
+      c.ojo ? h('p', { class: 'nota' }, h('b', {}, 'Remitente sin verificar. '), 'Lo pidió alguien desde una dirección que nadie registró en el equipo. Confirma por otro medio que de verdad lo pide antes de decidir.') : null,
       h('dl', { class: 'impactos' }, IMPACTOS.map(([k, t]) => h('div', {}, h('dt', {}, t), h('dd', { class: M.sinDecir(c['impacto_' + k]) ? 'falta' : null }, c['impacto_' + k] || 'Sin revisar')))), !c.abierto && c.decide ? h('p', {}, h('b', {}, `Decidió ${c.decide}, semana ${c.semana_decision}. `), c.por_que || '') : null, actaDe(c) ? h('p', {}, h('b', {}, 'Queda en el acta: '), actaDe(c)) : c.cabe === 'si' ? h('p', {}, 'Cupo en el margen del equipo. El acta no cambió.') : null,
       c.abierto ? h('p', { class: 'tenue' }, faltaImpacto(c).length ? `Para aprobar falta revisar: ${faltaImpacto(c).join(', ')}.` : 'Los cinco impactos están revisados. Falta decir si cabe en el margen del equipo y quién lo decide.', pedidoDe(c.id) ? ` Ya se le pidió decidir a ${pedidoDe(c.id).a_quien}.` : '') : null,
-      h('div', { class: 'fila' }, c.abierto && boton('Resolver', () => resolver(c.id), 'chico fuerte', { 'aria-label': 'Resolver ' + c.solicitud }), c.abierto && !pedidoDe(c.id) && boton('Pedir una decisión', () => pedirCambio(c), 'chico', { 'aria-label': 'Pedir una decisión de ' + c.solicitud }), boton('Editar', () => editar('cambios', c.id), 'chico', { 'aria-label': 'Editar ' + c.solicitud })));
+      h('div', { class: 'fila' }, c.abierto && boton('Resolver', () => resolver(c.id), 'chico fuerte', { 'aria-label': 'Resolver ' + c.solicitud }), c.abierto && !pedidoDe(c.id) && boton('Pedir una decisión', () => pedirCambio(c), 'chico', { 'aria-label': 'Pedir una decisión de ' + c.solicitud }), c.ojo && boton('Ya lo verifiqué', () => conNombre(() => intentar(() => Almacen.guardar('cambios', c.id, { ...d.cambios[c.id], ojo: null }, { quien: S.nombre, accion: 'Verificó quién pide el cambio', origen: 'persona' }), 'Listo. Queda en el historial quién lo verificó.')), 'chico', { 'aria-label': 'Ya verifiqué quién pide ' + c.solicitud }), boton('Editar', () => editar('cambios', c.id), 'chico', { 'aria-label': 'Editar ' + c.solicitud })));
     const ab = r.cambios.filter(c => c.abierto), ce = r.cambios.filter(c => !c.abierto), vs = (d.ficha.versiones || []).filter(v => v.semana <= w).sort((a, b) => b.version - a.version);
     return [cabezaPregunta('cambios'), notaDeshacer(),
     seccion(['Esperan respuesta', ab.length ? 'ambar' : null], boton('Registrar solicitud', () => editar('cambios', null, { valores: { semana: w } })), ab.length ? h('ul', { class: 'tarjetas' }, ab.map(tarjeta)) : vacia('Un cambio entra cuando alguien pide algo distinto a lo que dice el acta. Se revisa lo que le hace al alcance, al tiempo, al costo, al riesgo y al valor, y alguien decide.')),
@@ -517,10 +518,11 @@ async function recibir(texto) {
     if (q?.tipo === 'permiso') { const v = M.permisoNunca(d, q); if (v) no.push(`Descartado por tu permiso: «${v}».`); continue; }
     if (q?.tipo === 'sin_lugar') { no.push(`No supe dónde ponerlo: ${q.motivo || q.cita || ''}`); citas.push(q.cita); continue; }
     citas.push(q.cita); const p = M.ajustarPropuesta(q, d, S.texto, w); p.fuente = S.fuente; const mal = M.revisarPropuesta(p, d, S.texto, w, M.lista(d.propuestas).filter(x => x.estado === 'pendiente'));
-    if (mal.length) { no.push(`${M.TIPOS_IA[p.tipo]?.nombre || 'Propuesta'}: ${mal.join(' ')}`); continue; }
+    if (mal.length) { const cual = M.noEncontrado(p, mal); no.push(cual ? `«${M.limpio(p.cita)}». ${cual}` : `${M.TIPOS_IA[p.tipo]?.nombre || 'Propuesta'}: ${mal.join(' ')}`); continue; }
     await Almacen.crear('propuestas', { tipo: p.tipo, objetivo: p.objetivo || null, datos: p.datos, cita: p.cita, motivo: p.motivo || '', pregunta: p.pregunta || '', duda: p.duda || '', fuente: S.fuente, semana: w, estado: 'pendiente', cuando: new Date().toISOString() }); si++;
   }
-  S.aviso = { titulo: `${M.plural(si, 'propuesta', 'propuestas')} por decidir.` + (no.length ? ` ${no.length} no ${no.length === 1 ? "entró" : "entraron"}:` : si ? '' : ` ${IA_} no encontró nada que registrar.${nada ? ` Por qué: ${nada}` : ''}`), no };
+  const fuera = M.sinCubrir(S.texto, citas).map(l => `La torre no propuso nada con esto: «${l}»`);
+  S.aviso = { titulo: `${M.plural(si, 'propuesta', 'propuestas')} por decidir.` + (no.length ? ` ${no.length} no ${no.length === 1 ? "entró" : "entraron"}:` : si ? '' : ` ${IA_} no encontró nada que registrar.${nada ? ` Por qué: ${nada}` : ''}`) + (fuera.length ? ' Revisa si falta registrar algo.' : ''), no: [...no, ...fuera] };
   if (si) { S.respuesta = ''; } pintar();
 }
 const ETIQ = { indicador: 'Indicador', valor: 'Valor', refs: 'Toca', texto: 'Qué se vio', sentido: 'A favor o en contra', riesgo: 'Riesgo', senal_temprana: 'Señal temprana', respuesta: 'Qué haremos', dueno: 'Quién lo vigila', estado: 'Estado', nota: 'Qué lo demuestra', solicitud: 'Qué piden', quien_pide: 'Quién lo pide', impacto_alcance: 'Alcance', impacto_tiempo: 'Tiempo', impacto_costo: 'Costo', impacto_riesgo: 'Riesgo', impacto_valor: 'Valor', hito: 'Entrega', avance: 'Avance', semana_pronostico: 'Termina en la semana', decision: 'Qué se decidió', decide: 'Quién lo decidió', por_que: 'Por qué', gastado: 'Gastado hasta esa semana', concepto: 'En qué se gastó' };
@@ -554,7 +556,7 @@ const yaDecididas = () => { const xs = M.lista(d.propuestas).filter(p => p.cerra
 const aprobar = (p, x, corregido) => Almacen.lote(() => aprobarYa(p, x, corregido));
 async function aprobarYa(p, x, corregido) {
   sigueAbierta(p);
-  const op = { quien: S.nombre, accion: `Aprobó: ${M.nombreIA(p, d).toLowerCase()}`, origen: 'ia', grupo: nuevoGrupo() }, fin = { ...x.despues, cita: p.cita };
+  const op = { quien: S.nombre, accion: `Aprobó: ${M.nombreIA(p, d).toLowerCase()}`, origen: 'ia', grupo: nuevoGrupo() }, fin = { ...x.despues, cita: p.cita, ...(p.tipo === 'cambio_nuevo' && d.mensajes?.[p.mensaje]?.ojo ? { ojo: 'si' } : {}) };   // ojo: lo pidió alguien que nadie registró
   if (x.antes === null && !['medicion', 'avance', 'gasto'].includes(p.tipo)) await Almacen.crear(x.col, fin, op); else await Almacen.guardar(x.col, x.id, fin, op);
   await cerrarPropuesta(p, corregido ? 'corregida' : 'aprobada', null, op.grupo);
 }

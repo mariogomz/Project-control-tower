@@ -217,4 +217,34 @@ con('decidir: lo que llega después', () => {
   si('con cambios, sí', N.seCorrigio(d, p)); const k = N.correoCorreccion(d, p, 'https://x'); si('dice el antes y el ahora', /Se corrigió/.test(k.asunto) && /Antes decía: «Contratar a una persona más»/.test(k.texto) && /Ahora dice: «No contratar»/.test(k.texto) && /Le toca a Ana/.test(k.texto) && /19 de marzo de 2027/.test(k.texto), k.texto);
   const q = N.correoPeticion(d, { ...d.peticiones.Q2, refs: ['dinero'] }, 'https://x'); si('si se pide por dinero, cita el dinero', /Techo: /.test(q.texto), q.texto);
 });
+con('nada se pierde en silencio: renglones sin propuesta, registros que no existen y quejas', () => {
+  const d = copia(faro); d.propuestas = {};
+  const minuta = 'Asunto: Minuta del jueves\nMinuta del jueves\n1. El mapeo va en 60%.\n2. Se decidió no contratar al segundo proveedor.\n3. El tablero queda listo el 14 de mayo.\n4. Gracias a todos por venir.';
+  const a = N.proponer(d, { texto: minuta, id: 'm1' }, [{ tipo: 'sin_lugar', motivo: 'avance del mapeo', cita: 'El mapeo va en 60%' }], 6, '2026-10-16');
+  es('los renglones que la IA no tocó', a.omitidas, ['Se decidió no contratar al segundo proveedor.', 'El tablero queda listo el 14 de mayo.']);
+  es('si la IA citó todo, no hay nada que decir', N.proponer(d, { texto: minuta, id: 'm1' }, ['El mapeo va en 60%', 'Se decidió no contratar al segundo proveedor', 'El tablero queda listo el 14 de mayo'].map(cita => ({ tipo: 'sin_lugar', motivo: 'x', cita })), 6, '').omitidas, []);
+  const om = [{ que: 'uno', omitida: true }], si2 = [{ que: 'dos', cita: '' }];
+  es('cuándo falta registrar algo', [N.faltaAlgo({ estado: 'leido', sueltas: om }), N.faltaAlgo({ estado: 'sin_nada', sueltas: om }), N.faltaAlgo({ estado: 'sin_nada', sueltas: [...om, ...si2] }), N.faltaAlgo({ estado: 'leido', sueltas: null }), N.faltaAlgo(null)], [true, false, true, false, false]);
+  const r = N.renglonesSueltos({ canal: 'correo', de: 'Ana', asunto: 'Minuta', sueltas: [{ que: 'Piden licencias', cita: 'dos licencias más' }, { que: 'La instalación va en 65%', cita: '', pide: '¿Cuál es?' }, ...['a', 'b', 'c', 'd', 'e'].map(que => ({ que, omitida: true }))] });
+  si('el correo dice lo suelto con su cita', /^Piden licencias «dos licencias más» \(/.test(r[0]) && /^«La instalación va en 65%». ¿Cuál es\? \(/.test(r[1]) && /^La torre no propuso nada con esto: «a» \(/.test(r[2]) && r.length === 6 && /^Y 2 renglones más/.test(r[5]), r);
+  const b = N.proponer(d, { texto: 'La instalación va en 26 de 40 unidades, 65%, y seguimos.', id: 'm2' }, [{ tipo: 'avance', objetivo: '', datos: { hito: 'H99', avance: '65' }, cita: 'La instalación va en 26 de 40 unidades, 65%' }], 6, '');
+  es('una entrega que no existe se pregunta', [b.buenas.length, b.malas.length, b.sueltas.length], [0, 0, 1]); si('con el dato y la pregunta', /65%/.test(b.sueltas[0]?.que) && /No encontré la entrega/.test(b.sueltas[0]?.pide), b.sueltas);
+  es('con otro defecto se descarta', N.proponer(d, { texto: 'La instalación va bien.', id: 'm2' }, [{ tipo: 'avance', objetivo: '', datos: { hito: 'H99', avance: '65' }, cita: 'esto no lo dice el mensaje' }], 6, '').malas.length, 1);
+  for (const t of ['Llevo tres semanas esperando. Voy a ir a la Condusef.', 'Asunto: Mi queja sobre el siniestro\nBuenas tardes', 'Si no contestan, lo publico en redes sociales.', 'Quiero cancelar mi póliza', 'Mi abogado los va a buscar.', 'Nadie me contesta desde el lunes']) si('es una queja: ' + t, N.quejaDeFuera(t));
+  for (const t of ['La demanda de citas subió 10%.', 'Hoy hubo 12 quejas menos que ayer.', 'El área legal revisa el contrato.', 'Cancelamos la junta del jueves.', 'Hay que cambiar de proveedor.']) es('no es una queja: ' + t, N.quejaDeFuera(t), '');
+});
+con('datos de personas escritos con espacios o con arroba', () => {
+  es('CURP con espacios', N.tapar('Su CURP: LETO 780412 HDFDMM 09, gracias'), 'Su CURP: [CURP], gracias'); es('RFC con guiones', N.tapar('RFC LETO-780412-AB3.'), 'RFC [RFC].'); es('RFC con espacios', N.tapar('RFC LETO 780412 1H0'), 'RFC [RFC]'); es('RFC pegado', N.tapar('leto780412ab3'), '[RFC]');
+  es('correo con arroba escrita', N.tapar('Escríbeme. Soy tomas . ledesma (arroba) correo.example y contesto'), 'Escríbeme. Soy [correo] y contesto'); es('con at', N.tapar('t.ledesma [at] correo.example'), '[correo]'); es('con espacios', N.tapar('t.ledesma @ correo . example'), '[correo]'); es('con palabras', N.tapar('tomas arroba correo punto com'), '[correo]');
+  for (const t of ['Pagamos 100 piezas @ 3.50 cada una.', 'Compró una arroba de café. Luego otra.', 'Se necesitan para 120112 pesos mas 100 en total', 'La póliza POL 120512 AB3 sigue abierta', 'El folio GNPM 120512 A1B se cerró', 'Subió de 120000 a 130500 por mes', 'Los 780412 medios 12', 'Nos vemos el 14 de mayo a las 10. Traigan el plan.', 'Costo: $900,000 en la semana 9', 'H7 va en 60% y la entrega es 2027-05-14']) es('no se tapa: ' + t, N.tapar(t), t);
+});
+con('el correo dice qué cambiaría cada propuesta', () => {
+  const d = copia(faro), R = Object.values(d.riesgos).find(x => M.estadoEn(x, 6).estado === 'abierto'), S = Object.values(d.supuestos)[0], base = { semana: 6, cita: 'lo dijo el proveedor ayer', fuente: 'Correo' }, dice = p => N.renglonPropuesta({ ...base, ...p }, d);
+  let t = dice({ tipo: 'riesgo_estado', objetivo: R.id, datos: { estado: 'materializado' } }); si('riesgo: antes y después', t.includes(R.riesgo.replace(/[.\s]+$/, '')) && /En vigilancia → Ya ocurrió\. «lo dijo/.test(t), t);
+  t = dice({ tipo: 'supuesto_estado', objetivo: S.id, datos: { estado: 'roto' } }); si('supuesto: antes y después', / → Es falso\. «/.test(t), t);
+  t = dice({ tipo: 'senal', objetivo: '', datos: { refs: [R.id], texto: 'el proveedor duda', sentido: 'en_contra' } }); si('señal: a qué toca y hacia dónde', t.includes(`«${M.nombresDe(d)[R.id]}»`) && /en contra del proyecto/.test(t), t);
+  t = dice({ tipo: 'senal', objetivo: '', datos: { refs: [R.id], texto: 'x' } }); si('señal sin sentido: lo dice', /falta decir si es a favor o en contra/.test(t), t);
+  t = dice({ tipo: 'cambio_nuevo', objetivo: '', datos: { solicitud: 'Abandono de llamadas', quien_pide: 'Marco', impacto_costo: 'Sube el techo a $900,000' } }); si('cambio: qué piden, quién y cuánto cuesta', /«Abandono de llamadas»; lo pide Marco; costo: Sube el techo a \$900,000\. «/.test(t), t);
+  t = dice({ tipo: 'riesgo_nuevo', objetivo: '', datos: { riesgo: 'Lo dijo el proveedor ayer' } }); si('no repite la cita', (t.match(/proveedor/g) || []).length === 1, t);
+});
 console.log(`${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);

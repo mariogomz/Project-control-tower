@@ -77,11 +77,12 @@ function paraPagina_(rol) {
 }
 // Borra de verdad lo que decía un mensaje: su texto, las propuestas que salieron de él y sus citas en registros e historial.
 // Queda el renglón vacío, para que la torre no lo vuelva a leer del correo.
-function olvidar_(id, quien) {
+function olvidar_(id, quien, tambien) {
   return conCandado_(() => {
     const d = datos_({ fresca: true }), m = d.mensajes[id];
     if (!m) throw new Error('Ese mensaje ya no está en la torre.');
     const ps = Object.values(d.propuestas).filter(p => p.mensaje === id), citas = new Set(ps.map(p => p.cita).filter(Boolean)), NADA = 'Texto borrado', ops = [], quedan = [];
+    const z = Nucleo.huellas(d, id);
     const suCita = Nucleo.citaDe(m), suya = o => !!o?.cita_correo && !!suCita && o.cita_correo === suCita, sinSuya = o => suya(o) ? { ...o, cita_correo: NADA } : o;
     const limpia = o => sinSuya(o && citas.has(o.cita) ? { ...o, cita: NADA } : o);
     ops.push({ tipo: 'guardar', col: 'mensajes', id, obj: { id, cuando: m.cuando, canal: m.canal, semana: m.semana, peticion: m.peticion, estado: 'olvidado', asunto: 'Mensaje olvidado', texto: '', de: '', direccion: '', detalle: `${quien} borró lo que decía.`, propuestas: 0, intentos: m.intentos } });
@@ -89,9 +90,15 @@ function olvidar_(id, quien) {
     for (const c of Nucleo.COLS) if (!['ficha', 'mensajes', 'propuestas', 'historial'].includes(c)) for (const x of Object.values(d[c] || {})) if (citas.has(x.cita)) { quedan.push(x.id); ops.push({ tipo: 'guardar', col: c, id: x.id, obj: { ...x, cita: NADA }, callado: true }); }
     for (const x of Object.values(d.decisiones)) if (suya(x)) { quedan.push(x.id); ops.push({ tipo: 'guardar', col: 'decisiones', id: x.id, obj: limpia(x), callado: true }); }
     for (const x of Object.values(d.historial)) if (citas.has(x.antes?.cita) || citas.has(x.despues?.cita) || suya(x.antes) || suya(x.despues)) ops.push({ tipo: 'guardar', col: 'historial', id: x.id, obj: { ...x, antes: limpia(x.antes), despues: limpia(x.despues) } });
+    if (tambien) {   // también en lo ya aprobado y en su historial: se junta con lo de arriba, un solo guardado por registro
+      const pon = (col, x, obj) => { const o = ops.find(q => q.col === col && q.id === x.id); if (o) o.obj = obj(o.obj); else if (JSON.stringify(obj(x)) !== JSON.stringify(x)) ops.push({ tipo: 'guardar', col, id: x.id, obj: obj(x), callado: true }); };
+      for (const q of z.quedan) pon(q.col, d[q.col][q.id], o => Nucleo.sinHuellas(o, q.col, q.id, z, NADA));
+      for (const x of Object.values(d.historial)) pon('historial', x, o => ({ ...o, antes: Nucleo.sinHuellas(o.antes, o.coleccion, o.objetivo, z, NADA), despues: Nucleo.sinHuellas(o.despues, o.coleccion, o.objetivo, z, NADA) }));
+      for (const x of Object.values(d.avisos)) pon('avisos', x, o => Nucleo.sinHuellas(o, 'avisos', x.id, z, NADA));
+    } else for (const q of z.quedan) if (!quedan.includes(q.id)) quedan.push(q.id);
     guardar_(ops);
     apuntar_([{ quien, accion: 'Olvidó un mensaje', origen: 'persona', coleccion: 'mensajes', objetivo: id, antes: null, despues: null }]);
-    return `Olvidado.${quedan.length ? ` Lo que ya habían aprobado sigue en la torre: ${quedan.join(', ')}. Revísalo y bórralo aparte si hace falta.` : ''}${m.canal === 'correo' ? ' El correo original sigue en el buzón de la torre.' : ''} El historial de versiones de la hoja de Google todavía puede guardarlo.`;
+    return `Olvidado.${tambien ? z.quedan.length ? ` También se quitaron sus palabras de ${z.quedan.map(q => q.id).join(', ')} y del historial. La semana, los números y los estados siguen igual.` : '' : quedan.length ? ` Lo que ya habían aprobado sigue en la torre: ${quedan.join(', ')}. Revísalo y bórralo aparte si hace falta.` : ''}${m.canal === 'correo' ? ' El correo original sigue en el buzón de la torre.' : ''} El historial de versiones de la hoja de Google todavía puede guardarlo.`;
   });
 }
 const OPERACIONES_ = {
@@ -113,14 +120,15 @@ const OPERACIONES_ = {
     if (hace < 15000) return { hecho: [`Acaba de leer. Vuelve a intentarlo en ${Math.ceil((15000 - hace) / 1000)} segundos.`], estado: conexiones_() };
     const r = correrCiclo_(); return { hecho: r.ocupado ? ['Ya está leyendo. Espera un momento.'] : r.hecho.length ? r.hecho : ['Leyó todo y no hay nada nuevo.'], cuenta: r.cuenta || '', estado: conexiones_(), revision: '' };
   },
-  leerMensaje(p) { const r = leerMensaje_(p.id, { forzar: true, quien: p.quien }); return { hecho: [r.propuestas && `Propuso ${r.propuestas === 1 ? 'un cambio' : `${r.propuestas} cambios`}.`, r.sueltas && 'Hay algo que no supo dónde poner: está en el mensaje.'].filter(Boolean).join(' ') || 'No encontró nada que cambie la torre.' }; },
+  leerMensaje(p) { const r = leerMensaje_(p.id, { forzar: true, quien: p.quien }); return { hecho: [r.propuestas && `Propuso ${r.propuestas === 1 ? 'un cambio' : `${r.propuestas} cambios`}.`, r.sueltas && 'Hay algo que no supo dónde poner: está en el mensaje.', r.omitidas && 'En el mensaje quedan renglones con los que no propuso nada: revísalos.'].filter(Boolean).join(' ') || 'No encontró nada que cambie la torre.' }; },
   // el pedido tal como sale hacia la IA, con el último mensaje que se puede enseñar o con uno de muestra
   verPedido() {
     const d = datos_(), m = Object.values(d.mensajes).filter(x => x.texto && ['nuevo', 'leido', 'sin_nada', 'error'].includes(x.estado) && !Nucleo.respuestaDirecta(d, x)).sort((a, b) => a.cuando < b.cuando ? 1 : -1)[0];
     const x = m || { texto: '(Aquí va el texto del mensaje. Todavía no ha llegado ninguno.)', canal: 'pegado' }, propias = indicaciones_();
     return { texto: pedidoDeMensaje_(d, x, m && m.semana !== undefined ? m.semana : Nucleo.semanaActual(d, hoy_())), de: m ? Nucleo.fuenteDe(m) : '', propias: Math.min(propias.trim().length, Nucleo.TOPE_INDICACIONES), sobran: Math.max(0, propias.trim().length - Nucleo.TOPE_INDICACIONES), modelos: String(prop_('MODELOS') || '').split(',').filter(Boolean) };
   },
-  olvidar: p => ({ hecho: olvidar_(String(p.id || ''), String(p.quien || 'Alguien').slice(0, 60)) }),
+  // «solo ver» dice qué registros aprobados guardan sus palabras, sin tocar nada
+  olvidar: p => p.ver ? { quedan: Nucleo.huellas(datos_({ fresca: true }), String(p.id || '')).quedan } : { hecho: olvidar_(String(p.id || ''), String(p.quien || 'Alguien').slice(0, 60), p.tambien === true) },
   // alguien ya registró, o descartó, lo que la torre no supo dónde poner
   atender(p) { const m = datos_().mensajes[p.id]; if (!m) throw new Error('Ese mensaje ya no está en la torre.'); guardar_([{ tipo: 'guardar', col: 'mensajes', id: p.id, version: m._v || 0, obj: { ...m, sueltas: null, detalle: `${m.detalle || ''} ${String(p.quien || 'Alguien').slice(0, 60)} se hizo cargo de lo que la torre no supo dónde poner.`.trim().slice(0, 900) } }]); return { hecho: 'Listo.' }; },
   contactos: () => ({ contactos: contactos_() }),

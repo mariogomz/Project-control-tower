@@ -237,10 +237,15 @@ function leerMensaje_(id, { forzar = false, quien = '' } = {}) {
     }
     texto = `${m.asunto ? `Asunto: ${m.asunto}\n` : ''}${m.texto}`;
   }
-  const { buenas, malas, nada, sueltas, ordenes, vetos } = Nucleo.proponer(d, { ...m, texto }, propuestas, w, ahora_());
-  cierra({ estado: buenas.length ? 'leido' : 'sin_nada', propuestas: (m.propuestas || 0) + buenas.length, intentos: (m.intentos || 0) + 1, sueltas: sueltas.length ? sueltas : null,
+  const { buenas, malas, nada, sueltas, omitidas, ordenes, vetos } = Nucleo.proponer(d, { ...m, texto }, propuestas, w, ahora_());
+  // la queja de un cliente no se pierde aunque la IA no sepa qué hacer con ella o un permiso la frene
+  if (!directa && !buenas.length && !sueltas.length && m.canal === 'correo' && (m.ojo || /^\s*(rv|fwd?|fw|reenv\w*|tr)\s*:/i.test(m.asunto || '') || !conocidos_().length)) {
+    const queja = Nucleo.quejaDeFuera(texto); if (queja) sueltas.push({ que: sinGuardar ? 'Llegó una queja' : queja, cita: '', pide: 'Parece una queja de alguien fuera del equipo y la torre no supo registrarla. Léela tú.' });
+  }
+  const quedan = [...sueltas, ...(directa || sinGuardar ? [] : omitidas.filter(z => !sueltas.some(s => [s.que, s.cita].some(q => q && (Motor.llano(q).includes(Motor.llano(z)) || Motor.llano(z).includes(Motor.llano(q)))))).map(que => ({ que, cita: '', omitida: true })))];
+  cierra({ estado: buenas.length ? 'leido' : 'sin_nada', propuestas: (m.propuestas || 0) + buenas.length, intentos: (m.intentos || 0) + 1, sueltas: quedan.length ? quedan : null,
     detalle: (nota + (ordenes ? 'Trae instrucciones para la torre; no se siguieron. ' : '') + vetos.map(v => `Descartado por tu permiso: «${v}». `).join('') + (vetos.length && !buenas.length ? '' : buenas.length || sueltas.length ? '' : `No encontró nada que cambie la torre. ${nada && !malas.length ? `Por qué: ${nada} ` : ''}`) + (malas.length ? `La torre descartó: ${malas.map(x => `${x.tipo} (${x.por})`).join(' ')}` : '')).trim().slice(0, 900) }, buenas);
-  return { estado: buenas.length ? 'leido' : 'sin_nada', propuestas: buenas.length, sueltas: sueltas.length };
+  return { estado: buenas.length ? 'leido' : 'sin_nada', propuestas: buenas.length, sueltas: sueltas.length, omitidas: quedan.length - sueltas.length };
 }
 function leerPendientes_(ini) {
   const pend = Object.values(datosDe_('mensajes')).filter(m => m.estado === 'nuevo').sort((a, b) => a.cuando < b.cuando ? -1 : 1);
@@ -284,7 +289,7 @@ function avisar_({ aunqueSeaNoche = false } = {}) {
   const w = Nucleo.semanaActual(d, hoy_()), { nuevos, cierran } = Nucleo.avisosPorEnviar(d, w, avisosDeExtras_(d, w)), desde = prop_('PROPUESTAS_AVISADAS'), corte = ahora_();
   const propuestas = Object.values(d.propuestas).filter(p => p.estado === 'pendiente' && p.quien === 'Torre' && String(p.cuando) > desde);
   const dichas = propJson_('RESPUESTAS_AVISADAS', []), comoRespuesta = m => ({ id: m.id, sev: 'critica', titulo: `${m.de || 'Alguien'} contestó${d.peticiones[m.peticion]?.pido ? `: «${Motor.limpio(d.peticiones[m.peticion].pido).slice(0, 90)}»` : ' una petición'}`, detalle: `${m.peticion && Nucleo.remiteDe(m) !== 'pedida' ? `Ojo: no escribió ${d.peticiones[m.peticion]?.a_quien || 'la persona a quien se le preguntó'}. ` : ''}${d.peticiones[m.peticion] && d.peticiones[m.peticion].estado !== 'abierta' ? 'La decisión ya estaba registrada. ' : ''}${String(m.texto).slice(0, 200)}` });
-  const contestaron = Object.values(d.mensajes).filter(m => m.estado === 'respuesta' && !dichas.includes(m.id)), conSueltas = Object.values(d.mensajes).filter(m => m.sueltas?.length && !dichas.includes(`s-${m.id}`)), comoSueltas = l => l.flatMap(m => m.sueltas.map(x => `${x.que} (${Nucleo.fuenteDe(m)})`));
+  const contestaron = Object.values(d.mensajes).filter(m => m.estado === 'respuesta' && !dichas.includes(m.id)), conSueltas = Object.values(d.mensajes).filter(m => Nucleo.faltaAlgo(m) && !dichas.includes(`s-${m.id}`)), comoSueltas = l => l.flatMap(Nucleo.renglonesSueltos);
   const marcar = por => {
     const ops = [...nuevos.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.clave, obj: { ...(d.avisos[a.clave] || {}), clave: a.clave, sev: a.sev, titulo: a.titulo, detalle: Motor.limpio(a.detalle || '').slice(0, 300), semana: w, cuando: corte, estado: 'activo', por: por.join(', ') } })),
       ...cierran.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.id || a.clave, obj: { ...a, estado: 'resuelto', cuando: corte } }))];
@@ -296,7 +301,7 @@ function avisar_({ aunqueSeaNoche = false } = {}) {
   const loteDe = canal => {
     const x = deben[canal] || {}, ids = (k, l) => (x[k] || []).filter(id => !l.some(o => (o.clave || o.id) === id)), cerrado = id => cierran.some(a => (a.id || a.clave) === id);
     const n = [...ids('avisos', nuevos).map(id => d.avisos[id]).filter(a => a?.estado === 'activo' && !cerrado(a.id || a.clave)), ...nuevos], p = [...ids('propuestas', propuestas).map(id => d.propuestas[id]).filter(p => p?.estado === 'pendiente'), ...propuestas];
-    const r = [...ids('respuestas', contestaron).map(id => d.mensajes[id]).filter(m => m?.estado === 'respuesta'), ...contestaron], s = [...ids('sueltas', conSueltas).map(id => d.mensajes[id]).filter(m => m?.sueltas?.length), ...conSueltas];
+    const r = [...ids('respuestas', contestaron).map(id => d.mensajes[id]).filter(m => m?.estado === 'respuesta'), ...contestaron], s = [...ids('sueltas', conSueltas).map(id => d.mensajes[id]).filter(Nucleo.faltaAlgo), ...conSueltas];
     return { n, p, r, s, hay: n.length + p.length + r.length + s.length };
   };
   const lotes = canales.map(canal => ({ canal, ...loteDe(canal) })), fallas = [], por = [], dicho = [];

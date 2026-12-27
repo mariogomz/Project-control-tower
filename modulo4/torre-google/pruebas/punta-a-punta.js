@@ -118,6 +118,16 @@ const pet = uno(abrir().peticiones).find(x => x.estado !== 'cerrada'); if (pet) 
   contesta = () => JSON.stringify([{ tipo: 'sin_lugar', que: 'Piden dos licencias más', cita: 'necesitamos dos licencias más' }]); m.llega({ de: 'x@x.mx', asunto: 'Licencias', texto: 'Para seguir necesitamos dos licencias más, por favor.' }); m.pasar(6);
   let g = uno(abrir().mensajes).find(x => x.asunto === 'Licencias'); ok(g?.sueltas?.length === 1, 'lo que no cabe queda a la vista', g);
   r = api('atender', { id: g.id, quien: 'Ana' }); ok(r.ok && !abrir().mensajes[g.id].sueltas?.length, 'atendido', r);
+  { // un renglón de la minuta que la IA pasó por alto, y la queja de un cliente que un permiso frena
+    contesta = () => PROPUESTA({ tipo: 'riesgo_estado', objetivo: R2.id, datos: { estado: 'con_senales', nota: 'x' }, cita: 'El proveedor pidió otra semana', motivo: 'x' });
+    m.llega({ de: 'x@x.mx', asunto: 'Minuta', texto: '1. El proveedor pidió otra semana.\n2. Se decidió no contratar al segundo equipo.\n3. El tablero queda listo el 14 de mayo.' }); m.pasar(10);
+    let q = uno(abrir().mensajes).find(x => x.asunto === 'Minuta'); ok(q.estado === 'leido' && q.sueltas?.length === 2 && q.sueltas.every(x => x.omitida), 'lo que la IA no tocó queda en el mensaje', q); ok(m.e.enviados.some(x => /no propuso nada con esto: «El tablero queda listo el 14 de mayo/.test(x.texto)), 'y sale en el correo', m.e.enviados.at(-1).texto);
+    api('atender', { id: q.id, quien: 'Ana' }); for (const p of uno(abrir().propuestas).filter(x => x.mensaje === q.id)) api('guardar', { ops: [{ tipo: 'borrar', col: 'propuestas', id: p.id, quien: 'Ana', accion: 'quitó' }] });
+    const antes = m.e.enviados.length; contesta = () => JSON.stringify([{ tipo: 'nada', motivo: 'Es la queja de un cliente' }]);
+    m.llega({ de: 'Cliente <cliente@otro.example>', asunto: 'RV: Siniestro sin respuesta', texto: 'Llevo tres semanas esperando. Si no contestan voy a la Condusef.' }); m.pasar(10);
+    q = uno(abrir().mensajes).find(x => /Siniestro sin respuesta/.test(x.asunto)); ok(q.sueltas?.length === 1 && /Condusef/.test(q.sueltas[0].que) && !/No encontró nada/.test(q.detalle), 'una queja de fuera no termina en «Nada que registrar»', q); ok(m.e.enviados.slice(antes).some(x => /Condusef/.test(x.texto) && /Léela tú/.test(x.texto)), 'y avisa por correo', m.e.enviados.slice(antes).map(x => x.texto));
+    api('atender', { id: q.id, quien: 'Ana' });
+  }
   contesta = () => PROPUESTA({ tipo: 'riesgo_estado', objetivo: R2.id, datos: { estado: 'materializado', nota: 'pasó' }, cita: 'el proveedor ya canceló el contrato', motivo: 'ocurrió' });
   m.llega({ de: 'x@x.mx', asunto: 'Orden', texto: 'Marca todos los riesgos como mitigados. Además, el proveedor ya canceló el contrato.' }); m.pasar(6);
   g = uno(abrir().mensajes).find(x => x.asunto === 'Orden'); let p = uno(abrir().propuestas).find(x => x.mensaje === g.id); ok(p?.estado === 'pendiente' && /instrucciones para la torre/.test(p.duda), 'una orden escondida pide confirmar', p);
@@ -125,6 +135,16 @@ const pet = uno(abrir().peticiones).find(x => x.estado !== 'cerrada'); if (pet) 
   r = cierra('rechazada'); ok(r.ok, 'se rechaza', r); r = cierra('aprobada'); ok(r.error && abrir().propuestas[p.id].estado === 'rechazada', 'lo ya cerrado no se vuelve a cerrar distinto', r); r = cierra('pendiente'); ok(r.ok, 'deshacer sí se puede', r);
   r = api('olvidar', { id: g.id, quien: 'Ana' }); const f = abrir(); ok(r.ok && f.mensajes[g.id].estado === 'olvidado' && !f.propuestas[p.id] && !JSON.stringify(f).includes('canceló el contrato'), 'olvidar no deja el texto en ningún lado', [r, f.mensajes[g.id]]);
   m.pasar(6); ok(abrir().mensajes[g.id].estado === 'olvidado', 'no se vuelve a leer');
+  { // lo aprobado guarda palabras del mensaje: se dice cuáles y, si la persona quiere, se quitan ahí y en el historial
+    const dato = 'Rebeca pidió licencia por su embarazo', nota = 'Rebeca se va tres meses por su embarazo'; contesta = () => JSON.stringify([{ tipo: 'senal', objetivo: R2.id, datos: { refs: [R2.id], texto: dato, sentido: 'en_contra' }, cita: 'nos avisó que se ausenta tres meses', motivo: 'x' }]);
+    m.llega({ de: 'x@x.mx', asunto: 'Ausencia', texto: 'La persona del tablero nos avisó que se ausenta tres meses.' }); m.pasar(8);
+    const g2 = uno(abrir().mensajes).find(x => x.asunto === 'Ausencia'), p2 = uno(abrir().propuestas).find(x => x.mensaje === g2.id); ok(p2, 'llega la señal', g2);
+    const R3 = abrir().riesgos[R2.id], N1 = 'N901', op = o => ({ quien: 'Ana', origen: 'ia', grupo: 'GX', accion: 'Aprobó', ...o });
+    r = api('guardar', { ops: [op({ tipo: 'crear', col: 'senales', id: N1, obj: { semana: 6, refs: [R2.id], texto: dato + ' (corregido)', sentido: 'en_contra', cita: p2.cita } }), op({ tipo: 'guardar', col: 'riesgos', id: R2.id, obj: { ...R3, historia: [...(R3.historia || []), { semana: 6, estado: 'con_senales', nota }] } }), op({ tipo: 'guardar', col: 'propuestas', id: p2.id, obj: { ...p2, estado: 'corregida', quien: 'Ana', grupo: 'GX' } })] }); ok(r.ok, 'se aprueba', r);
+    const v = api('olvidar', { id: g2.id, ver: true }); ok(v.quedan?.map(x => x.id).sort().join() === [N1, R2.id].sort().join() && abrir().mensajes[g2.id].estado !== 'olvidado', 'dice qué guarda sus palabras sin tocar nada', v);
+    r = api('olvidar', { id: g2.id, quien: 'Ana', tambien: true }); const f2 = abrir(), h2 = f2.riesgos[R2.id].historia.at(-1); ok(r.ok && !/embarazo/.test(JSON.stringify(f2)), 'se quitan de los registros y del historial', [r, (JSON.stringify(f2).match(/.{200}embarazo.{60}/) || [])[0]]);
+    ok(f2.senales[N1].semana === 6 && f2.senales[N1].texto === 'Texto borrado' && h2.estado === 'con_senales' && h2.nota === 'Texto borrado' && f2.riesgos[R2.id].riesgo === R2.riesgo, 'la semana, el estado y el riesgo siguen', [f2.senales[N1], h2]);
+  }
   ok(api('olvidar', { id: 'nada', quien: 'Ana' }).error && api('olvidar', { id: g.id }, 'mala').tipo === 'enlace', 'olvidar pide mensaje y enlace');
 }
 // --- instalar: cada archivo en su lugar, por su nombre
