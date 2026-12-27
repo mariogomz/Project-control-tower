@@ -87,7 +87,8 @@ Object.assign(ENTORNO, {
         const e = m.sueltas?.length ? ['ambar', 'Falta registrar algo'] : ESTADO_MENSAJE[m.estado] || ESTADO_MENSAJE.nuevo, pet = m.estado === 'respuesta' && d.peticiones[m.peticion];
         return h('li', {}, marca(...e), h('div', {}, h('b', {}, m.asunto || String(m.texto || 'Mensaje sin asunto').slice(0, 80)), h('p', { class: 'tenue' }, [m.canal, m.de, m.direccion, hace(m.cuando)].filter(Boolean).join(' · ')), m.ojo ? h('p', { class: 'nota' }, m.ojo) : null, m.detalle ? h('p', { class: m.estado === 'error' ? 'error' : 'tenue' }, m.detalle) : null, loSuelto(m),
           m.estado === 'respuesta' && m.texto ? h('blockquote', {}, String(m.texto).slice(0, 300)) : null, m.texto ? h('details', { class: 'original' }, h('summary', {}, 'Ver completo'), h('pre', { class: 'carta' }, m.texto)) : m.estado === 'olvidado' ? null : h('p', { class: 'tenue' }, 'La torre no guardó el texto. El original sigue en su sitio.'), m.estado === 'olvidado' ? null : boton('Olvidar este mensaje', () => olvidar(m), 'enlace', { 'aria-label': `Olvidar: ${m.asunto || 'mensaje'}` })),
-          pet?.estado === 'abierta' ? boton('Registrar la respuesta', () => responder(pet), 'chico fuerte')
+          pet?.estado === 'abierta' ? boton('Registrar la respuesta', () => registrarCorreo(pet, m), 'chico fuerte')
+            : pet && Nucleo.tardias(d, pet).some(y => y.id === m.id) ? boton('Ver la decisión', () => ir('decidir'), 'chico fuerte')
             : m.estado === 'respuesta' && !pet && M.peticionesEn(d, w).some(p => p.abierta) ? boton('Ver las peticiones abiertas', () => ir('decidir'), 'chico') : m.estado === 'detenido' ? boton('Leer de todos modos', () => leerDetenido(m), 'chico', { 'aria-label': `Leer de todos modos: ${m.asunto || 'mensaje'}` }) : ['error', 'sin_nada', 'nuevo'].includes(m.estado) ? botonServidor('Leer otra vez', 'Leyendo…', 'leerMensaje', { id: m.id }, r => r.hecho, 'chico', { 'aria-label': `Leer otra vez: ${m.asunto || 'mensaje'}` }) : h('span', {}));
       })) : h('p', { class: 'tenue' }, 'Todavía no llega nada. En Conexiones está el correo de esta torre: reenvía uno para probar.'));
     },
@@ -117,10 +118,37 @@ function cambiarContactos(c) {
 }
 
 // Lo que contestó por correo quien decide, junto a la petición. La letra se adivina solo si el correo la dice; siempre la confirma una persona.
-ENTORNO.juntoA = p => [p.abierta === false ? null : h('p', { class: 'fila no-imprime' }, marca(p.enviada ? 'verde' : 'no_aplica', p.enviada ? `Enviada ${hace(p.enviada)}` : 'Sin enviar'), boton(pidiendo('enviarPeticion' + p.id) ? 'Enviando…' : p.enviada ? 'Enviar otra vez' : 'Enviar por correo', () => conNombre(() => alServidor('enviarPeticion', { id: p.id, quien: S.nombre }, r => r.hecho)), 'chico', { disabled: !!Enchufes.ocupado, 'aria-label': `Enviar ${p.id} por correo` }))].concat(M.lista(d.mensajes).filter(m => m.estado === 'respuesta' && m.peticion === p.id && String(m.cuando) >= String(p.enviada || '')).sort((a, b) => String(a.cuando).localeCompare(String(b.cuando))).map(m => {
-  const letra = (/^\W*(?:opci[oó]n\s+)?([a-h])(?=\s*(?:[.,;:)!-]|$|\n))/i.exec(m.texto) || /\bopci[oó]n\s+([a-h])\b/i.exec(m.texto) || [])[1], o = letra && M.opcionesDe(p.opciones).find(x => x.letra === letra.toUpperCase());
-  return h('div', { class: 'contestaron' }, h('p', {}, h('b', {}, `${m.de || 'Alguien'} contestó por correo`), ` ${hace(m.cuando)}:`), h('blockquote', {}, String(m.texto).slice(0, 300)), boton(o ? `Registrar: ${o.letra}` : 'Registrar la respuesta', () => responder(p, o, { por_que: `Contestó por correo: «${String(m.texto).trim().slice(0, 300)}»` }), 'chico fuerte'));
+const desdeCuando = p => [p.enviada, p.pasada?.at(-1)?.cuando].filter(Boolean).sort().at(-1) || '';
+const contestaciones = p => Nucleo.respuestasDe(d, p).filter(m => String(m.cuando) >= desdeCuando(p));
+const fuePedida = m => Nucleo.remiteDe(m) === 'pedida', letraDeCorreo = (p, m) => Nucleo.letraDe(m.texto, p.opciones);
+// Lo que hay que saber antes de registrar un correo: quién lo mandó, si alguien dijo otra cosa y si trae condición
+function avisosDe(p, m) {
+  const todas = Nucleo.respuestasDe(d, p), suya = todas.filter(fuePedida).at(-1), L = letraDeCorreo(p, m), S_ = suya && letraDeCorreo(p, suya), c = Nucleo.condicionDe(m.texto, m.cuando), dicho = suya && (S_ ? `la ${S_}` : `«${Nucleo.citaDe(suya).slice(0, 120)}»`), otras = Nucleo.otrasPeticiones(d, m), de = m.de || 'Quien escribió';
+  return [!fuePedida(m) && `${Nucleo.remiteDe(m) === 'desconocida' ? `Nadie registró esta dirección: ${m.direccion || 'sin dirección'}.` : `Se lo preguntaron a ${p.a_quien} y contestó ${de}.`} ${suya ? `${p.a_quien} contestó ${dicho}.` : `${p.a_quien} todavía no contesta.`} Confirma con ${p.a_quien} antes de registrarlo.`,
+    fuePedida(m) && suya && suya.id !== m.id && S_ !== L && `Después contestó otra cosa: ${dicho}.`,
+    c && `Puso una condición: «${c.frase}».${c.fecha ? ` Fecha límite: ${fechaDia(c.fecha)}.` : ''} Anótala al registrar.`,
+    otras.length && `Este correo también habla de: ${otras.map(q => `«${String(q.pido).trim()}»`).join(' y ')} Regístralo aparte.`].filter(Boolean);
+}
+const registrarCorreo = (p, m, o) => { const c = Nucleo.condicionDe(m.texto, m.cuando); return responder(p, o, { ...(!fuePedida(m) && { decide: '' }), por_que: `${sinPunto(m.de || 'Alguien')} lo contestó por correo.`, cita_correo: Nucleo.citaDe(m), avisos: avisosDe(p, m), ...(c && { condicion: c.frase, condicion_fecha: c.fecha || null }) }); };
+const DELEGA = /\b(que l[oa] (vea|decida|revise|autorice)|preguntale a|preguntenle a|pasa(se)?l[oa] a|se l[oa] (paso|dejo) a|lo decide|la decide|delego|consultal[oa] con|velo con|veanlo con)\b/;
+const correoLlegado = (p, m, ...botones) => h('div', { class: 'contestaron' }, h('p', {}, h('b', {}, `${m.de || 'Alguien'} contestó por correo`), ` ${hace(m.cuando)}:`), h('blockquote', {}, Nucleo.citaDe(m)), avisosDe(p, m).map(t => h('p', { class: 'nota ojo' }, t)), h('div', { class: 'fila' }, botones));
+ENTORNO.sinSuVoz = p => { const xs = contestaciones(p); return xs.length > 0 && !xs.some(fuePedida); };
+ENTORNO.tardias = p => Nucleo.tardias(d, p);
+ENTORNO.reenviar = async id => (await Servidor.pedir('enviarPeticion', { id, quien: S.nombre })).hecho;
+const yaPaso = p => { const f = d.ficha.inicio && !M.vacio(p.para_cuando) && M.cierreSemana(d.ficha.inicio, +p.para_cuando); return f && f < (Almacen.extra.hoy || hoyMismo()) ? f : ''; };
+ENTORNO.juntoA = p => [p.abierta === false ? null : [yaPaso(p) ? h('p', { class: 'nota ojo no-imprime' }, `Pide respuesta para la ${semanaConFecha(p.para_cuando)} y esa fecha ya pasó. `, boton('Cambiar la fecha', () => editar('peticiones', p.id), 'chico')) : null, h('p', { class: 'fila no-imprime' }, marca(p.enviada ? 'verde' : 'no_aplica', p.enviada ? `Enviada ${hace(p.enviada)}` : 'Sin enviar'), boton(pidiendo('enviarPeticion' + p.id) ? 'Enviando…' : p.enviada ? 'Enviar otra vez' : yaPaso(p) ? 'Enviar de todos modos' : 'Enviar por correo', () => conNombre(() => alServidor('enviarPeticion', { id: p.id, quien: S.nombre }, r => r.hecho)), 'chico', { disabled: !!Enchufes.ocupado, 'aria-label': `Enviar ${p.id} por correo` }))]].concat(contestaciones(p).map(m => {
+  // un clic solo cuando contestó a quien se le preguntó
+  const L = fuePedida(m) && letraDeCorreo(p, m), o = L && M.opcionesDe(p.opciones).find(x => x.letra === L);
+  return correoLlegado(p, m, boton(o ? `Registrar: ${o.letra}` : 'Registrar la respuesta', () => registrarCorreo(p, m, o || undefined), fuePedida(m) ? 'chico fuerte' : 'chico'), fuePedida(m) && !o && DELEGA.test(M.llano(m.texto)) && boton('Pasarla a otra persona', () => pasar(p, { de: m.de || p.a_quien }), 'chico'));
 }));
+// Lo que llegó cuando la decisión ya estaba registrada: no se pierde ni cambia nada solo
+ENTORNO.despues = () => {
+  const xs = M.lista(d.peticiones).map(p => [p, Nucleo.tardias(d, p)]).filter(x => x[1].length); if (!xs.length) return null;
+  const ver = (p, ms) => conNombre(() => intentar(() => Almacen.guardar('peticiones', p.id, { ...d.peticiones[p.id], vistas: [...new Set([...(p.vistas || []), ...ms.map(m => m.id)])] }, { quien: S.nombre, accion: 'Revisó lo que llegó después de la decisión', version: Almacen.version('peticiones', p.id) }), 'Quedó anotado que ya lo viste. La decisión no cambió.'));
+  return seccion(['Contestaron después de registrar la decisión', 'rojo'], null, h('p', { class: 'tenue' }, 'La decisión sigue como la registraron hasta que alguien la corrija.'), h('ul', { class: 'tarjetas' }, xs.map(([p, ms]) => { const x = d.decisiones[p.decision], u = ms.at(-1), c = Nucleo.condicionDe(u.texto, u.cuando);
+    return h('li', { class: 'tarjeta' }, h('p', { class: 'tenue' }, p.pido), h('p', {}, marca('rojo', 'En disputa'), ' Quedó registrado: ', h('b', {}, x ? x.decision : 'la decisión ya no existe')), ms.map(m => correoLlegado(p, m)),
+      h('div', { class: 'fila' }, x ? boton('Corregir la decisión', () => editar('decisiones', p.decision, { vistas: ms.map(m => m.id), nota: [h('b', {}, p.pido), ...ms.map(m => h('blockquote', {}, `${m.de || 'Alguien'}: ${Nucleo.citaDe(m)}`)), c ? h('p', {}, h('b', {}, `Puso una condición: «${c.frase}».`)) : null, h('p', {}, `Escribe cómo queda.${p.confirmada ? ' A quien decidió le llega un correo con lo que decía antes y lo que dice ahora.' : ''}${(x.refs || []).some(k => d.cambios[k]) ? ' Si además cambia el acta, corrígelo en «¿Qué cambia?».' : ''}`)].filter(Boolean) }), 'chico fuerte', { 'aria-label': `Corregir la decisión: ${x.decision}` }) : null, boton('Ya la vi', () => ver(p, ms), 'chico', { 'aria-label': `Ya la vi: ${p.pido}` }))); })));
+};
 
 // En su página, quien decide contesta con un clic: se abre su correo con la letra ya escrita
 ENTORNO.contestar = p => {

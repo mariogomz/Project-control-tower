@@ -15,15 +15,15 @@ const Nucleo = (() => {
     riesgos: { id: T, riesgo: T, senal_temprana: T, probabilidad: N, impacto: N, semana_impacto: N, dueno: T, respuesta: T, estado: T, historia: J },
     supuestos: { id: T, supuesto: T, si_falla: T, prueba: T, semana_prueba: N, dueno: T, estado: T, historia: J },
     permisos: { id: T, accion: T, nivel: T, nota: T },
-    decisiones: { id: T, semana: N, decision: T, decide: T, por_que: T, indicador: T, revisar: N, refs: R, sirvio: T, sirvio_semana: N, sirvio_nota: T },
+    decisiones: { id: T, semana: N, decision: T, decide: T, por_que: T, indicador: T, revisar: N, refs: R, sirvio: T, sirvio_semana: N, sirvio_nota: T, condicion: T, condicion_fecha: T, condicion_quien: T, condicion_cumplida: T, cita_correo: T },
     hitos: { id: T, hito: T, semana_plan: N, peso: N, dueno: T, criterio: T, prioridad: T, clave_externa: T },
     avance: { id: T, semana: N, hito: T, avance: N, estado: T, semana_pronostico: N },
     gasto: { id: T, semana: N, planeado: N, gastado: N },
     senales: { id: T, semana: N, refs: R, texto: T, fuente: T },
     cambios: { id: T, semana: N, solicitud: T, quien_pide: T, impacto_alcance: T, impacto_tiempo: T, impacto_costo: T, impacto_riesgo: T, impacto_valor: T, estado: T, decide: T, semana_decision: N, por_que: T, acta: T },
-    peticiones: { id: T, semana: N, pido: T, a_quien: T, opciones: T, recomendacion: T, para_cuando: N, refs: R, dato: J, estado: T, decision: T, respuesta: T, semana_cierre: N, enviada: T, confirmada: T, si_no: T },
+    peticiones: { id: T, semana: N, pido: T, a_quien: T, opciones: T, recomendacion: T, para_cuando: N, refs: R, dato: J, estado: T, decision: T, respuesta: T, semana_cierre: N, enviada: T, confirmada: T, si_no: T, vistas: J, confirmado: J, pasada: J },
     propuestas: { id: T, estado: T, semana: N, tipo: T, objetivo: T, cita: T, motivo: T, pregunta: T, duda: T, fuente: T, datos: J, mensaje: T, cuando: T, quien: T, por_que: T, cerrada: T, grupo: T },
-    mensajes: { id: T, cuando: T, canal: T, de: T, direccion: T, ojo: T, asunto: T, texto: T, semana: N, estado: T, propuestas: N, detalle: T, intentos: N, peticion: T, sueltas: J },
+    mensajes: { id: T, cuando: T, canal: T, de: T, direccion: T, ojo: T, asunto: T, texto: T, semana: N, estado: T, propuestas: N, detalle: T, intentos: N, peticion: T, sueltas: J, remite: T },
     avisos: { id: T, clave: T, sev: T, titulo: T, semana: N, cuando: T, estado: T, por: T },
     historial: { id: T, cuando: T, quien: T, accion: T, origen: T, coleccion: T, objetivo: T, grupo: T, antes: J, despues: J },
   };
@@ -186,10 +186,53 @@ const Nucleo = (() => {
     if (!propuestas.length) for (const l of lineas) { const x = l.replace(/^[-•*]\s*/, '').match(/^(.{2,80}?)\s*[:=]\s*(.+)$/); if (x) mete(lista(d.indicadores).find(i => mismo(i.nombre, x[1].replace(/\(.*?\)/g, '')) || llano(i.id) === llano(x[1])), x[2]); }
     return propuestas.length ? { texto: frases.join('\n'), propuestas } : null;
   }
+  const SE_ARREPIENTE = /\b(me arrepent|me arrepient|cambie de (opinion|idea|parecer)|siempre no\b|mejor no\b|ya no (quiero|va|autorizo|apruebo|estoy)|retiro (mi|la|lo)|cancel[aeo]|echamos para atras|no es lo que (dije|decidi|autorice|aprobe))/;
+  const COMUNES = new Set('para antes hasta cuando semana proyecto porque desde entre sobre tiene tener puede hacer sigue seguir esperar decision decidir aprobar aprobamos aprobarlo cambio cambiar equipo costo tiempo como dice acta ahora todavia mismo menos mayor correo mensaje opcion respuesta estamos queremos necesitamos'.split(' '));
+  const distintivas = p => new Set(llano(`${p.pido} ${p.opciones || ''}`).split(/[^a-z0-9]+/).filter(x => x.length > 4 && !COMUNES.has(x)));
+  const porPalabras = (ps, texto) => { const t = new Set(llano(texto).split(/[^a-z0-9]+/)), xs = ps.map(p => ({ p, n: [...distintivas(p)].filter(x => t.has(x)).length })).sort((a, b) => b.n - a.n); return xs[0]?.n >= 2 && xs[0].n > (xs[1]?.n || 0) ? xs[0].p : null; };
+  // Qué letra eligió. Si nombra varias, o dice que no a la única que nombra, no se adivina.
+  function letraDe(texto, opciones) {
+    const t = String(texto || '').trim(), hay = Motor.opcionesDe(opciones).map(o => o.letra), si = new Set(); let m;
+    if ((m = /^\W*(?:opci[oó]n\s+)?([a-h])(?=\s*(?:[.,;:)!-]|$))/i.exec(t))) si.add(m[1].toUpperCase());
+    for (const m of t.matchAll(/(^|[^a-záéíóúñü])(?:opci[oó]n|la|elijo|elegimos|va|escojo|prefiero|por)\s+(?:([A-H])(?![\wáéíóúñü])|([a-h])(?=\s*(?:[.,;:)!]|$)))/gi)) {
+      const l = m[2] || m[3]; if (l !== l.toUpperCase() && !/opci[oó]n/i.test(m[0])) continue;
+      if (!/\b(no|tampoco|ni)\b[^.,;\n]{0,24}$/i.test(t.slice(0, m.index + 1))) si.add(l.toUpperCase()); else si.add('no ' + l.toUpperCase());
+    }
+    const van = [...si].filter(x => x.length === 1); return van.length === 1 && !si.has('no ' + van[0]) && hay.includes(van[0]) ? van[0] : null;
+  }
+  // La primera fecha que diga un texto. Sin año, la siguiente a partir de hoy.
+  function fechaEn(texto, hoy) {
+    const t = llano(texto), MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const x = /\b(\d{1,2})(?:o|ro)? de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|octubre|noviembre|diciembre)(?:,? (?:de |del )?(\d{4}))?|\b(\d{4}-\d{1,2}-\d{1,2})\b|\b(\d{1,2}[/.-]\d{1,2}[/.-]\d{4})\b/.exec(t); if (!x) return '';
+    if (x[4] || x[5]) return fechaIso(x[4] || x[5]);
+    const mes = MES.indexOf(x[2].replace('setiembre', 'septiembre')) + 1, con = a => `${a}-${String(mes).padStart(2, '0')}-${x[1].padStart(2, '0')}`; if (+x[1] < 1 || +x[1] > 31) return '';
+    if (x[3]) return con(x[3]); const a = +String(hoy || '').slice(0, 4); return !a ? '' : con(a) >= String(hoy).slice(0, 10) ? con(a) : con(a + 1);
+  }
+  // «Sí, pero solo si…»: la condición con sus palabras y la fecha que puso, para que no se registre como un sí a secas
+  function condicionDe(texto, hoy) {
+    const t = String(texto || '').replace(/\r/g, '').replace(/([^\n])\n(?!\n)/g, '$1 '), m = /(^|[^a-záéíóúñü])((?:s[oó]lo|solamente|[uú]nicamente) (?:si|cuando)|siempre (?:y cuando|que)|sujet[oa]s? a|con la condici[oó]n|a condici[oó]n|condicionad[oa]s? a|a menos que)(?![a-záéíóúñü])/i.exec(t); if (!m) return null;
+    const desde = t.slice(m.index + m[1].length), fin = /[.!?](?=\s|$)|\n/.exec(desde);
+    return { frase: limpio(fin ? desde.slice(0, fin.index) : desde).slice(0, 300), fecha: fechaEn(desde, hoy) };
+  }
+  // Un correo que contesta una petición y de paso menciona otra que sigue abierta
+  function otrasPeticiones(d, m) {
+    const propia = new Set(d.peticiones[m.peticion] ? distintivas(d.peticiones[m.peticion]) : []), t = new Set(llano(m.texto).split(/[^a-z0-9]+/));
+    return !m.peticion ? [] : lista(d.peticiones).filter(p => p.id !== m.peticion && p.estado === 'abierta' && [...distintivas(p)].filter(x => !propia.has(x) && t.has(x)).length >= 2);
+  }
+  const respuestasDe = (d, p) => lista(d.mensajes).filter(m => m.estado === 'respuesta' && m.peticion === p.id).sort((a, b) => String(a.cuando).localeCompare(String(b.cuando)));
+  // Lo que llegó cuando la decisión ya estaba registrada y nadie ha atendido
+  const tardias = (d, p) => p.estado === 'abierta' ? [] : respuestasDe(d, p).filter(m => p.vistas ? !p.vistas.includes(m.id) : p.confirmada && String(m.cuando) > String(p.confirmada));
+  // Lo que se copia del correo a la decisión: sus palabras, recortadas
+  const citaDe = m => limpio(m?.texto).slice(0, 600);
+  // Quién lo mandó: a quien se le preguntó, alguien conocido o alguien que nadie registró
+  const remiteDe = m => m.remite || (m.ojo ? 'desconocida' : 'pedida');
+
   // ¿Es la respuesta de quien decide? Vale contestar el correo que pide la decisión, cualquier otro correo de la torre, o escribir uno nuevo si hay algo pendiente.
   function esRespuesta(d, m) {
     const abiertas = lista(d.peticiones).filter(p => p.estado !== 'cerrada'), asunto = String(m.asunto || '');
-    if (/\[Torre\] (Necesitamos|Registramos) tu decisión:/.test(asunto)) { const p = lista(d.peticiones).find(p => asunto.includes(limpio(p.pido).slice(0, 60))); if (p) return { peticion: p.id }; }
+    if (/\[Torre\] (Necesitamos|Registramos|Se corrigió) tu decisión:/.test(asunto)) { const p = [...abiertas, ...lista(d.peticiones)].find(p => asunto.includes(limpio(p.pido).slice(0, 60))); if (p) return { peticion: p.id }; }
+    // «me arrepiento» en un correo nuevo, sin contestar el de la torre: se busca entre lo que ya se le preguntó y se cerró
+    if (m.patrocina && !/\[Torre\]/.test(asunto) && SE_ARREPIENTE.test(llano(`${asunto}. ${m.texto}`))) { const p = porPalabras(lista(d.peticiones).filter(p => p.enviada), `${asunto} ${m.texto}`); if (p) return { peticion: p.id }; }
     if (!m.patrocina || (!abiertas.length && !/\[Torre\]/.test(asunto))) return null;
     const palabras = t => new Set(llano(t).split(/[^a-z0-9]+/).filter(x => x.length > 3)), suyas = palabras(asunto.replace(/\[Torre\].*/, '') + ' ' + m.texto);
     const puntos = abiertas.map(p => ({ p, n: [...palabras(`${p.pido} ${p.opciones} ${p.recomendacion || ''}`)].filter(x => suyas.has(x)).length })).sort((a, b) => b.n - a.n);
@@ -546,9 +589,11 @@ ${enTexto(h)}`;
 
   // ---------- 8. Correos
   const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  // Una sola regla sobre contestar, igual en todos los correos de la torre
+  const REGLA_CORREO = 'Puedes contestar este correo con tus palabras. La torre se lo muestra al equipo; nada queda registrado hasta que una persona lo anota en la torre.';
   function correo({ asunto, entrada, bloques = [], enlace, boton = 'Abrir la torre', pie }) {
     const p = 'margin:0 0 12px;font:16px/1.5 Arial,sans-serif;color:#1b1b1b';
-    const cierre = pie || 'Lo mandó la torre de control del proyecto. Si contestas, la torre lee tu mensaje y se lo muestra al equipo. Aprobar o rechazar solo se hace en la torre.';
+    const cierre = pie || REGLA_CORREO;
     return { asunto: `[Torre] ${asunto}`,
       texto: [entrada, ...bloques.map(b => [b.q, ...b.r.map(x => `- ${x}`)].filter(Boolean).join('\n')), enlace ? `${boton}: ${enlace}` : '', cierre].filter(Boolean).join('\n\n'),
       html: `<div style="max-width:600px;margin:0 auto;padding:16px">${entrada ? `<p style="${p}">${esc(entrada)}</p>` : ''}${bloques.map(b => `${b.q ? `<h3 style="margin:20px 0 6px;font:bold 17px Arial,sans-serif;color:#1b1b1b">${esc(b.q)}</h3>` : ''}<ul style="margin:0 0 12px;padding-left:20px">${b.r.map(x => `<li style="font:16px/1.5 Arial,sans-serif;color:#1b1b1b;margin-bottom:6px">${esc(x)}</li>`).join('')}</ul>`).join('')}${enlace ? `<p style="margin:20px 0"><a href="${esc(enlace)}" style="background:#1b1b1b;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font:bold 16px Arial,sans-serif">${esc(boton)}</a></p>` : ''}<p style="margin:20px 0 0;font:13px/1.5 Arial,sans-serif;color:#666">${esc(cierre)}</p></div>` };
@@ -582,12 +627,25 @@ ${enTexto(h)}`;
   const correoConfirmacion = (d, p, enlace) => {
     const x = d.decisiones[p.decision] || {}, o = Motor.opcionesDe(p.opciones).find(o => o.letra === p.respuesta), que = limpio(x.decision || (o ? o.texto : p.decision) || 'La respuesta quedó registrada');
     return correo({ asunto: `Registramos tu decisión: ${limpio(p.pido).slice(0, 90)}`, entrada: `Esto quedó registrado: «${que.replace(/\.$/, '')}».`, enlace, boton: 'Ver el proyecto',
-      bloques: [{ q: 'Lo que preguntamos', r: [limpio(p.pido)] }, { q: 'Decide', r: [limpio(x.decide)].filter(Boolean) }, { q: 'Cuándo vemos si sirvió', r: x.revisar ? [`Semana ${x.revisar}`] : [] }].filter(b => b.r.length),
-      pie: 'Si no es lo que decidiste, contesta este correo: el equipo lo ve y lo corrige.' });
+      bloques: [...(condicionTexto(x) ? [{ q: 'Con esta condición', r: [condicionTexto(x)] }] : []), ...(x.cita_correo ? [{ q: 'Lo que dice el correo que contestó', r: [`«${limpio(x.cita_correo)}»`] }] : []), { q: 'Lo que preguntamos', r: [limpio(p.pido)] }, { q: 'Lo decidió', r: [limpio(x.decide)].filter(Boolean) }, { q: 'Cuándo vemos si sirvió', r: x.revisar ? [`Semana ${x.revisar}`] : [] }].filter(b => b.r.length),
+      pie: `Si no es lo que decidiste, contesta este correo. ${REGLA_CORREO}` });
   };
+  const condicionTexto = x => limpio(x.condicion) ? `${limpio(x.condicion).replace(/[.\s]+$/, '')}.${limpio(x.condicion_quien) ? ` Le toca a ${limpio(x.condicion_quien)}.` : ''}${x.condicion_fecha ? ` A más tardar el ${fechaLarga(x.condicion_fecha)}.` : ''}` : '';
+  const fechaLarga = f => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(f || '')); return m ? `${+m[3]} de ${['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][m[2] - 1]} de ${m[1]}` : limpio(f); };
+  // Lo que se le dijo a quien decidió. Si después cambia, se le escribe otra vez con el antes y el ahora.
+  const loConfirmado = (d, p) => { const x = d.decisiones[p.decision] || {}; return { decision: limpio(x.decision), decide: limpio(x.decide), condicion: condicionTexto(x) }; };
+  const seCorrigio = (d, p) => !!p.confirmado && !!d.decisiones[p.decision] && JSON.stringify(loConfirmado(d, p)) !== JSON.stringify({ decision: p.confirmado.decision, decide: p.confirmado.decide, condicion: p.confirmado.condicion });
+  const correoCorreccion = (d, p, enlace) => {
+    const a = p.confirmado, b = loConfirmado(d, p), punto = t => limpio(t).replace(/\.$/, '');
+    return correo({ asunto: `Se corrigió tu decisión: ${limpio(p.pido).slice(0, 90)}`, entrada: a.decision !== b.decision ? `Antes decía: «${punto(a.decision)}». Ahora dice: «${punto(b.decision)}».` : `Sigue en pie: «${punto(b.decision)}». Cambió lo de abajo.`, enlace, boton: 'Ver el proyecto',
+      bloques: [{ q: 'La condición', r: a.condicion !== b.condicion ? [`Antes: ${a.condicion || 'ninguna'}`, `Ahora: ${b.condicion || 'ninguna'}`] : b.condicion ? [b.condicion] : [] }, { q: 'Quién lo decidió', r: a.decide !== b.decide ? [`Antes: ${a.decide || 'sin nombre'}`, `Ahora: ${b.decide || 'sin nombre'}`] : [] }, { q: 'Lo que preguntamos', r: [limpio(p.pido)] }].filter(x => x.r.length),
+      pie: `Si no es lo que decidiste, contesta este correo. ${REGLA_CORREO}` });
+  };
+  // Si la pregunta es de dinero, el dato que se cita es el dinero
+  const elDinero = (d, p) => { if (!(p.refs || []).includes('dinero')) return []; const s = p.semana ?? 1, P = Motor.calcular(d, s).plan || {}, m = v => vacio(v) ? 'sin dato' : `${formato(Math.round(v), '$')}${d.ficha?.moneda ? ' ' + d.ficha.moneda : ''}`; return [{ q: `El dinero en la semana ${s}`, r: [`Gastado: ${m(P.gastado)}`, `Techo: ${m(Motor.techoEn(d.ficha, s))}`, `Terminaría costando: ${m(P.costoFinal)}`] }]; };
   const correoPeticion = (d, p, enlace) => correo({ asunto: `Necesitamos tu decisión: ${limpio(p.pido).slice(0, 90)}`, entrada: p.pido, enlace, boton: 'Ver el contexto',
-    bloques: [{ q: 'Opciones', r: Motor.opcionesDe(p.opciones).map(o => `${o.letra}. ${o.texto}`) }, { q: 'Qué recomendamos', r: [limpio(p.recomendacion)].filter(Boolean) }, { q: 'Si no contestas', r: [limpio(p.si_no)].filter(Boolean) }, { q: 'Para cuándo', r: p.para_cuando ? [`Semana ${p.para_cuando}${d.ficha?.inicio ? ` (${Motor.fechaCorta(Motor.cierreSemana(d.ficha.inicio, p.para_cuando))})` : ''}`] : [] }].filter(b => b.r.length),
-    pie: `Contesta este correo con ${Motor.opcionesDe(p.opciones).length > 1 ? 'una letra' : 'tu decisión'} o con tus palabras. El equipo la registra y te llega un correo con lo que quedó escrito.` });
+    bloques: [{ q: 'Opciones', r: Motor.opcionesDe(p.opciones).map(o => `${o.letra}. ${o.texto}`) }, { q: 'Qué recomendamos', r: [limpio(p.recomendacion)].filter(Boolean) }, { q: 'Si no contestas', r: [limpio(p.si_no)].filter(Boolean) }, ...elDinero(d, p), { q: 'Para cuándo', r: p.para_cuando ? [`Semana ${p.para_cuando}${d.ficha?.inicio ? ` (${Motor.fechaCorta(Motor.cierreSemana(d.ficha.inicio, p.para_cuando))})` : ''}`] : [] }].filter(b => b.r.length),
+    pie: `Contesta este correo con ${Motor.opcionesDe(p.opciones).length > 1 ? 'una letra' : 'tu decisión'} o con tus palabras. La torre se lo muestra al equipo; nada queda registrado hasta que una persona lo anota en la torre. Entonces te llega un correo con lo que quedó escrito.` });
   // lo que se pide va igual en la carta de una petición y arriba del resumen
   const correoResumen = (h, entrada, enlace) => h.pide?.length
     ? correo({ asunto: h.titulo, entrada: h.pide.length === 1 ? h.pide[0].pido : `Hay ${h.pide.length} decisiones que te tocan.`, enlace, boton: 'Ver el proyecto',
@@ -598,7 +656,9 @@ ${enTexto(h)}`;
     if (h.pide) { const n = h.e.indicadores.length, k = h.fuera.length; return !n || h.e.estado === 'sin_datos' ? 'El proyecto todavía no tiene mediciones.' : k ? `${k} de ${plural(n, 'indicador', 'indicadores')} ${k === 1 ? 'no va' : 'no van'} como se acordó.${h.pide.length ? '' : ' Hoy no necesitamos nada de ti.'}` : `El proyecto va como se acordó.${h.pide.length ? '' : ' Hoy no necesitamos nada de ti.'}`; } const n = h.e.alertas.filter(a => !a.decision).length; return n ? `Hay ${plural(n, 'asunto abierto', 'asuntos abiertos')}. El más importante: ${h.e.alertas.find(a => !a.decision).titulo.replace(/\.$/, '')}.` : 'No hay asuntos abiertos esta semana.'; };
 
   // lo que puede ver quien patrocina con su enlace: sin mensajes, propuestas ni historial
-  const paraEnlacePatrocinador = d => ({ ...d, mensajes: {}, propuestas: {}, historial: {}, avisos: {}, permisos: {} });
+  // De los mensajes solo se le dice que su respuesta llegó, o que contestó algo después de registrada su decisión.
+  const conAcuse = (d, p) => { const mias = respuestasDe(d, p).filter(m => remiteDe(m) === 'pedida'), u = mias.filter(m => String(m.cuando) >= String(p.enviada || '')).at(-1), t = tardias(d, p).at(-1); return { ...p, ...(p.estado === 'abierta' && u && { recibida: u.cuando }), ...(t && { disputa: remiteDe(t) === 'pedida' ? limpio(t.texto).slice(0, 300) || 'Llegó otra respuesta.' : 'Llegó otro correo sobre esta decisión. El equipo lo está revisando.' }) }; };
+  const paraEnlacePatrocinador = d => ({ ...d, peticiones: Object.fromEntries(Object.entries(d.peticiones || {}).map(([k, p]) => [k, conAcuse(d, p)])), mensajes: {}, propuestas: {}, historial: {}, avisos: {}, permisos: {} });
 
-  return { correoConfirmacion, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, mensajesPropios, datosQueFaltan, hechosDeLaSemana, hechosParaPatrocinio, queCambio, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
+  return { correoConfirmacion, correoCorreccion, loConfirmado, seCorrigio, condicionTexto, fechaLarga, REGLA_CORREO, letraDe, fechaEn, condicionDe, otrasPeticiones, respuestasDe, tardias, remiteDe, citaDe, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, mensajesPropios, datosQueFaltan, hechosDeLaSemana, hechosParaPatrocinio, queCambio, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
 })();
