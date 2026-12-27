@@ -25,7 +25,7 @@ const asunto = c.subject || c.asunto; ok(!/Q9/.test(asunto), 'sin claves interna
 m.pasar(6); n = cartas().length;
 m.llega({ de: 'dir@ejemplo.mx', asunto: 'Re: ' + asunto, texto: 'Elijo B.' }); m.llega({ de: 'asistente@ejemplo.mx', asunto: 'Re: ' + asunto, texto: 'El director pide saber de quién sale el dinero.' }); m.pasar(11);
 let d = abrir(); ok(uno(d.mensajes).filter(x => x.estado === 'respuesta' && x.peticion === 'Q9').length === 2, 'las dos respuestas quedan junto a la petición', uno(d.mensajes).slice(-2));
-const avisos = cartas().slice(n).map(x => JSON.stringify(x)).join(' '); ok(/Elijo B/.test(avisos) && /de quién sale el dinero/.test(avisos), 'el equipo se entera de las dos', avisos.slice(0, 500));
+const avisos = cartas().slice(n).map(x => JSON.stringify(x)).join(' '); ok(/Elijo B/.test(avisos) && /de quién sale el dinero/.test(avisos), 'el equipo se entera de las dos', avisos.slice(0, 500)); ok(!cartas().slice(n).some(x => /\bQ9\b/.test(x.asunto + ' ' + x.texto)), 'sin claves internas en ese aviso', cartas().slice(n).map(x => x.texto));
 n = cartas().length; m.pasar(11); ok(!cartas().slice(n).some(x => /Elijo B/.test(JSON.stringify(x))), 'y no se repiten', cartas().slice(n));
 const p = abrir().peticiones.Q9, { _v, ...limpia } = p; n = cartas().length;
 r = api('guardar', { ops: [{ tipo: 'crear', col: 'decisiones', id: 'D9', obj: { semana: 8, decision: 'Contratar a una persona más', decide: 'Director de Experiencia del Cliente', por_que: 'Termina antes', revisar: 10, refs: [] }, quien: 'Ana', accion: 'registró' }, { tipo: 'guardar', col: 'peticiones', id: 'Q9', version: _v, obj: { ...limpia, estado: 'decidida', decision: 'D9', respuesta: 'B', semana_cierre: 8 }, quien: 'Ana', accion: 'cerró' }] }); ok(r.ok, 'registrar', r);

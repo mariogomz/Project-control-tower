@@ -1233,10 +1233,12 @@ const Nucleo = (() => {
   }
   // une frases sin repetir puntos ni decir dos veces lo mismo
   const frase = (...x) => x.map(limpio).filter(Boolean).map(t => /[.?!…»:]$/.test(t) ? t : `${t}.`).join(' ');
+  const mayuscula = t => t ? t[0].toUpperCase() + t.slice(1) : '';
   function renglonAviso(a) {
     const titulo = limpio(a.titulo).replace(/\.$/, '');
     // el motor junta varios motivos con «Además:» y repite el título en cada uno
-    const partes = String(a.detalle || '').split(/\s*Además:\s*/).map(t => limpio(t.split(titulo).join('')).replace(/^[.:;,\s]+/, '')).filter(Boolean);
+    const sinEco = t => { const [uno, ...mas] = t.split(/(?<=[.;])\s+/), base = uno.replace(/[.;]$/, ''); return base.length > 8 && titulo.startsWith(base) ? mayuscula(mas.join(' ')) : t; };
+    const partes = String(a.detalle || '').split(/\s*Además:\s*/).map(t => sinEco(limpio(t.split(titulo).join('')).replace(/^[.:;,\s]+/, ''))).filter(Boolean);
     return frase(titulo, ...partes);
   }
   const ESTADO = { rojo: 'Hay que decidir', ambar: 'Hay que vigilar', verde: 'Va bien', sin_datos: 'Todavía no hay datos' };
@@ -1247,19 +1249,67 @@ const Nucleo = (() => {
       return u ? w - u.semana >= cada : true;
     });
   }
+  // un proyecto en rojo con todo decidido no necesita otra decisión: el título no la pide
+  const porContestar = (e, p) => p.abiertas.length || e.alertas.some(a => a.sev === 'critica' && !a.decision);
+  const comoVa = (e, p) => e.estado === 'rojo' && !porContestar(e, p) ? 'sigue fuera de sus límites, ya con decisión tomada' : ESTADO[e.estado].toLowerCase();
+  // el número con su anterior al lado: «48% (antes 34%, mejoró; meta 90%)»
+  const valorDe = (i, antes) => {
+    const v = antes?.indicadores.find(x => x.id === i.id)?.valor, movio = !vacio(i.valor) && !vacio(v) && v !== i.valor;
+    const nota = [movio ? `antes ${formato(v, i.unidad)}, ${(i.sentido === 'baja') === (i.valor < v) ? 'mejoró' : 'empeoró'}` : '', vacio(i.meta) ? '' : `meta ${formato(i.meta, i.unidad)}`].filter(Boolean).join('; ');
+    return `${vacio(i.valor) ? 'sin dato' : formato(i.valor, i.unidad)}${nota ? ` (${nota})` : ''}`;
+  };
+  const previa = (d, w) => w > 1 ? Motor.conHistoria(d, w - 1) : null;
+  function dineroDe(d, e, w) {
+    const p = e.plan || {}, techo = numero(Motor.techoEn(d.ficha, w)).valor ?? p.total; if (!p.gastado || !techo) return [];
+    const pesos = n => formato(Math.round(n), '$');
+    return [`Dinero: van ${pesos(p.gastado)} de ${pesos(techo)}.${p.costoFinal ? ` A este ritmo terminaría costando ${pesos(p.costoFinal)}, ${p.costoFinal > techo ? 'más del límite' : 'dentro del límite'}.` : ''}`];
+  }
+  const semanaPlan = h => h.plan_original ?? h.semana_plan;
+  const tarde = (e, w) => e.hitos.filter(h => h.estado !== 'hecho' && ((h.pronostico || 0) > h.semana_plan || h.semana_plan < w));
+  const siguen = (e, w, n = 3) => e.hitos.filter(h => h.estado !== 'hecho').sort((a, b) => (a.pronostico || a.semana_plan) - (b.pronostico || b.semana_plan)).slice(0, n);
+  const renglonHito = (h, w) => `${h.hito}: semana ${h.pronostico || h.semana_plan}${semanaPlan(h) !== (h.pronostico || h.semana_plan) ? `, el plan decía ${semanaPlan(h)}` : ''}${h.estado === 'bloqueado' ? '. Está bloqueada' : h.avance ? `. Va al ${h.avance}%` : ''}.`;
+  // qué se movió contra la semana anterior: es lo primero que busca quien ya leyó el resumen pasado
+  function queCambio(d, w) {
+    if (w < 2) return [];
+    const e = Motor.conHistoria(d, w), a = Motor.conHistoria(d, w - 1), de = (col, id) => (a[col] || []).find(x => x.id === id) || {}, sale = [];
+    for (const x of lista(d.decisiones).filter(x => x.semana === w)) sale.push(`Se decidió: ${frase(x.decision)}`);
+    for (const h of e.hitos) {
+      const y = de('hitos', h.id), p = h.pronostico || h.semana_plan, q = y.pronostico || y.semana_plan;
+      if (h.estado !== y.estado && ['hecho', 'bloqueado'].includes(h.estado)) sale.push(`${h.hito}: ${h.estado === 'hecho' ? 'terminada' : 'bloqueada'}.`);
+      else if (h.estado !== 'hecho' && p && q && p !== q) sale.push(`${h.hito}: pasó de la semana ${q} a la ${p}.`);
+    }
+    const dicho = { materializado: 'ya ocurrió', mitigado: 'ya se atendió', con_senales: 'ya hay señales', roto: 'resultó falso', validado: 'se comprobó', en_duda: 'está en duda' };
+    for (const [col, c] of [['riesgos', 'riesgo'], ['supuestos', 'supuesto']]) for (const x of e[col]) if (x.estado !== de(col, x.id).estado && dicho[x.estado]) sale.push(`${col === 'riesgos' ? 'Riesgo' : 'Supuesto'}: ${frase(x[c])} ${mayuscula(dicho[x.estado])}.`);
+    return sale;
+  }
   function hechosDeLaSemana(d, w) {
     const e = Motor.conHistoria(d, w), f = d.ficha || {}, p = Motor.porDecidir(d, e), alertasDe = v => e.alertas.filter(a => a.vista === v), riesgosSueltos = p.sueltos.filter(a => a.vista === 'riesgos').length;
-    const ind = e.indicadores.map(i => `${i.nombre}: ${vacio(i.valor) ? 'sin dato' : formato(i.valor, i.unidad)}${vacio(i.meta) ? '' : ` (meta ${formato(i.meta, i.unidad)})`}`);
-    return { e, titulo: `${f.proyecto || 'Proyecto'}, semana ${w}: ${ESTADO[e.estado].toLowerCase()}`, bloques: [
-      { q: '¿Vamos bien?', r: ind.length ? ind : ['Todavía no hay indicadores.'] },
-      { q: '¿Qué viene?', r: alertasDe('riesgos').length ? alertasDe('riesgos').map(renglonAviso) : ['Ningún riesgo cambió.'] },
+    const antes = previa(d, w), ind = e.indicadores.map(i => `${i.nombre}: ${valorDe(i, antes)}`), atraso = tarde(e, w), cambio = queCambio(d, w);
+    return { e, p, titulo: `${f.proyecto || 'Proyecto'}, semana ${w}: ${comoVa(e, p)}`, bloques: [
+      ...(cambio.length ? [{ q: 'Qué cambió desde la semana pasada', r: tope(cambio, 6) }] : []),
+      { q: '¿Vamos bien?', r: [...(ind.length ? ind : ['Todavía no hay indicadores.']), ...dineroDe(d, e, w), ...(atraso.length ? [`Con atraso: ${atraso.map(h => renglonHito(h, w)).join(' ')}`] : [])] },
+      { q: '¿Qué viene?', r: [...siguen(e, w).filter(h => !atraso.includes(h)).map(h => renglonHito(h, w)), ...alertasDe('riesgos').map(renglonAviso)] },
       { q: '¿Qué cambia?', r: e.cambios.filter(c => c.estado === 'solicitado' || c.semana_decision === w).map(c => `${c.solicitud} (${c.estado === 'solicitado' ? 'por decidir' : c.estado})`) },
       { q: '¿Quién decide?', r: [...p.abiertas.map(x => frase(x.pido, x.a_quien && `Decide: ${x.a_quien}`, x.para_cuando && `Para la semana ${x.para_cuando}`)), ...p.sueltos.filter(a => a.vista !== 'riesgos').map(renglonAviso), ...(riesgosSueltos ? [`${plural(riesgosSueltos, 'asunto', 'asuntos')} de «¿Qué viene?» sin decisión.`] : [])] },
     ].map(b => ({ ...b, r: b.r.length ? b.r : ['Nada esta semana.'] })) };
   }
+  // Para quien patrocina: primero lo que tiene que decidir, después cómo va y qué cambió. Sin claves ni reglas.
+  function hechosParaPatrocinio(d, w) {
+    const e = Motor.conHistoria(d, w), f = d.ficha || {}, p = Motor.porDecidir(d, e), yo = Motor.llano(f.sponsor || '');
+    const antes = previa(d, w), mia = x => { const q = Motor.llano(x.a_quien || ''); return !q || !yo || q.includes(yo) || yo.includes(q); };
+    const pide = p.abiertas.filter(mia), otros = p.abiertas.filter(x => !mia(x)), fuera = e.indicadores.filter(i => ['rojo', 'ambar'].includes(i.color)), atraso = tarde(e, w), cambio = queCambio(d, w), prox = siguen(e, w, 2).filter(h => !atraso.includes(h));
+    const cuenta = e.indicadores.length && e.indicadores.every(i => !vacio(i.valor)) && !fuera.length ? ['Todos los indicadores van como se acordó.'] : [];
+    return { e, p, pide, fuera, titulo: pide.length ? `${f.proyecto || 'Proyecto'}: ${pide.length === 1 ? 'necesitamos una decisión tuya' : `necesitamos ${pide.length} decisiones tuyas`}` : `${f.proyecto || 'Proyecto'}, semana ${w}: ${comoVa(e, { abiertas: [] })}`, semana: w, bloques: [
+      { q: 'Cómo va', r: [...tope(fuera.map(i => `${i.nombre}: ${valorDe(i, antes)}, ${i.color === 'rojo' ? 'fuera del límite' : 'cerca del límite'}.`), 5), ...cuenta, ...dineroDe(d, e, w), ...tope(atraso.map(h => `Con atraso: ${renglonHito(h, w)}`), 2)] },
+      { q: 'Qué cambió desde la semana pasada', r: tope(cambio, 4) },
+      { q: 'Qué sigue', r: prox.map(h => renglonHito(h, w)) },
+      { q: 'Lo que están decidiendo otras personas', r: tope(otros.map(x => frase(x.pido, `Decide: ${x.a_quien}`)), 2) },
+    ].filter(b => b.r.length) };
+  }
+  const tope = (x, n) => x.length > n ? [...x.slice(0, n), `Y ${x.length - n} más en la torre.`] : x;
   const enTexto = h => `${h.titulo}\n\n${h.bloques.map(b => `${b.q}\n${b.r.map(x => `- ${x}`).join('\n')}`).join('\n\n')}`;
-  const instruccionResumen = h => `Escribe la entrada del informe semanal de un proyecto para quien lo patrocina: dos o tres frases, en español claro, sin saludo ni título.
-Di primero cómo va, después lo que más importa y al final qué se necesita. Usa solo los HECHOS. No agregues números, causas, nombres ni consejos que no estén ahí.
+  const instruccionResumen = h => `Escribe la entrada del informe semanal de un proyecto para ${h.pide ? 'quien lo patrocina' : 'el equipo que lo lleva'}: dos o tres frases, en español claro, sin saludo ni título.
+Di primero cómo va, después qué se movió o qué importa más y al final qué sigue. Usa solo los HECHOS. No agregues números, causas, nombres ni consejos que no estén ahí.
 Responde solo con las frases.
 
 HECHOS
@@ -1296,10 +1346,11 @@ ${enTexto(h)}`;
   // un solo correo por lectura: lo que cambió en el proyecto y lo que espera decisión
   function correoCiclo(d, w, { nuevos = [], propuestas = [], enlace }) {
     const graves = nuevos.filter(a => a.sev === 'critica'), vigilar = nuevos.filter(a => a.sev !== 'critica');
-    const asunto = [nuevos.length === 1 ? limpio(nuevos[0].titulo).replace(/\.$/, '') : nuevos.length ? plural(nuevos.length, 'aviso nuevo', 'avisos nuevos') : '', propuestas.length ? plural(propuestas.length, 'propuesta por revisar', 'propuestas por revisar') : ''].filter(Boolean).join(' y ');
-    const tope = (x, n) => x.length > n ? [...x.slice(0, n), `Y ${x.length - n} más en la torre.`] : x;
-    return correo({ asunto, entrada: `${d.ficha?.proyecto || 'Proyecto'}, semana ${w}.${propuestas.length ? ' La torre leyó mensajes y propone registrar algo. Nada entra hasta que alguien del equipo lo apruebe.' : ''}`,
-      bloques: [{ q: 'Hay que decidir', r: tope(graves.map(renglonAviso), 10) }, { q: 'Hay que vigilar', r: tope(vigilar.map(renglonAviso), 10) }, { q: 'Por revisar', r: tope(propuestas.map(p => renglonPropuesta(p, d)), 10) }].filter(b => b.r.length), enlace, boton: propuestas.length ? 'Revisar y decidir' : 'Abrir la torre' });
+    // el primer aviso de una torre trae todo lo que ya estaba abierto: se presenta como arranque, no como noticias
+    const estreno = !Object.keys(d.avisos || {}).length && nuevos.length > 4;
+    const asunto = [nuevos.length === 1 ? limpio(nuevos[0].titulo).replace(/\.$/, '') : estreno ? `La torre ya vigila ${d.ficha?.proyecto || 'el proyecto'}: ${graves.length} por decidir y ${vigilar.length} por vigilar` : nuevos.length ? plural(nuevos.length, 'aviso nuevo', 'avisos nuevos') : '', propuestas.length ? plural(propuestas.length, 'propuesta por revisar', 'propuestas por revisar') : ''].filter(Boolean).join(' y ');
+    return correo({ asunto, entrada: `${d.ficha?.proyecto || 'Proyecto'}, semana ${w}.${estreno ? ' Esto es lo que ya estaba abierto cuando empezó. De aquí en adelante solo avisa lo nuevo.' : ''}${propuestas.length ? ' La torre leyó mensajes y propone registrar algo. Nada entra hasta que alguien del equipo lo apruebe.' : ''}`,
+      bloques: [{ q: 'Hay que decidir', r: tope(graves.map(renglonAviso), estreno ? 5 : 10) }, { q: 'Hay que vigilar', r: tope(vigilar.map(renglonAviso), estreno ? 5 : 10) }, { q: 'Por revisar', r: tope(propuestas.map(p => renglonPropuesta(p, d)), 10) }].filter(b => b.r.length), enlace, boton: propuestas.length ? 'Revisar y decidir' : 'Abrir la torre' });
   }
   function correoDatos(faltan, w, enlace) {
     const uno = faltan.length === 1 ? faltan[0] : null;
@@ -1315,13 +1366,19 @@ ${enTexto(h)}`;
   const correoPeticion = (d, p, enlace) => correo({ asunto: `Necesitamos tu decisión: ${limpio(p.pido).slice(0, 90)}`, entrada: p.pido, enlace, boton: 'Ver el contexto',
     bloques: [{ q: 'Opciones', r: Motor.opcionesDe(p.opciones).map(o => `${o.letra}. ${o.texto}`) }, { q: 'Qué recomendamos', r: [limpio(p.recomendacion)].filter(Boolean) }, { q: 'Si no contestas', r: [limpio(p.si_no)].filter(Boolean) }, { q: 'Para cuándo', r: p.para_cuando ? [`Semana ${p.para_cuando}${d.ficha?.inicio ? ` (${Motor.fechaCorta(Motor.cierreSemana(d.ficha.inicio, p.para_cuando))})` : ''}`] : [] }].filter(b => b.r.length),
     pie: `Contesta este correo con ${Motor.opcionesDe(p.opciones).length > 1 ? 'una letra' : 'tu decisión'} o con tus palabras. El equipo la registra y te llega un correo con lo que quedó escrito.` });
-  const correoResumen = (h, entrada, enlace) => correo({ asunto: h.titulo, entrada, bloques: h.bloques, enlace });
-  const entradaFija = h => { const n = h.e.alertas.filter(a => !a.decision).length; return n ? `Hay ${plural(n, 'asunto abierto', 'asuntos abiertos')}. El más importante: ${h.e.alertas.find(a => !a.decision).titulo.replace(/\.$/, '')}.` : 'No hay asuntos abiertos esta semana.'; };
+  // lo que se pide va igual en la carta de una petición y arriba del resumen
+  const correoResumen = (h, entrada, enlace) => h.pide?.length
+    ? correo({ asunto: h.titulo, entrada: h.pide.length === 1 ? h.pide[0].pido : `Hay ${h.pide.length} decisiones que te tocan.`, enlace, boton: 'Ver el proyecto',
+      bloques: [...h.pide.flatMap(p => [{ siempre: h.pide.length > 1, q: h.pide.length > 1 ? p.pido : 'Opciones', r: Motor.opcionesDe(p.opciones).map(o => `${o.letra}. ${o.texto}`) }, { q: 'Qué recomendamos', r: [limpio(p.recomendacion)].filter(Boolean) }, { q: 'Si no contestas', r: [limpio(p.si_no)].filter(Boolean) }, { q: 'Para cuándo', r: p.para_cuando ? [`Semana ${p.para_cuando}`] : [] }]), { q: `El proyecto en la semana ${h.semana}`, r: [entrada] }, ...h.bloques].filter(b => b.r.length || b.siempre),
+      pie: h.pide.length === 1 ? 'Contesta este correo con tu decisión, con una letra o con tus palabras. El equipo la registra y te confirma lo que quedó escrito.' : 'Contesta este correo y di a cuál decisión te refieres. El equipo la registra y te confirma lo que quedó escrito.' })
+    : correo({ asunto: h.titulo, entrada, bloques: h.bloques, enlace, ...(h.pide ? { boton: 'Ver el proyecto', pie: 'Si contestas este correo, tu mensaje le llega al equipo.' } : {}) });
+  const entradaFija = h => {
+    if (h.pide) { const n = h.e.indicadores.length, k = h.fuera.length; return !n || h.e.estado === 'sin_datos' ? 'El proyecto todavía no tiene mediciones.' : k ? `${k} de ${plural(n, 'indicador', 'indicadores')} ${k === 1 ? 'no va' : 'no van'} como se acordó.${h.pide.length ? '' : ' Hoy no necesitamos nada de ti.'}` : `El proyecto va como se acordó.${h.pide.length ? '' : ' Hoy no necesitamos nada de ti.'}`; } const n = h.e.alertas.filter(a => !a.decision).length; return n ? `Hay ${plural(n, 'asunto abierto', 'asuntos abiertos')}. El más importante: ${h.e.alertas.find(a => !a.decision).titulo.replace(/\.$/, '')}.` : 'No hay asuntos abiertos esta semana.'; };
 
   // lo que puede ver quien patrocina con su enlace: sin mensajes, propuestas ni historial
   const paraEnlacePatrocinador = d => ({ ...d, mensajes: {}, propuestas: {}, historial: {}, avisos: {}, permisos: {} });
 
-  return { correoConfirmacion, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, mensajesPropios, datosQueFaltan, hechosDeLaSemana, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
+  return { correoConfirmacion, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, mensajesPropios, datosQueFaltan, hechosDeLaSemana, hechosParaPatrocinio, queCambio, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
 })();
 // ---------- Almacén en Google: los datos viven en la hoja del equipo. Misma forma de usarse que el almacén de la otra torre.
 const Almacen = (() => {

@@ -81,5 +81,23 @@ con('avisos', () => {
   const h = N.hechosDeLaSemana(faro, 6); si('un número inventado se rechaza', !N.revisarResumen('Vamos al 73.4% y faltan 981 casos por revisar esta semana.', h)); si('un resumen fiel pasa', N.revisarResumen(N.entradaFija(h), h), N.entradaFija(h) + '\n' + N.enTexto(h));
   const p = N.correoPeticion(faro, Object.values(faro.peticiones)[0], 'https://x'); si('la petición lleva opciones', /A\./.test(p.texto) && !/undefined|null/.test(p.texto), p.texto); const pp = N.paraEnlacePatrocinador(faro); es('quien patrocina no ve el historial', Object.keys(pp.historial).length + Object.keys(pp.propuestas).length, 0); si('el correo escapa etiquetas', !/<script>/.test(N.correo({ asunto: 'a', entrada: '<script>' }).html));
 });
+con('correos al equipo y a quien patrocina', () => {
+  const Q0 = Object.keys(faro.peticiones)[0];
+  const carta = (d, w) => { const h = N.hechosParaPatrocinio(d, w); return { h, m: N.correoResumen(h, N.entradaFija(h), 'https://x') }; };
+  const abierta = w => { const d = copia(faro), q = d.peticiones[Q0]; q.estado = 'abierta'; q.semana = w; delete q.decision; q.si_no = 'Seguimos con el aviso actual.'; q.a_quien = d.ficha.patrocinador || q.a_quien; return { d, q }; };
+  for (let w = 1; w <= 12; w++) for (const [que, t] of [['patrocinio', carta(faro, w).m.texto], ['equipo', N.enTexto(N.hechosDeLaSemana(faro, w))]]) {
+    si(`${que}, semana ${w}: limpio`, !/undefined|NaN|null|[^.]\.\.(?!\.)|\[object|: \./.test(t), t);
+    if (que === 'patrocinio') si(`patrocinio, semana ${w}: sin claves internas`, !/\b[IHRDCQ]\d\b/.test(t), (t.match(/.*\b[IHRDCQ]\d\b.*/) || [])[0]);
+  }
+  const { d, q } = abierta(6), { m } = carta(d, 6), en = x => m.texto.indexOf(x), pos = [en(q.pido.slice(0, 30)), en(q.opciones.slice(3, 20)), en(q.recomendacion.slice(0, 20)), en('Seguimos con el aviso actual')];
+  si('a quien patrocina se le pregunta primero', /necesitamos una decisión/.test(m.asunto) && pos.every((x, i) => x >= 0 && (!i || x > pos[i - 1])), m.asunto + ' ' + pos + '\n' + m.texto);
+  si('sin pregunta abierta no se le pide nada', !/necesitamos una decisión/.test(carta(faro, 8).m.asunto));
+  si('la semana dice qué cambió', N.queCambio(faro, 7).length > 0); si('la primera semana no inventa cambios', Array.isArray(N.queCambio(faro, 1)));
+  si('el dinero usa el techo vigente', /520,000/.test(N.enTexto(N.hechosDeLaSemana(faro, 8))));
+  const s = copia(faro); s.avisos = {}; const x = N.avisosPorEnviar(s, 6), uno = N.correoCiclo(s, 6, { nuevos: x.nuevos, enlace: 'https://x' });
+  s.avisos = { ya: { clave: 'ya', estado: 'activo' } }; const dos = N.correoCiclo(s, 6, { nuevos: x.nuevos, enlace: 'https://x' });
+  si('el primer correo se presenta', /ya vigila/.test(uno.asunto), uno.asunto); si('el segundo no', !/ya vigila/.test(dos.asunto), dos.asunto);
+  si('un aviso no repite su título', uno.texto.split('\n').every(l => { const f = l.replace(/^\W+/, '').split(/[.:] /).filter(z => z.length > 25); return new Set(f).size === f.length; }), uno.texto);
+});
 con('huella', () => { const r = faro.riesgos.R1 || Object.values(faro.riesgos)[0]; es('la huella no depende del orden', N.huella('riesgos', r), N.huella('riesgos', Object.fromEntries(Object.entries(r).reverse()))); si('cambia si cambia el dato', N.huella('riesgos', r) !== N.huella('riesgos', { ...r, riesgo: 'otro' })); });
 console.log(`${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);

@@ -240,7 +240,7 @@ function avisar_({ aunqueSeaNoche = false } = {}) {
   const h = hora_(); if (!aunqueSeaNoche && (h < DE_DIA[0] || h >= DE_DIA[1])) return '';
   const w = Nucleo.semanaActual(d, hoy_()), { nuevos, cierran } = Nucleo.avisosPorEnviar(d, w, avisosDeExtras_(d, w)), desde = prop_('PROPUESTAS_AVISADAS'), corte = ahora_();
   const propuestas = Object.values(d.propuestas).filter(p => p.estado === 'pendiente' && p.quien === 'Torre' && String(p.cuando) > desde);
-  const dichas = propJson_('RESPUESTAS_AVISADAS', []), respuestas = Object.values(d.mensajes).filter(m => m.estado === 'respuesta' && !dichas.includes(m.id)).map(m => ({ id: m.id, sev: 'critica', titulo: `${m.de || 'Alguien'} contestó la petición ${m.peticion}`, detalle: String(m.texto).slice(0, 200) }));
+  const dichas = propJson_('RESPUESTAS_AVISADAS', []), respuestas = Object.values(d.mensajes).filter(m => m.estado === 'respuesta' && !dichas.includes(m.id)).map(m => ({ id: m.id, sev: 'critica', titulo: `${m.de || 'Alguien'} contestó${d.peticiones[m.peticion]?.pido ? `: «${Motor.limpio(d.peticiones[m.peticion].pido).slice(0, 90)}»` : ' una petición'}`, detalle: String(m.texto).slice(0, 200) }));
   const marcar = () => {
     const ops = [...nuevos.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.clave, obj: { ...(d.avisos[a.clave] || {}), clave: a.clave, sev: a.sev, titulo: a.titulo, semana: w, cuando: corte, estado: 'activo', por: canales.join(', ') } })),
       ...cierran.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.id || a.clave, obj: { ...a, estado: 'resuelto', cuando: corte } }))];
@@ -312,7 +312,7 @@ function pedirDatos() { unaVezAlDia_('DIA_DATOS', 4, pedirDatos_); }
 
 function armarResumen_(para) {
   const d = datos_(); if (!d.ficha.proyecto) throw new Error('Todavía no hay un proyecto en la torre.');
-  const ayer = new Date(Date.now() - 86400000), w = Nucleo.semanaDeFecha(d, hoy_(ayer), hoy_()), h = Nucleo.hechosDeLaSemana(d, w);
+  const ayer = new Date(Date.now() - 86400000), w = Nucleo.semanaDeFecha(d, hoy_(ayer), hoy_()), h = para === 'patrocinador' ? Nucleo.hechosParaPatrocinio(d, w) : Nucleo.hechosDeLaSemana(d, w);
   let entrada = Nucleo.entradaFija(h), conIA = false;
   try { const t = Nucleo.revisarResumen(ia_(Nucleo.instruccionResumen(h), { json: false }), h); if (t) { entrada = t; conIA = true; } } catch (e) { /* sin IA sale igual, con los hechos */ }
   return { ...Nucleo.correoResumen(h, entrada, para === 'patrocinador' ? enlace_('CLAVE_PATROCINADOR') : puerta_()), semana: w, entrada, conIA };
