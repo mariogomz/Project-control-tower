@@ -11,6 +11,8 @@ const con = (que, f) => { try { f(); } catch (e) { mal++; console.log('FALLA', q
 con('nombres que se usan entre archivos', () => {
   const partes = ['ciclo.js', 'hoja.js', 'puerta.js', 'conexiones.js', 'inicio.js', 'almacen-google.js', 'Fuentes.gs', 'nucleo.js'].map(f => ['partes/' + f, lee('partes/' + f)]), paginas = ['pantallas.js', 'formas.js', 'almacen.js'].map(f => [f, lee('../torre/partes/' + f)]);
   for (const [f, t] of [...partes, ...paginas]) for (const [, de, k] of t.matchAll(/\b(Nucleo|Motor)\??\.([A-Za-z_]\w*)/g)) if (!((de === 'Nucleo' ? N : M)[k] !== undefined)) si(`${f} usa ${de}.${k} y no existe`, false);
+  const pago = c => N.renglonPropuesta({ tipo: 'gasto', datos: { monto: '81000', concepto: 'licencias' }, semana: 6, cita: c }, faro);
+  si('el correo enseña la suma del pago', /^Sumar un gasto.*\$[\d,]+ \+ \$81,000 = \$[\d,]+ gastados/.test(pago('pagamos 81,000 de licencias')), pago('pagamos 81,000 de licencias')); si('y a lo que regresa no le dice gasto', /^Dinero que regresa/.test(pago('nos regresa los 81,000')), pago('nos regresa los 81,000'));
   si('y se revisaron de verdad', partes.some(([, t]) => /Nucleo\.renglonPropuesta/.test(t)) && !!N.renglonPropuesta);
 });
 con('celdas', () => {

@@ -695,18 +695,18 @@ ${conComillas(enTexto(h), h.proyecto)}`;
       texto: [entrada, ...bloques.map(b => [b.q, ...b.r.map(x => `- ${x}`)].filter(Boolean).join('\n')), enlace ? `${boton}: ${enlace}` : '', cierre].filter(Boolean).join('\n\n'),
       html: `<div style="max-width:600px;margin:0 auto;padding:16px">${entrada ? `<p style="${p}">${esc(entrada)}</p>` : ''}${bloques.map(b => `${b.q ? `<h3 style="margin:20px 0 6px;font:bold 17px Arial,sans-serif;color:#1b1b1b">${esc(b.q)}</h3>` : ''}<ul style="margin:0 0 12px;padding-left:20px">${b.r.map(x => `<li style="font:16px/1.5 Arial,sans-serif;color:#1b1b1b;margin-bottom:6px">${esc(x)}</li>`).join('')}</ul>`).join('')}${enlace ? `<p style="margin:20px 0"><a href="${esc(enlace)}" style="background:#1b1b1b;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font:bold 16px Arial,sans-serif">${esc(boton)}</a></p>` : ''}<p style="margin:20px 0 0;font:13px/1.5 Arial,sans-serif;color:#666">${esc(cierre)}</p></div>` };
   }
-  const nombreTipo = p => Motor.TIPOS_IA[p.tipo]?.nombre || p.tipo;
+  const nombreTipo = (p, d) => Motor.nombreIA(p, d);
   // de qué registro habla y qué cambiaría, para decidir desde el correo si vale la pena abrir la torre
   function cambioPropuesto(p, d) {
     if (!d) return '';
     try {
       const x = p.datos || {}, y = Motor.aplicarPropuesta(p, d, p.semana), id = x.indicador || x.hito || p.objetivo, r = d.indicadores[x.indicador] || d.hitos[x.hito] || d.riesgos[p.objetivo] || d.supuestos[p.objetivo] || d.cambios[p.objetivo];
-      const nombre = r ? limpio(r.nombre || r.hito || r.riesgo || r.supuesto || r.solicitud) : '', con = v => v === null || v === undefined || v === '' ? 'nada' : Motor.formato(v, d.indicadores[x.indicador]?.unidad);
-      const deJ = p.tipo === 'medicion' ? `${con(Motor.ultimoDato(d, x.indicador, p.semana)?.valor)} → ${con(y.despues.valor)}` : p.tipo === 'avance' ? [y.despues.avance !== null && y.despues.avance !== undefined && y.despues.avance !== y.antes?.avance ? `${y.antes?.avance ?? 0}% → ${y.despues.avance}%` : '', y.despues.estado && y.despues.estado !== y.antes?.estado ? { bloqueado: 'pasaría a bloqueada', hecho: 'pasaría a hecha', en_curso: 'pasaría a en curso', pendiente: 'pasaría a pendiente' }[y.despues.estado] || '' : ''].filter(Boolean).join(', ') : '';
+      const nombre = r ? limpio(r.nombre || r.hito || r.riesgo || r.supuesto || r.solicitud) : limpio(x.concepto || ''), con = v => v === null || v === undefined || v === '' ? 'nada' : Motor.formato(v, d.indicadores[x.indicador]?.unidad);
+      const deJ = p.tipo === 'medicion' ? `${con(Motor.ultimoDato(d, x.indicador, p.semana)?.valor)} → ${con(y.despues.valor)}` : p.tipo === 'avance' ? [y.despues.avance !== null && y.despues.avance !== undefined && y.despues.avance !== y.antes?.avance ? `${y.antes?.avance ?? 0}% → ${y.despues.avance}%` : '', y.despues.estado && y.despues.estado !== y.antes?.estado ? { bloqueado: 'pasaría a bloqueada', hecho: 'pasaría a hecha', en_curso: 'pasaría a en curso', pendiente: 'pasaría a pendiente' }[y.despues.estado] || '' : ''].filter(Boolean).join(', ') : p.tipo === 'gasto' ? (Motor.numero(x.monto).valor === null ? 'falta el monto' : `${Motor.formato(y.antes?.gastado || 0, '$')} + ${Motor.formato(Motor.numero(x.monto).valor, '$')} = ${Motor.formato(y.despues.gastado, '$')} gastados`) : '';
       return [nombre, deJ].filter(Boolean).join(': ');
     } catch (e) { return ''; }
   }
-  const renglonPropuesta = (p, d) => `${nombreTipo(p)}${(c => c ? `, ${c}` : '')(cambioPropuesto(p, d).replace(/[.\s]+$/, ''))}. «${p.cita.length > 160 ? p.cita.slice(0, 160) + '…' : p.cita}» (${p.fuente}).${p.duda || p.pregunta ? ` Duda: ${p.duda || p.pregunta}` : ''}`;
+  const renglonPropuesta = (p, d) => `${nombreTipo(p, d)}${(c => c ? `, ${c}` : '')(cambioPropuesto(p, d).replace(/[.\s]+$/, ''))}. «${p.cita.length > 160 ? p.cita.slice(0, 160) + '…' : p.cita}» (${p.fuente}).${p.duda || p.pregunta ? ` Duda: ${p.duda || p.pregunta}` : ''}`;
   // Lo que el equipo escribe en instruccionesPropias_ va antes de los tipos permitidos: ayuda a entender, y las reglas y la forma de contestar quedan igual.
   const TOPE_INDICACIONES = 2000;
   const conIndicaciones = (pedido, indicaciones) => {

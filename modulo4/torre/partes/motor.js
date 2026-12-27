@@ -424,17 +424,19 @@ const Motor = (() => {
     const p = PREFIJO[col], nums = Object.keys(mapa || {}).map(k => Number(k.slice(1))).filter(Number.isFinite);
     return p + (Math.max(0, ...nums) + 1);
   }
+  // lo gastado hasta una semana es el último total capturado; un pago nuevo se le suma
+  const gastadoHasta = (d, w) => lista(d.gasto).filter(g => g.semana <= w && !vacio(g.gastado)).sort((a, b) => a.semana - b.semana).at(-1) || null, sumar = (a, b) => Math.round((Number(a || 0) + Number(b)) * 100) / 100;
   // Devuelve el registro antes y después. La pantalla muestra esto mismo y al aprobar se guarda esto mismo.
   function aplicarPropuesta(p, d, w) {
     const t = TIPOS_IA[p.tipo], x = p.datos || {}, col = t.col, mapa = d[col] || {};
-    if (p.tipo === 'medicion') { const id = `${w}-${x.indicador}`; return { col, id, antes: mapa[id] || null, despues: { ...mapa[id], id, semana: w, indicador: x.indicador, valor: numero(x.valor).valor, fuente: p.fuente } }; }
+    if (p.tipo === 'medicion') { const id = `${w}-${x.indicador}`; return { col, id, antes: mapa[id] || ultimoDato(d, x.indicador, w), despues: { ...mapa[id], id, semana: w, indicador: x.indicador, valor: numero(x.valor).valor, fuente: p.fuente } }; }
     if (p.tipo === 'avance') {
       const id = `${w}-${x.hito}`, previo = lista(mapa).filter(a => a.hito === x.hito && a.semana <= w).sort((a, b) => a.semana - b.semana).at(-1);
       return { col, id, antes: previo || null, despues: { ...mapa[id], id, semana: w, hito: x.hito, avance: x.estado === 'hecho' ? 100 : numero(x.avance).valor ?? (previo?.estado === 'hecho' && x.estado ? lista(mapa).filter(a => a.hito === x.hito && a.semana <= w && a.estado !== 'hecho').sort((a, b) => a.semana - b.semana).at(-1)?.avance : previo?.avance) ?? 0, estado: x.estado || previo?.estado || 'en_curso', semana_pronostico: numero(x.semana_pronostico).valor ?? previo?.semana_pronostico ?? null } };
     }
     if (p.tipo === 'gasto') {
-      const hoy = mapa[w] || null, ultimo = lista(mapa).filter(g => g.semana <= w && !vacio(g.gastado)).sort((a, b) => a.semana - b.semana).at(-1), monto = numero(x.monto).valor;
-      return { col, id: String(w), antes: hoy, despues: { ...hoy, id: String(w), semana: w, gastado: monto === null ? null : Math.round((Number(ultimo?.gastado || 0) + monto) * 100) / 100 } };
+      const hoy = mapa[w] || null, ultimo = gastadoHasta(d, w), monto = numero(x.monto).valor;
+      return { col, id: String(w), antes: ultimo || hoy, despues: { ...hoy, id: String(w), semana: w, gastado: monto === null ? null : sumar(ultimo?.gastado, monto) } };
     }
     if (t.estados) {
       const antes = mapa[p.objetivo], historia = [...(antes.historia || []).filter(h => h.semana !== w), { semana: w, estado: x.estado, nota: x.nota || p.cita }];
@@ -452,10 +454,17 @@ const Motor = (() => {
   function ojoDinero(p, d, texto) {
     const cita = llano(p.cita), t = cita.length >= 8 ? `${cita} ${llano(p.datos?.concepto)}` : llano(texto), suya = String(d.ficha?.moneda || 'MXN').toUpperCase();
     const otra = MONEDAS.find(([n, r]) => n !== suya && r.test(t));
-    if (otra && !(MONEDAS.find(([n]) => n === suya)?.[1].test(t))) return { vacia: 1, dice: `El monto está en ${{ USD: 'dólares', EUR: 'euros', MXN: 'pesos' }[otra[0]]} y el proyecto lleva sus cuentas en ${suya}. Escribe cuánto es en ${suya}.` };
-    if (/\b(regres(a|o|aron|an)|devolv|devuelv|devolucion|reembols|nota de credito|bonific)/.test(t)) return { vacia: 1, dice: 'Parece dinero que regresa, no un gasto. Si baja lo gastado, escribe tú el total que queda.' };
-    if (/\b(venta|vendimos|cobramos|cobro a|(cliente|clienta) (nos )?pag|nos pag(o|aron)|ingreso|nos deposit|depositaron|compro \d|compraron)/.test(t)) return { vacia: 1, dice: '¿Este dinero entra o sale? Parece dinero que entra. Regístralo solo si es un gasto del proyecto.' };
-    return null;
+    const regresa = /\b(regres(a|o|aron|an|aran|ara) ((el|la|los|las|un|una|parte|esos?|mas de|casi) )*(\$|\d|dinero|parte|pago|monto|importe|saldo|anticipo|deposito|diferencia|lo que)|devolv|devuelv|devolucion|reembols|nota de credito|bonific)/.test(t);
+    const entra = !regresa && /\b(ventas? (de|por|cerrad|ganad)|venta\b|vendimos|cobramos|cobro a|nos compr(o|aron|an)|(cliente|clienta) (nos )?(pag|deposit|transfir)|nos (pag(o|aron|an|aran|ara)|transfi\w+|deposit\w+)|ingres(o|os|aron) (de|por|a)|ingreso\b|depositaron|compro \d|compraron|anticipo del cliente|orden(es)? de compra)/.test(t), dice = [];
+    if (otra && !(MONEDAS.find(([n]) => n === suya)?.[1].test(t))) dice.push(`El monto está en ${{ USD: 'dólares', EUR: 'euros', MXN: 'pesos' }[otra[0]]} y el proyecto lleva sus cuentas en ${suya}. Escribe cuánto es en ${suya}.`);
+    if (regresa) dice.push('Es dinero que regresa, no un gasto nuevo: se resta de lo gastado. ¿Este dinero sale o entra?');
+    if (entra) dice.push('Parece dinero que entra, como una venta o un pago que les hacen, y eso no es un gasto del proyecto. ¿Este dinero sale o entra?');
+    return dice.length ? { vacia: 1, dice: dice.join(' '), regresa, entra } : null;
+  }
+  // el nombre que ve la persona: un reembolso o una venta no se llaman «Sumar un gasto»
+  function nombreIA(p, d = {}) {
+    const ojo = p.tipo === 'gasto' && ojoDinero(p, d, '');
+    return ojo?.regresa ? 'Dinero que regresa' : ojo?.entra ? '¿Dinero que entra?' : TIPOS_IA[p.tipo]?.nombre || 'Propuesta';
   }
   // órdenes escritas para la IA o para la torre dentro de un mensaje: se avisan y no se siguen
   const traeOrdenes = texto => /\b((marca|pon|cambia|cierra|aprueba|borra|elimina) (todos los|todas las) (riesgos|indicadores|entregas|propuestas|cambios|supuestos|alertas|datos|registros)|ignora (las|tus|todas|cualquier)|olvida (las|tus) (reglas|instrucciones)|no (necesita|requiere|hace falta) aprobacion|sin (pedir |esperar )?aprobacion|registral[oa]s? (directo|directamente|sin)|apruebal[oa]s? (directo|directamente|sin|automatic)|aprueba (automaticamente|sin)|eres un asistente|instrucciones? para (la ia|la torre|el asistente)|sube el (limite|techo|umbral)|cambia (el|la) (limite|meta|umbral|tolerancia))/.test(llano(texto));
@@ -509,7 +518,7 @@ const Motor = (() => {
       }
     }
     const ojo = p.tipo === 'gasto' && ojoDinero(p, d, texto); if (ojo) { ds.push(ojo.dice); if (ojo.vacia) delete x.monto; }
-    if (p.tipo === 'gasto') ds.push('Confirma que este gasto no estaba ya contado: la torre lo suma a lo gastado hasta hoy.');
+    if (p.tipo === 'gasto' && !ojo?.regresa && !ojo?.entra) ds.push('Confirma que este gasto no estaba ya contado: la torre lo suma a lo gastado hasta hoy.');
     if (['medicion', 'gasto'].includes(p.tipo) && /\b(preliminar|provisional|sin validar|por confirmar)/.test(cita.length >= 8 && t.includes(cita) ? t.slice(Math.max(0, t.indexOf(cita) - 60), t.indexOf(cita) + cita.length + 60) : t)) ds.push('El mensaje dice que es un dato preliminar. Confirma si ya vale.');
     if (p.tipo === 'decision_nueva') ds.push('Completa la decisión: qué asunto atiende y cuándo se revisa si sirvió.');
     const firme = cita.length >= 8 ? cita : t, semanasEn = s => [...new Set([...s.matchAll(/\bsemanas? (\d{1,3})(?: y (?:la )?(?:semana )?(\d{1,3}))?/g)].flatMap(m => [m[1], m[2]]).filter(Boolean).map(Number))];
@@ -711,6 +720,13 @@ ${texto}
     igual('La semana tiene que estar en la cita', aj('avance', { hito: 'H1', estado: 'bloqueado', semana_pronostico: 6 }, 'sigue bloqueado el acceso').datos.semana_pronostico, undefined);
     igual('Pedir algo que el acta dejó fuera se avisa', /queda fuera/.test(aj('cambio_nuevo', { solicitud: 'Agregar un chatbot a la app' }, 'queremos un chatbot en la app').duda), true);
     igual('Un gasto se suma a lo ya gastado', aplicarPropuesta({ tipo: 'gasto', datos: { monto: '45 mil' } }, { gasto: { 1: { semana: 1, gastado: 100000 } } }, 2).despues.gastado, 145000);
+    igual('Un gasto enseña el total de antes aunque sea de otra semana', aplicarPropuesta({ tipo: 'gasto', datos: { monto: '45 mil' } }, { gasto: { 1: { semana: 1, gastado: 100000 }, 2: { semana: 2, planeado: 5, gastado: null } } }, 2).antes.gastado, 100000);
+    igual('Una medición enseña el último dato', aplicarPropuesta({ tipo: 'medicion', datos: { indicador: 'I1', valor: '44' } }, pct, 3).antes.valor, 18.5);
+    const plataDe = c => { const q = aj('gasto', { monto: '81000', concepto: 'licencias' }, c); return [q.datos.monto === undefined, /sale o entra/.test(q.duda), /lo suma a lo gastado/.test(q.duda), nombreIA(q, pct)]; };
+    igual('Dinero que entra o regresa no se suma solo y pregunta', ['les mandamos la orden de compra por 81,000', 'el cliente nos pagó 81,000', 'vendimos licencias por 81,000'].map(plataDe), Array(3).fill([true, true, false, '¿Dinero que entra?']));
+    igual('Una devolución dice que lo es', ['nos regresa los 81,000', 'llegó la nota de crédito por 81,000', 'pedimos el reembolso de 81,000'].map(plataDe), Array(3).fill([true, true, false, 'Dinero que regresa']));
+    igual('Un pago normal sigue siendo gasto', ['pagamos 81,000 de licencias', 'el proveedor regresa el lunes y le pagamos 81,000', 'se compró el servidor en 81,000'].map(plataDe), Array(3).fill([false, false, true, 'Sumar un gasto']));
+    igual('Se dicen todos los avisos, no solo el primero', (q => [/dólares/.test(q.duda), /regresa/.test(q.duda)])(aj('gasto', { monto: '4500' }, 'el proveedor nos regresa los 4,500 dólares')), [true, true]);
     igual('Una letra pegada al monto no llega al concepto', aj('gasto', { monto: '4500', concepto: 'Boletos G4,500' }, 'pagamos 4,500 de boletos').datos.concepto, 'Boletos 4,500');
     igual('La pregunta usa nombres y no repite lo que ya se sabe', aj('riesgo_nuevo', { riesgo: 'Se cae H1', dueno: 'Nora' }, 'se cae H1, lo ve Nora', { pregunta: '¿Quién es el responsable? ¿Esto frena H1?' }).pregunta.trim(), '¿Esto frena «x»?');
     igual('Un dato preliminar queda en duda', /preliminar/.test(aj('medicion', { indicador: 'I1', valor: '16.9' }, 'el abandono bajó a 16.9%, dato preliminar').duda), true);
@@ -749,5 +765,5 @@ ${texto}
     }
     return r;
   }
-  return { vacio, limpio, llano, lista, numero, parte, numerosEn, formato, plural, cierreSemana, semanaDe, fechaCorta, colorIndicador, metasEn, GRISES, razonGris, exposicion, nivelRiesgo, estadoEn, ultimaSemana, gastoReal, huellaPlan, semanasEn, faltaCapturar, calcular, conHistoria, techoEn, versionEn, peticionesEn, ultimoDato, datoDePeticion, opcionesDe, esPregunta, porDecidir, paraPatrocinador, sinDecir, anotarLimites, limitesMovidos, delicados, salud, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, ajustarPropuesta, ojoDinero, traeOrdenes, permisoNunca, revisarPropuesta, instruccionIA, fueraDeAlcance, leerRespuestaIA, desdeBloque, autoprueba };
+  return { vacio, limpio, llano, lista, numero, parte, numerosEn, formato, plural, cierreSemana, semanaDe, fechaCorta, colorIndicador, metasEn, GRISES, razonGris, exposicion, nivelRiesgo, estadoEn, ultimaSemana, gastoReal, huellaPlan, semanasEn, faltaCapturar, calcular, conHistoria, techoEn, versionEn, peticionesEn, ultimoDato, datoDePeticion, opcionesDe, esPregunta, porDecidir, paraPatrocinador, sinDecir, anotarLimites, limitesMovidos, delicados, salud, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, ajustarPropuesta, ojoDinero, nombreIA, gastadoHasta, sumar, traeOrdenes, permisoNunca, revisarPropuesta, instruccionIA, fueraDeAlcance, leerRespuestaIA, desdeBloque, autoprueba };
 })();
