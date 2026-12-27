@@ -23,6 +23,17 @@ module.exports = async ({ que, f, g, op, abrir, foto, jefe, equipo, p, menu, cie
   while (await f.getByRole('button', { name: 'Rechazar' }).count()) { const n = await f.getByRole('button', { name: 'Rechazar' }).count(); await f.getByRole('button', { name: 'Rechazar' }).first().click(); await g.waitForTimeout(500); const x = c.locator('textarea, input').first(); if (await x.count() && await x.isVisible()) { await x.fill('Es de prueba'); await c.getByRole('button', { name: /Rechazar|Guardar/ }).last().click(); } for (let i = 0; i < 40 && await f.getByRole('button', { name: 'Rechazar' }).count() >= n; i++) await g.waitForTimeout(150); }
   que('los permisos dicen lo que de verdad pasa', /Puede proponerlo.*Antes pregunta al equipo.*Nunca lo hace/.test(await texto()));
 
+  // ---------- un cambio que pide alguien que nadie registró, y olvidar un mensaje ya aprobado
+  await llega('Techo', 'Hola: el techo sube a 900,000 pesos y sale del alcance el SLA.', { de: 'Director <director@faro-direccion.example>' }); await op('pasar', { minutos: 6 });
+  await ve('Mensajes'); que('un título que no dice lo que piden se avisa', await espera(/Revísalo antes\. El título «Abandono de llamadas» no dice lo que piden/, main, 25000), await texto());
+  await f.getByRole('button', { name: 'Revisar y aprobar' }).first().click(); await c.locator('[name=solicitud]').fill('Subir el techo a $900,000 y quitar el SLA'); await c.locator('[name=quien_pide]').fill('Director'); await c.getByRole('button', { name: 'Aprobar así' }).click(); await c.locator('.velo').waitFor({ state: 'detached' });
+  await ve('¿Qué cambia?'); que('la marca del remitente viaja con el cambio', await espera(/Subir el techo a \$900,000.*Remitente sin verificar/)); await foto(g, '6b-sin-verificar');
+  await f.getByRole('button', { name: /Ya verifiqué/ }).click(); que('y se quita cuando alguien lo verifica', await (async () => { for (let i = 0; i < 40; i++) { if (!/Remitente sin verificar/.test(await texto())) return true; await g.waitForTimeout(150); } })());
+  await g.waitForTimeout(1200); const dichos = [], oye = x => { dichos.push(x.message()); x.accept(); }; g.on('dialog', oye);
+  await ve('Mensajes'); await f.getByRole('button', { name: 'Olvidar: Techo' }).click(); que('olvidar avisa qué quedó', await espera(/Mensaje olvidado/, main, 15000)); g.off('dialog', oye);
+  que('y pregunta por lo ya aprobado, con su nombre', dichos.length === 2 && /Solicitud de cambio: Subir el techo a \$900,000/.test(dichos[1]), dichos.join(' | '));
+  await ve('¿Qué cambia?'); que('la solicitud se queda sin esas palabras', await espera(/Texto borrado/) && !/900,000/.test(await texto()), await texto());
+
   // ---------- pegar una tabla
   await ve('Datos'); const pega = async t => { await f.locator('#pegar-tabla').fill(t); await f.getByRole('button', { name: 'Revisar la tabla' }).click(); };
   que('con Faro puesto, avisa antes de mezclar', await espera(/Esta torre tiene el ejemplo Faro.*Empezar mi proyecto/));

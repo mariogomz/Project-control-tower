@@ -703,7 +703,7 @@ const Nucleo = (() => {
       ...(cambio.length ? [{ q: w < 2 ? 'Qué pasó esta semana' : DESDE, r: tope(cambio, 6) }] : []),
       { q: '¿Vamos bien?', r: [...(ind.length ? ind : ['Todavía no hay indicadores.']), ...dineroDe(d, e, w), ...(atraso.length ? [`Con atraso: ${atraso.map(h => renglonHito(h, w)).join(' ')}`] : [])] },
       { q: '¿Qué viene?', r: [...siguen(e, w).filter(h => !atraso.includes(h)).map(h => renglonHito(h, w)), ...alertasDe('riesgos').map(renglonAviso)] },
-      { q: '¿Qué cambia?', r: e.cambios.filter(c => c.estado === 'solicitado' || c.semana_decision === w).map(c => `${c.solicitud} (${c.estado === 'solicitado' ? 'por decidir' : c.estado})`) },
+      { q: '¿Qué cambia?', r: e.cambios.filter(c => c.estado === 'solicitado' || c.semana_decision === w).map(c => `${c.solicitud} (${c.estado === 'solicitado' ? 'por decidir' : c.estado}${c.ojo ? '; falta verificar quién lo pide' : ''})`) },
       { q: '¿Quién decide?', r: [...yaDecidido(d, w), ...p.abiertas.map(x => frase(x.pido, x.a_quien && `Decide: ${x.a_quien}`, x.para_cuando && `Para la semana ${x.para_cuando}`)), ...p.sueltos.filter(a => a.vista !== 'riesgos').map(renglonAviso), ...(riesgosSueltos ? [`${plural(riesgosSueltos, 'asunto', 'asuntos')} de «¿Qué viene?» sin decisión.`] : [])] },
     ].map(b => ({ ...b, r: b.r.length ? b.r : [NADA] })) }, previo, w);
   }

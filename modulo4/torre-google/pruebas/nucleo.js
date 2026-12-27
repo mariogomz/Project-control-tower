@@ -247,4 +247,13 @@ con('el correo dice qué cambiaría cada propuesta', () => {
   t = dice({ tipo: 'cambio_nuevo', objetivo: '', datos: { solicitud: 'Abandono de llamadas', quien_pide: 'Marco', impacto_costo: 'Sube el techo a $900,000' } }); si('cambio: qué piden, quién y cuánto cuesta', /«Abandono de llamadas»; lo pide Marco; costo: Sube el techo a \$900,000\. «/.test(t), t);
   t = dice({ tipo: 'riesgo_nuevo', objetivo: '', datos: { riesgo: 'Lo dijo el proveedor ayer' } }); si('no repite la cita', (t.match(/proveedor/g) || []).length === 1, t);
 });
+con('dónde quedaron las palabras de un mensaje', () => {
+  const d = copia(faro), R = Object.values(d.riesgos)[0], nota = 'Rebeca se va por su embarazo', otra = R.historia?.length || 0;
+  d.propuestas = { X1: { id: 'X1', mensaje: 'm1', estado: 'aprobada', grupo: 'G1', tipo: 'riesgo_estado', datos: {}, cita: 'nos deja tres meses' }, X2: { id: 'X2', mensaje: 'm2', estado: 'aprobada', grupo: 'G2', cita: 'otra cosa distinta', datos: {} } };
+  const antes = copia(R); R.historia = [...(R.historia || []), { semana: 6, estado: 'con_senales', nota }];
+  d.historial = { h1: { id: 'h1', grupo: 'G1', coleccion: 'riesgos', objetivo: R.id, antes, despues: copia(R) } }; d.decisiones.D90 = { id: 'D90', semana: 6, decision: `Aprobar: ${nota}` };
+  const z = N.huellas(d, 'm1'); es('encuentra el riesgo y la decisión que lo copió', z.quedan.map(x => x.id).sort(), ['D90', R.id].sort());
+  const r = N.sinHuellas(d.riesgos[R.id], 'riesgos', R.id, z); es('solo cambia la nota', [r.riesgo, r.historia.length, r.historia.at(-1)], [antes.riesgo, otra + 1, { semana: 6, estado: 'con_senales', nota: 'Texto borrado' }]);
+  es('y en la decisión', N.sinHuellas(d.decisiones.D90, 'decisiones', 'D90', z).decision, 'Aprobar: Texto borrado'); es('otro mensaje no arrastra nada', N.huellas(d, 'm2').quedan, []);
+});
 console.log(`${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);
