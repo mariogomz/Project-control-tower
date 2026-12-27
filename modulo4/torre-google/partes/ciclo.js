@@ -148,27 +148,31 @@ function leerHojaTrabajo_() {
   catch (e) { throw new Error('La torre no pudo abrir la hoja de trabajo. Revisa el enlace y que la cuenta de la torre tenga acceso.'); }
   return Nucleo.reconocerTabla(h.getDataRange().getDisplayValues());
 }
-function compararYProponer_(canal, nombre, tabla) {
+function compararYProponer_(canal, nombre, tabla, { parcial = false, de = '' } = {}) {
   return conCandado_(() => {
     const d = datos_({ fresca: true }), w = Nucleo.semanaActual(d, hoy_()), todas = interno_('memoria_tabla', {}) || {};
-    const r = Nucleo.compararTabla(d, tabla, todas[canal] ? { filas: todas[canal].filas } : null, w);
+    const r = Nucleo.compararTabla(d, tabla, todas[canal] ? { filas: todas[canal].filas } : null, w, { parcial });
     if (r.problema) throw new Error(r.problema);
     let hechas = 0;
     for (let i = 0; i < r.propuestas.length; i += 25) {
-      const tanda = r.propuestas.slice(i, i + 25), cuando = ahora_();
-      const m = { id: `${canal}-${cuando.replace(/\D/g, '')}-${i}`, cuando, canal, de: '', asunto: `Cambios en ${nombre}`, texto: Nucleo.tapar(tanda.map(x => x.texto).join('\n')).slice(0, Nucleo.TOPE_TEXTO), semana: w, estado: 'sin_nada', intentos: 1 };
+      const tanda = r.propuestas.slice(i, i + 25), cuando = ahora_(), base = `${canal}-${cuando.replace(/\D/g, '')}-`;
+      let n = i; while (d.mensajes[base + n]) n++; // dos tablas pueden llegar en el mismo minuto
+      const m = { id: base + n, cuando, canal, de, asunto: `Cambios en ${nombre}`, texto: Nucleo.tapar(tanda.map(x => x.texto).join('\n')).slice(0, Nucleo.TOPE_TEXTO), semana: w, estado: 'sin_nada', intentos: 1 };
       const { buenas, malas } = Nucleo.proponer(d, m, tanda.map(x => ({ ...x.p, cita: Nucleo.tapar(x.p.cita || '') })), w, cuando);
       if (!buenas.length && !malas.length) continue;
       // lo nuevo sobre la misma tarea reemplaza a lo que seguía sin decidir de la lectura anterior
       const clave = p => [p.tipo, p.objetivo, p.datos?.hito].join('|'), nuevas = new Set(buenas.map(clave)), viejas = Object.values(d.propuestas).filter(p => p.id && p.estado === 'pendiente' && String(p.mensaje || '').startsWith(`${canal}-`) && nuevas.has(clave(p)));
       viejas.forEach(p => { delete d.propuestas[p.id]; });
       guardar_([...viejas.map(p => ({ tipo: 'borrar', col: 'propuestas', id: p.id })), { tipo: 'crear', col: 'mensajes', id: m.id, obj: { ...m, propuestas: buenas.length, estado: buenas.length ? 'leido' : 'sin_nada', detalle: malas.map(x => `${x.tipo}: ${x.por}`).join(' ').slice(0, 600) } }, ...buenas.map(p => ({ tipo: 'crear', col: 'propuestas', obj: { ...p, quien: 'Torre' } }))]);
-      buenas.forEach((p, k) => { d.propuestas[`_${i}_${k}`] = p; });
+      d.mensajes[m.id] = m; buenas.forEach((p, k) => { d.propuestas[`_${i}_${k}`] = p; });
       hechas += buenas.length;
     }
-    const sueltas = (r.sueltas || []).slice(0, 60);
+    // una tabla parcial solo habla de lo que trae: las sueltas de antes siguen, menos las que ya entraron al plan
+    const sueltas = [...new Set([...(parcial ? (todas[canal]?.sueltas || []).filter(x => !Object.values(d.hitos).some(h => Motor.llano(h.hito) === Motor.llano(x))) : []), ...(r.sueltas || [])])].slice(0, 60);
     if (JSON.stringify([r.memoria.filas, sueltas]) !== JSON.stringify([todas[canal]?.filas, todas[canal]?.sueltas])) { todas[canal] = { filas: r.memoria.filas, sueltas }; ponerInterno_('memoria_tabla', todas); }
-    return `Leyó ${Motor.plural(r.leidas, 'tarea', 'tareas')}: ${r.enPlan} ${r.enPlan === 1 ? 'está' : 'están'} en el plan${r.leidas > r.enPlan ? ` y ${r.leidas - r.enPlan} no` : ''}.${hechas ? ` ${hechas === 1 ? 'Un cambio' : `${hechas} cambios`} por revisar.` : ''}${tabla.faltan ? ' Solo se leyeron las 100 más recientes.' : ''}`;
+    MEM.cuenta = { leidos: 0, detenidos: 0, propuestas: 0, ...MEM.cuenta }; MEM.cuenta.propuestas += hechas;
+    const fuera = [...new Set(r.fuera || [])], cuales = fuera.length ? ` (${fuera.slice(0, 5).map(x => `«${x}»`).join(', ')}${fuera.length > 5 ? '…' : ''})` : '';
+    return `Leyó ${Motor.plural(r.leidas, 'tarea', 'tareas')}: ${r.enPlan} ${r.enPlan === 1 ? 'está' : 'están'} en el plan${r.leidas > r.enPlan ? ` y ${r.leidas - r.enPlan} no${cuales}` : ''}.${hechas ? ` ${hechas === 1 ? 'Un cambio' : `${hechas} cambios`} por revisar.` : ''}${tabla.faltan ? ' Solo se leyeron las 100 más recientes.' : ''}${r.avisos?.length ? ` ${r.avisos.slice(0, 4).join(' ')}` : ''}${tabla.sinUsar?.length ? ` No usa ${tabla.sinUsar.length === 1 ? 'la columna' : 'las columnas'} ${tabla.sinUsar.slice(0, 8).join(', ')}${tabla.sinUsar.length > 8 ? '…' : ''}.` : ''}`;
   });
 }
 
@@ -213,13 +217,14 @@ function leerMensaje_(id, { forzar = false, quien = '' } = {}) {
 }
 function leerPendientes_(ini) {
   const pend = Object.values(datosDe_('mensajes')).filter(m => m.estado === 'nuevo').sort((a, b) => a.cuando < b.cuando ? -1 : 1);
-  let hechos = 0, props = 0;
+  let hechos = 0, props = 0, detenidos = 0;
   for (const m of pend.slice(0, POR_VUELTA)) {
     if (Date.now() - ini > 240000) break;
-    try { props += leerMensaje_(m.id).propuestas; hechos++; }
+    try { const r = leerMensaje_(m.id); if (r.estado === 'detenido') detenidos++; else { props += r.propuestas; hechos++; } }
     catch (e) { if (e.sinLlave || e.limite || e.llave) throw e; if (!e.suave && e.tipo !== 'conflicto') throw e; }
   }
-  return hechos ? `Leyó ${hechos === 1 ? '1 mensaje' : `${hechos} mensajes`} y propuso ${props === 1 ? '1 cambio' : `${props} cambios`}.` : '';
+  const c = MEM.cuenta = { leidos: 0, detenidos: 0, propuestas: 0, ...MEM.cuenta }; c.leidos += hechos; c.detenidos += detenidos; c.propuestas += props;
+  return [hechos && `Leyó ${hechos === 1 ? '1 mensaje' : `${hechos} mensajes`} y propuso ${props === 1 ? '1 cambio' : `${props} cambios`}.`, detenidos && `Detuvo ${detenidos === 1 ? '1 mensaje' : `${detenidos} mensajes`} con posibles datos de salud y no mandó ninguno a la IA.`].filter(Boolean).join(' ');
 }
 
 // ---------- avisar
@@ -250,7 +255,7 @@ function avisar_({ aunqueSeaNoche = false } = {}) {
   const dichas = propJson_('RESPUESTAS_AVISADAS', []), respuestas = Object.values(d.mensajes).filter(m => m.estado === 'respuesta' && !dichas.includes(m.id)).map(m => ({ id: m.id, sev: 'critica', titulo: `${m.de || 'Alguien'} contestó${d.peticiones[m.peticion]?.pido ? `: «${Motor.limpio(d.peticiones[m.peticion].pido).slice(0, 90)}»` : ' una petición'}`, detalle: String(m.texto).slice(0, 200) }));
   const conSueltas = Object.values(d.mensajes).filter(m => m.sueltas?.length && !dichas.includes(`s-${m.id}`)), sueltas = conSueltas.flatMap(m => m.sueltas.map(x => `${x.que} (${Nucleo.fuenteDe(m)})`));
   const marcar = () => {
-    const ops = [...nuevos.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.clave, obj: { ...(d.avisos[a.clave] || {}), clave: a.clave, sev: a.sev, titulo: a.titulo, semana: w, cuando: corte, estado: 'activo', por: canales.join(', ') } })),
+    const ops = [...nuevos.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.clave, obj: { ...(d.avisos[a.clave] || {}), clave: a.clave, sev: a.sev, titulo: a.titulo, detalle: Motor.limpio(a.detalle || '').slice(0, 300), semana: w, cuando: corte, estado: 'activo', por: canales.join(', ') } })),
       ...cierran.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.id || a.clave, obj: { ...a, estado: 'resuelto', cuando: corte } }))];
     if (ops.length) guardar_(ops);
     if (propuestas.length) ponerProp_('PROPUESTAS_AVISADAS', propuestas.map(p => p.cuando).sort().at(-1));
@@ -286,7 +291,7 @@ function correrCiclo_(opciones) {
   const ini = Date.now();
   const mia = conCandado_(() => { MEM.props = null; if (ini - Number(prop_('OCUPADO') || 0) < 330000) return false; ponerProp_('OCUPADO', ini); ponerProp_('ULTIMO_CICLO', ini); return true; });
   if (!mia) return { ocupado: true };
-  const hecho = [];
+  const hecho = []; MEM.cuenta = null;
   const paso = (fuente, hacer) => {
     if (Date.now() - ini > 240000) return;
     try { const r = hacer(); salud_(fuente, true, r); if (r) hecho.push(r); }
@@ -305,7 +310,8 @@ function correrCiclo_(opciones) {
     paso('avisos', () => confirmar_(opciones || {}));
     paso('avisos', () => avisar_(opciones || {}));
   } finally { guardarSalud_(); ponerProp_('OCUPADO', null); }
-  return { hecho };
+  const c = { leidos: 0, detenidos: 0, propuestas: 0, ...MEM.cuenta };
+  return { hecho, cuenta: `Leí ${c.leidos === 1 ? '1 mensaje nuevo' : `${c.leidos} mensajes nuevos`}${c.propuestas ? ` y hay ${c.propuestas === 1 ? '1 propuesta' : `${c.propuestas} propuestas`} por revisar` : ''}.${c.detenidos ? ` Detuve ${c.detenidos} con posibles datos de salud.` : ''}` };
 }
 // Los relojes. La página no puede abusar de ellos: cada uno se niega si ya corrió hace poco.
 function ciclo() { if (Date.now() - Number(prop_('ULTIMO_CICLO') || 0) < 60000) return; correrCiclo_(); }

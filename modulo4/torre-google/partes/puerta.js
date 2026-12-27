@@ -31,7 +31,7 @@ function doPost(e) {
     const { k, ...resto } = p, x = Nucleo.leerEntrada(cuerpo, resto);
     if (!x) return di({ error: 'No llegó ningún texto. Manda {"texto": "…"} o {"filas": […]}.' });
     let hecho;
-    if ('tabla' in x) { if (!x.tabla) return di({ error: 'No se reconoce la tabla: necesita una columna de tarea y otra de estado.' }); hecho = compararYProponer_('envio', 'la tabla que llegó', x.tabla) || 'Sin cambios.'; }
+    if ('tabla' in x) { if (x.tabla?.tipo !== 'entregas') return di({ error: 'No se reconoce la tabla: necesita una columna de tarea y otra de estado. Por ejemplo {"filas": [["Tarea", "Estado"], ["Piloto", "Hecho"]]}.' }); hecho = compararYProponer_('envio', x.de ? `la tabla de ${x.de}` : 'la tabla que llegó', x.tabla, { parcial: true, de: x.de }) || 'Sin cambios.'; }
     else hecho = llegaron_(guardarMensajes_([x.mensaje])) || 'Ese mensaje ya estaba.';
     salud_('entrada', true, hecho); guardarSalud_();
     return di({ ok: true, hecho });
@@ -101,7 +101,7 @@ const OPERACIONES_ = {
   leerAhora() {
     const hace = Date.now() - Number(prop_('ULTIMO_CICLO') || 0);
     if (hace < 15000) return { hecho: [`Acaba de leer. Vuelve a intentarlo en ${Math.ceil((15000 - hace) / 1000)} segundos.`], estado: conexiones_() };
-    const r = correrCiclo_(); return { hecho: r.ocupado ? ['Ya está leyendo. Espera un momento.'] : r.hecho.length ? r.hecho : ['Leyó todo y no hay nada nuevo.'], estado: conexiones_(), revision: '' };
+    const r = correrCiclo_(); return { hecho: r.ocupado ? ['Ya está leyendo. Espera un momento.'] : r.hecho.length ? r.hecho : ['Leyó todo y no hay nada nuevo.'], cuenta: r.cuenta || '', estado: conexiones_(), revision: '' };
   },
   leerMensaje(p) { const r = leerMensaje_(p.id, { forzar: true, quien: p.quien }); return { hecho: [r.propuestas && `Propuso ${r.propuestas === 1 ? 'un cambio' : `${r.propuestas} cambios`}.`, r.sueltas && 'Hay algo que no supo dónde poner: está en el mensaje.'].filter(Boolean).join(' ') || 'No encontró nada que cambie la torre.' }; },
   olvidar: p => ({ hecho: olvidar_(String(p.id || ''), String(p.quien || 'Alguien').slice(0, 60)) }),
@@ -153,7 +153,8 @@ function conexiones_() {
       de('correo', 'Correo que llega', `Reenvía o manda copia a ${alias_()}`, 'Torre de control › Conectar › Apagar o encender la lectura del correo'),
       de('ia', 'IA que lee', 'Lee los mensajes y propone. Nunca guarda sola.', 'Torre de control › Llave de la IA'),
       de('avisos', 'Avisos que salen', [prop_('AVISAR_A') && 'correo', prop_('TEAMS_WEBHOOK') && 'Teams', prop_('SLACK_WEBHOOK') && 'Slack'].filter(Boolean).join(', ') || 'A nadie todavía', 'Torre de control › A quién avisar'),
-      de('tabla', 'Hoja de trabajo', 'Compara las tareas de otra hoja de Google con tu plan', 'Torre de control › Conectar › Hoja de trabajo'),
+      de('teams', 'Teams', 'Avisa en un canal de Teams', 'Torre de control › Conectar › Avisar en un canal de Teams'),
+      { ...de('tabla', 'Hoja de trabajo', 'Compara las tareas de otra hoja de Google con tu plan', 'Torre de control › Conectar › Hoja de trabajo'), enlace: prop_('TABLA_URL') || '' },
       de('jira', 'Jira', 'Compara las tareas de Jira con tu plan', 'Torre de control › Conectar › Jira'),
       de('slack', 'Slack, lo que llega', 'Lee un canal de Slack', 'Torre de control › Conectar › Leer un canal de Slack'),
       de('entrada', 'Puerta para otras herramientas', 'Power Automate, formularios o cualquier app que sepa mandar datos', ''), ...propias],
@@ -174,8 +175,9 @@ function probar_(cual) {
     if (!por.length) throw new Error('Falta decir a quién avisar: en la hoja, Torre de control › A quién avisar.');
     return `Prueba enviada por ${por.join(', ')}.`;
   });
+  if (cual === 'teams') return intenta(() => { if (!publicar_('teams', 'Prueba de avisos', ['Si lees esto, los avisos de la torre funcionan.'], enlace_())) throw new Error('Falta conectar Teams: en la hoja, Torre de control › Conectar › Avisar en un canal de Teams.'); return 'Prueba enviada a tu canal de Teams.'; });
   if (cual === 'jira') return intenta(() => { const t = leerJira_(); return `Jira contestó con ${Motor.plural(t.filas.length, 'tarea', 'tareas')}.`; });
-  if (cual === 'tabla') return intenta(() => { const t = leerHojaTrabajo_(); if (!t || t.tipo !== 'entregas') throw new Error('La primera fila necesita una columna de tarea y otra de estado.'); return `La hoja de trabajo tiene ${Motor.plural(t.filas.length, 'tarea', 'tareas')}.`; });
+  if (cual === 'tabla') return intenta(() => { const t = leerHojaTrabajo_(); if (!t || t.tipo !== 'entregas') throw new Error(Nucleo.SIN_ENCABEZADOS); return `La hoja de trabajo tiene ${Motor.plural(t.filas.length, 'tarea', 'tareas')}.`; });
   if (cual === 'slack') return intenta(() => { const r = viaje_(Nucleo.Conector.slack.pedir({ llave: prop_('SLACK_LLAVE'), canal: prop_('SLACK_CANAL') })); return `Slack contestó con ${Motor.plural(Nucleo.Conector.slack.leer(r.estado, r.cuerpo).length, 'mensaje', 'mensajes')}.`; });
   if (cual === 'entrada') return 'Se prueba desde la otra herramienta: manda un mensaje a la dirección de la puerta.';
   const f = fuentesDeExtras_().find(x => `propia: ${x.nombre}` === cual);
@@ -301,7 +303,7 @@ function menuJira() { menu_(ui => {
   try { return probar_('jira'); } catch (e) { ponerProp_('JIRA', antes); throw e; }
 }); }
 function menuCorreo() { menu_(() => { const apagar = prop_('SIN_CORREO') !== 'si'; ponerProp_('SIN_CORREO', apagar ? 'si' : null); return apagar ? 'La torre ya no lee correo.' : `La torre vuelve a leer lo que llegue a ${alias_()}.`; }); }
-function menuLeer() { menu_(() => { const r = correrCiclo_({ aunqueSeaNoche: true }); return r.ocupado ? 'Ya está leyendo. Espera un momento.' : r.hecho.join('\n') || 'Leyó todo y no hay nada nuevo.'; }); }
+function menuLeer() { menu_(() => { const r = correrCiclo_({ aunqueSeaNoche: true }); return r.ocupado ? 'Ya está leyendo. Espera un momento.' : [r.cuenta, ...r.hecho].join('\n'); }); }
 function menuResumen() { menu_(() => enviarResumen_('equipo')); }
 function menuDatos() { menu_(() => pedirDatos_() || 'Todavía no hay un proyecto en la torre.'); }
 // Los cuatro archivos completos y cada uno en su lugar
@@ -323,7 +325,7 @@ function revisarTodo_() {
   pon('Hoja de datos', () => { datos_({ fresca: true }); apuntarIlegibles_(); const x = ilegibles_(); if (x.length) throw new Error(x.slice(0, 5).join('\n   ')); return ''; });
   pon('Reloj', () => { const t = ScriptApp.getProjectTriggers().map(x => x.getHandlerFunction()); if (!t.includes('ciclo')) throw new Error('apagado. Elige «1. Preparar la torre»'); return 'cada cinco minutos'; });
   pon('Página publicada', () => { if (!prop_('URL')) throw new Error('todavía no. Publícala y ábrela una vez'); return ''; });
-  for (const [k, n] of [['ia', 'IA'], ['correo', 'Correo'], ['tabla', 'Hoja de trabajo'], ['jira', 'Jira'], ['slack', 'Leer Slack']]) if (encendida_(k)) pon(n, () => probar_(k)); else r.push(`· ${n}: sin conectar`);
+  for (const [k, n] of [['ia', 'IA'], ['correo', 'Correo'], ['teams', 'Teams'], ['tabla', 'Hoja de trabajo'], ['jira', 'Jira'], ['slack', 'Leer Slack']]) if (encendida_(k)) pon(n, () => probar_(k)); else r.push(`· ${n}: sin conectar`);
   r.push(`· Avisos: ${prop_('AVISAR_A') || 'a nadie'}. Quedan ${MailApp.getRemainingDailyQuota()} correos por hoy`);
   return r.join('\n');
 }
