@@ -28,6 +28,8 @@ let d, r, w;
 const claveSemana = 'torre-semana' + (location.protocol === 'file:' ? location.pathname : ''), hoyMismo = () => { const f = new Date(); return [f.getFullYear(), f.getMonth() + 1, f.getDate()].map(x => String(x).padStart(2, '0')).join('-'); };
 // El proyecto también cuenta: si alguien lo reemplaza desde otra computadora, la semana elegida era del anterior.
 const queProyecto = () => JSON.stringify([d?.ficha?.proyecto || '', d?.ficha?.inicio || '']);
+// Corregirle el nombre o la fecha no lo vuelve otro proyecto: sigue siendo el mismo si arranca el mismo día y el nombre conserva una palabra suya, o si se llama igual.
+const otroProyecto = antes => { try { const [[a, ia], [b, ib]] = [JSON.parse(antes), JSON.parse(queProyecto())], de = t => t.toLowerCase().match(/[\p{L}\d]{4,}/gu)?.filter(p => !/^(proyectos?|piloto|equipo|para|2\d{3})$/.test(p)) || []; return !(a && a === b || ia === ib && de(a).some(p => de(b).includes(p))); } catch { return true; } };
 const recordarSemana = n => { S.semana = n; S.semanaDe = n === null ? null : queProyecto(); memoria.poner(claveSemana, n === null ? '' : JSON.stringify({ semana: n, dia: hoyMismo(), proyecto: S.semanaDe })); };
 const ponSemana = n => { recordarSemana(Math.min(tope(), Math.max(0, n))); pintar(); };
 try { const x = JSON.parse(memoria.leer(claveSemana) || 'null'); if (x?.dia === hoyMismo() && Number.isInteger(x.semana) && x.semana >= 0) { S.semana = x.semana; S.semanaDe = x.proyecto ?? null; } } catch { }
@@ -37,6 +39,7 @@ const moneda = v => M.vacio(v) ? 'sin dato' : `${M.formato(v, '$')}${d.ficha.mon
 const nombreDe = id => {
   if (id === 'dinero') return 'El dinero';
   if (id === 'techo') return 'El techo de gasto';
+  if (/^sin-plan-/.test(id)) { const c = d.cambios?.[id.slice(9)]; return 'El plan por actualizar' + (c?.solicitud ? `: ${c.solicitud}` : ''); }
   const n = { R: ['riesgos', 'riesgo'], I: ['indicadores', 'nombre'], S: ['supuestos', 'supuesto'], H: ['hitos', 'hito'], C: ['cambios', 'solicitud'], D: ['decisiones', 'decision'], Q: ['peticiones', 'pido'], N: ['senales', 'texto'] }[String(id)[0]];
   return (n && d[n[0]]?.[id]?.[n[1]]) || id;
 };
@@ -127,7 +130,7 @@ function campo(c, v, alTocar) {
     const op = c.tipo === 'uno' ? M.lista(d[c.de]).map(x => [x.id, nombreDe(x.id)]) : Object.entries(c.op);
     e = h('select', base, h('option', { value: '' }, 'Elige…'), op.map(([k, t]) => h('option', { value: k, selected: String(v ?? '') === k }, t)));
   } else if (c.tipo === 'varios') {
-    const g = c.de.map(col => [col, M.lista(d[col])]).concat(['dinero', 'techo'].filter(k => (v || []).includes(k)).map(k => ['dinero', [{ id: k }]])).filter(x => x[1].length), nom = { riesgos: 'Riesgos', supuestos: 'Supuestos', indicadores: 'Indicadores', hitos: 'Entregas', cambios: 'Cambios', dinero: 'Dinero' }, largo = g.reduce((n, x) => n + x[1].length, 0) > 12;
+    const g = c.de.map(col => [col, M.lista(d[col])]).concat((v || []).filter(k => /^(dinero|techo|sin-plan-.+)$/.test(k)).map(k => [/^sin/.test(k) ? 'plan' : 'dinero', [{ id: k }]])).filter(x => x[1].length), nom = { riesgos: 'Riesgos', supuestos: 'Supuestos', indicadores: 'Indicadores', hitos: 'Entregas', cambios: 'Cambios', dinero: 'Dinero', plan: 'Plan' }, largo = g.reduce((n, x) => n + x[1].length, 0) > 12;
     return h('fieldset', { class: 'campo', id }, h('legend', {}, c.t), ayuda, g.map(([col, xs]) => h(largo ? 'details' : 'div', { class: 'grupo', open: largo && xs.some(x => (v || []).includes(x.id)) || null }, largo ? h('summary', {}, `${nom[col]} (${xs.length})`) : h('b', {}, nom[col]), xs.map(x => h('label', { class: 'caja' }, h('input', { type: 'checkbox', name: c.c, value: x.id, checked: (v || []).includes(x.id), onchange: alTocar }), nombreDe(x.id))))), h('span', { class: 'error', id: id + '-e' }));
   } else e = h('input', { ...base, type: c.tipo === 'fecha' ? 'date' : 'text', inputmode: c.tipo === 'numero' ? 'decimal' : null, valor: v ?? '' });
   return h('div', { class: 'campo' }, h('label', { for: id }, c.t, !c.req && c.tipo !== 'opcion' ? h('span', { class: 'opcional' }, c.para ? ` · para ${c.para}` : ' · opcional') : null), ayuda, e, h('span', { class: 'entiende', id: id + '-n' }), h('span', { class: 'error', id: id + '-e' }));
@@ -675,7 +678,7 @@ const tarjetasDe = (v, arriba) => TARJETAS.filter(t => t?.vista === v && !!t.arr
 const conArriba = ([titulo, ...lo], xs) => [titulo, ...xs, ...lo];
 function pintar() {
   d = Almacen.datos; if (Almacen.modo === 'abriendo') return;
-  if (S.semana !== null && S.semanaDe !== queProyecto()) { if (S.semanaDe) recordarSemana(null); else recordarSemana(S.semana); }
+  if (S.semana !== null && S.semanaDe !== queProyecto()) { if (S.semanaDe && otroProyecto(S.semanaDe)) recordarSemana(null); else recordarSemana(S.semana); }
   w = Math.min(tope(), S.semana ?? semanaInicial()); document.body.dataset.semana = w; r = M.conHistoria(d, w);
   const foco = document.activeElement, fid = foco?.closest('#vista') && foco.id, sel = fid && 'selectionStart' in foco ? [foco.selectionStart, foco.selectionEnd] : null, f = d.ficha, n = tope(), pen = M.lista(d.propuestas).filter(p => p.estado === 'pendiente').length, sp = S.vista === 'patrocinador';
   document.body.classList.toggle('sin-marco', sp);

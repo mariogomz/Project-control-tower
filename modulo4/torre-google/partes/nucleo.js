@@ -390,7 +390,9 @@ const Nucleo = (() => {
   // Excel ancho: una fila por indicador y una columna por semana («Semana 1», «S2», «3»)
   // Un número solo («3») es una semana si el renglón dice «Indicador» o cuenta seguido (1, 2, 3…): si no, es un dato, como la probabilidad de un riesgo
   function deAncho(filas) {
-    const cab = filas[0].map(encabezado), k = cab.findIndex((c, i) => i < 3 && COLUMNAS.mediciones.indicador.includes(c)), solos = cab.filter(c => /^\d{1,3}$/.test(c)).map(Number), seguidos = solos.length > 2 && solos.every((n, i) => !i || n === solos[i - 1] + 1);
+    const cab = filas[0].map(encabezado), solos = cab.filter(c => /^\d{1,3}$/.test(c)).map(Number), enOrden = solos.every((n, i) => !i || n === solos[i - 1] + 1), seguidos = solos.length > 2 && enOrden;
+    // «Indicadores», «KPIs»… también nombran la columna; «Nombre» es de cualquier lista, y solo cuenta con semanas al lado
+    const k = cab.findIndex((c, i) => i < 3 && (COLUMNAS.mediciones.indicador.includes(c) || ['indicadores', 'kpis', 'metricas', 'medidas'].includes(c) || !i && enOrden && ['nombre', 'nombre del indicador'].includes(c)));
     const sem = cab.map(c => (c.match(k >= 0 || !cab[0] || seguidos ? /^(?:semana|sem|week|s|w)?\s*(\d{1,3})$/ : /^(?:semana|sem|week|s|w)\s*(\d{1,3})$/) || [])[1]);
     if (sem.filter(Boolean).length < 2) return null; const c = k >= 0 ? k : sem[0] ? -1 : 0; if (c < 0) return null;
     return [['Indicador', 'Semana', 'Valor'], ...filas.slice(1).flatMap(f => sem.map((s, i) => s && !vacio(f[i]) ? [f[c], s, f[i]] : null).filter(Boolean))];

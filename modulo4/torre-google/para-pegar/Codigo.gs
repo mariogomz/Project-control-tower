@@ -47,13 +47,11 @@ const Motor = (() => {
     return m && b > 0 && a <= b ? { valor: Math.round(a / b * 1000) / 10, escrito: `${m[1]} de ${m[2]}` } : null;
   }
   const PALABRAS = { un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20, treinta: 30 };
+  // cada cifra escrita, como [lo que vale, sus dígitos tal cual]; lo que vale es null si no se puede saber
+  const cifrasDe = texto => [...llano(texto).matchAll(/-?\d[\d.,]*(\s*(mil|k|millones|millon|mdp|m)\b)?/g)].map(m => [numero(m[0]).valor, Number(m[0].replace(/[^\d]/g, ''))]);
   function numerosEn(texto) {
     const t = llano(texto), s = new Set();
-    for (const m of t.matchAll(/-?\d[\d.,]*(\s*(mil|k|millones|millon|mdp|m)\b)?/g)) {
-      const a = numero(m[0]).valor, crudo = Number(m[0].replace(/[^\d]/g, ''));
-      if (a !== null) s.add(a);
-      s.add(crudo);
-    }
+    for (const [a, crudo] of cifrasDe(t)) { if (a !== null) s.add(a); s.add(crudo); }
     for (const p of t.split(/[^a-z]+/)) if (PALABRAS[p]) s.add(PALABRAS[p]);
     return s;
   }
@@ -270,7 +268,7 @@ const Motor = (() => {
       [rinde !== null && `Cada $1 gastado rinde $${rinde.toFixed(2)}`, ritmo !== null && `por cada $1 que se planeaba gastar llevamos $${ritmo.toFixed(2)}`].filter(Boolean).join('; ').replace(/^p/, 'P') + '.' + cuenta + (costoFinal !== null && !pasa ? ` A este ritmo costaría ${formato(costoFinal, '$')}${techo === null ? '' : `; el techo aprobado es ${formato(techo, '$')}`}.` : ''), ['dinero'], 'plan');
     if (gastaDeMas) alerta('atencion', 'Gasto arriba del plan', `Se ha gastado ${formato(deMas * 100, '%')} más de lo planeado`, `Van ${formato(gastado, '$')} y el plan decía ${formato(planeado, '$')} a ${semana_gasto < w ? `la semana ${semana_gasto}` : 'esta semana'}.`, ['dinero'], 'plan');
     // si el techo subió por un cambio y el plan sigue con las mismas entregas y los mismos pesos, el pronóstico aún no cuenta ese trabajo
-    for (const v of sinPlanear(d, w)) alerta('atencion', 'Trabajo sin plan', `El pronóstico todavía no incluye «${limpio(d.cambios?.[v.cambio]?.solicitud || v.que).replace(/[.]+$/, '')}»`, `Se aprobó en la semana ${v.semana} con un techo de ${formato(v.techo, '$')}, pero las entregas y sus pesos siguen igual. Agrega la entrega nueva, o su peso, para que el costo previsto la cuente.`, ['dinero'], 'plan', { asunto: `sin-plan-${v.cambio || v.version}`, cambio: v.cambio });   // es otro asunto que el costo: con su edad y su decisión
+    for (const v of sinPlanear(d, w)) alerta('atencion', 'Trabajo sin plan', `El pronóstico todavía no incluye «${limpio(d.cambios?.[v.cambio]?.solicitud || v.que).replace(/[.]+$/, '')}»`, `Se aprobó en la semana ${v.semana} con un techo de ${formato(v.techo, '$')}, pero las entregas y sus pesos siguen igual. Agrega la entrega nueva, o su peso, para que el costo previsto la cuente.`, [`sin-plan-${v.cambio || v.version}`], 'plan', { asunto: `sin-plan-${v.cambio || v.version}`, cambio: v.cambio });   // es otro asunto que el costo: con su edad y su decisión
 
     // riesgos, supuestos y señales
     const riesgos = lista(d.riesgos).map(r => {
@@ -497,9 +495,10 @@ const Motor = (() => {
   // Dinero que no se puede sumar tal cual: otra moneda, una devolución o dinero que entra
   const MONEDAS = [['USD', /\b(usd|us\$|dolar(es)?)(?![a-z])|us\$/], ['EUR', /\b(eur|euros?)\b|€/], ['MXN', /\b(mxn|pesos?|m\.n\.)/]];
   // Entra dinero si lo dice claro (un cliente paga, «nos pagaron», «vendimos»). Las palabras sueltas (venta, ingreso, orden de compra) solo cuentan si nadie del proyecto está pagando.
-  const PERSONA_QUE_PAGA = '(?:client[ea]s?|comprador(?:a|es|as)?)', PAGAN = '(?:pag(?:o|aron|an|ara|aran|ado)|transfir\\w+|transfer\\w+|deposit\\w+|compr(?:o|aron|an|ado)|liquid(?:o|aron|ado)|abon(?:o|aron|ado))';
+  // «el área de clientes pagó» es gente del proyecto, no un cliente
+  const PERSONA_QUE_PAGA = '(?<!\\b(?:equipo|area|atencion|servicio|experiencia|gerencia|gerente|jefatura|jefe|jefa|direccion|director|directora|departamento|coordinacion|coordinador|coordinadora|mesa|relacion|personal|soporte|exito)s? (?:[^\\s.,;]+ ){0,3}?(?:de|del|al?|para|con) (?:los? |las? )?)(?:client[ea]s?|comprador(?:a|es|as)?)', PAGAN = '(?:pag(?:o|aron|an|ara|aran|ado)|transfir\\w+|transfer\\w+|deposit\\w+|compr(?:o|aron|an|ado)|liquid(?:o|aron|ado)|abon(?:o|aron|ado))';
   const ENTRA_CLARO = new RegExp(`\\b(vendimos|cobramos|nos (?:ya )?(?:han? )?${PAGAN}|${PERSONA_QUE_PAGA}(?: (?!al?\\b|que\\b|y\\b|pagamos\\b)[^\\s.,;]+){0,3}? (?:ya )?(?:nos )?(?:han? )?${PAGAN}|anticipo del cliente|pago del cliente)\\b`);
-  const SALE = /\b(pagamos|pague|pagar|pagaron|pagad[oa]s?|pagaremos|se (le |les |nos )?(pag|compr|gast|liquid|contrat)[a-z]+|pagos? (de|del|por|a|al)|compramos|compre|comprar|(?<!orden(es)? de )compras? de|gast[a-z]+|nos (cobr|factur)[a-z]+|cost(o|aron|ara|aria)|facturas?|cotizacion|les? (deposit|transf|pag|compr)[a-z]+|contratamos|al? (el )?proveedor)\b/;
+  const SALE = /\b(pagamos|pague|pagar|pagaron|pagad[oa]s?|pagaremos|se (le |les |nos )?(pag|compr|gast|liquid|contrat)[a-z]+|pagos? (de|del|por|a|al)|compramos|compre|comprar|(?<!orden(es)? de )compras? de|gast[a-z]+|nos (cobr|factur)[a-z]+|cost(o|aron|ara|aria)|facturas?|cotizacion|les? (deposit|transf|pag|compr)[a-z]+|contratamos|liquidamos|liquide|(se )?(emit|gener|coloc|levant)[a-z]+ (la |las |una |unas )?orden(es)? de compra|proveedor(a|es|as)?)\b/;
   const ENTRA_QUIZA = /(?<!\b(?:equipo|area|gerente|gerencia|jefe|jefa|director|directora|curso|taller|personal|punto|puntos|departamento|fuerza|capacitacion|campana|material|sistema|modulo|sala|piso|software|coordinador|coordinadora)s? (?:de|de la|de las|del) )\b(ventas? (de|por|cerrad|ganad)|venta\b|cobro a|ingres(os|aron|o) (de|por|a)|ingreso\b|depositaron|orden(es)? de compra)/;
   const entraDinero = t => ENTRA_CLARO.test(t) || ENTRA_QUIZA.test(t) && !SALE.test(t);
   function ojoDinero(p, d, texto) {
@@ -597,9 +596,12 @@ const Motor = (() => {
       const s = llano(x.solicitud), raiz = z => (llano(z).match(/[a-z]{5,}/g) || []).map(q => q.slice(0, 5)), suyas = new Set(raiz(`${p.cita} ${texto}`)), nombra = Object.values(nombresDe(d)).some(n => llano(n).replace(/[.\s]+$/, '') === s.replace(/[.\s]+$/, ''));
       if (nombra || raiz(s).length && !raiz(s).some(q => suyas.has(q))) ds.push(`El título «${limpio(x.solicitud).slice(0, 80)}» no dice lo que piden. Escríbelo con lo que cambiaría.`);
     }
+    if (p.tipo === 'cambio_nuevo' && YA_APROBADO.test(llano(p.cita)) && !/\?/.test(p.cita)) ds.push('El mensaje dice que esto ya se aprobó. Al registrarlo queda como un cambio que espera respuesta: después anota en ¿Qué cambia? que sí, y quién lo aprobó.');
     if (p.tipo === 'cambio_nuevo') { const f = fueraDeAlcance(d, `${x.solicitud || ''} ${p.cita || ''}`); if (f) ds.push(`El acta dice que esto queda fuera: «${f}».`); }
     return ds.join(' ');
   }
+  // «el comité aprobó…» no es «falta que lo aprueben» ni «no se aprobó»
+  const YA_APROBADO = /(?<!\b(?:no|sin|si|cuando|aun|todavia|falta que|ni|nunca|hasta que)(?: [a-z]+){0,3} )\b(?:aprobo|autorizo|aprobaron|autorizaron|aprobamos|autorizamos|(?:quedo|esta|fue|ha sido|han|ha) (?:aprobad[oa]|autorizad[oa])|dio luz verde|dieron luz verde|dio el visto bueno|dieron el visto bueno)\b/;
   // En qué se mide un número: para avisar si el mensaje habla de horas y el indicador se lleva en %. '' cuando no se sabe.
   const FAMILIAS = [['%', /^(%|por ciento|porciento|puntos porcentuales|pp\b)/], ['horas', /^(horas?|hrs?|h)\b/], ['minutos', /^(minutos?|mins?)\b/], ['segundos', /^(segundos?|segs?)\b/], ['días', /^dias?\b/], ['semanas', /^semanas?\b/], ['dinero', /^(\$|€|mxn|usd|eur|cop|pesos?|dolar(es)?|euros?|mil pesos)(?![a-z])/]];
   const familia = u => FAMILIAS.find(([, r]) => r.test(llano(u)))?.[0] || (/^[a-z]{4,}/.test(llano(u)) ? 'cosas' : '');
@@ -611,7 +613,7 @@ const Motor = (() => {
     else if (cita.length >= 8 && /\d/.test(sinFechas) && !numerosEn(cita).has(v)) ds.push(`La propuesta dice ${formato(v)} y la cita no trae ese número. Revisa cuál vale.`);
     if (!ind) return ds;
     const suya = familia(ind.unidad), dichas = [...cita.matchAll(/(\$\s*)?-?\d[\d.,]*(\s*(?:mil|k|millones|millon|mdp)\b)?/g)].filter(m => [m[0], m[0].replace(/[.,]+$/, ''), m[0].match(/-?\d[\d.,]*/)[0].replace(/[.,]+$/, '')].some(n => numero(n, true).valor === v || numero(n).valor === v)).map(m => {
-      const sigue = cita.slice(m.index + m[0].length).trimStart(), cosa = (sigue.match(/^[a-z]{4,}s\b/) || [])[0], f = m[1] ? 'dinero' : FAMILIAS.find(([, r]) => r.test(sigue))?.[0] || (cosa && !NO_COSA.test(cosa) ? 'cosas' : '');
+      const sigue = cita.slice(m.index + m[0].length).trimStart(), cosa = (sigue.match(/^[a-z]{4,}s\b/) || [])[0], f = m[1] ? 'dinero' : /^([a-z]+ ){0,4}de cada (100|cien)\b/.test(sigue) ? '%' : FAMILIAS.find(([, r]) => r.test(sigue))?.[0] || (cosa && !NO_COSA.test(cosa) ? 'cosas' : '');
       return { f, dice: limpio(`${m[0]} ${m[1] ? '' : f === 'cosas' ? cosa : (sigue.match(/^(%|[a-z]+)/) || [''])[0]}`).replace(' %', '%') };
     });
     if (suya && dichas.length && dichas.every(z => z.f && z.f !== suya)) ds.push(`El mensaje dice «${dichas[0].dice}» y «${limpio(ind.nombre)}» se mide en ${limpio(ind.unidad)}. Revisa que sea este indicador.`);
@@ -666,9 +668,11 @@ const Motor = (() => {
     const permitidos = new Set([...numerosEn(texto), ...(['avance', 'medicion'].includes(p.tipo) ? partesEn(texto).map(z => z[0]) : [])]), nombresTxt = JSON.stringify(nombresDe(d)) + (d.ficha?.presupuesto || '');
     for (const m of numerosEn(nombresTxt)) permitidos.add(m);
     for (const c of t.campos) if (c !== 'refs' && c !== 'indicador' && c !== 'hito' && !vacio(x[c])) {
-      const falsos = [...numerosEn(String(x[c]).replace(/\b[IRSHC]\d+\b/g, ''))].filter(n => /\d/.test(String(x[c])) && !permitidos.has(n) && String(x[c]).match(/\d/));
-      const conDigito = (String(x[c]).replace(/\b[IRSHC]\d+\b/g, '').match(/\d/));
-      if (conDigito && falsos.length) mal.push(`Usa un número que no está en el mensaje (${falsos[0]}).`);
+      // vale lo que la cifra dice, no cómo está escrita: 1250.5 es «1,250.50» y 400000 es «400 mil»
+      const dice = String(x[c]).replace(/\b[IRSHC]\d+\b/g, '');
+      if (!/\d/.test(dice)) continue;
+      const falsos = [...cifrasDe(dice).map(([vale, crudo]) => vale ?? crudo), ...llano(dice).split(/[^a-z]+/).map(q => PALABRAS[q]).filter(n => n > 1)].filter(n => !permitidos.has(n));
+      if (falsos.length) mal.push(`Usa un número que no está en el mensaje (${falsos[0]}).`);
     }
     if (!mal.length) {
       // un pago o una medición que se repite otra semana, o que dice otra cosa y quedó sin cifra, no es la misma propuesta
@@ -753,19 +757,24 @@ ${texto}
 
   // Una decisión que mueve el techo no lo cambia sola: hace falta un cambio al acta. La delata su texto, la pregunta que contestó o que atienda el dinero.
   const PIDE_TECHO = /\b(sub|aument|ampli|elev|increment|autoriz|mov|muev|nuev|baj|reduc)\w*\s+((?:\$?\d[\d.,]*|\w+)\s+){0,3}(techo|presupuesto)\b/, // «40,000» a secas es dinero; «40,000 mensajes» y «40 mil clientes» son otra cosa
-    DINERO_ESCRITO = '(?:\\$\\s?\\d|\\d[\\d.,]*\\s*(?:(?:mil|millones|millon)\\s+)?(?:de\\s+)?(?:mxn|usd|pesos|dolares)|\\d[\\d.,]*\\s*(?:millon|millones|mdp)\\b|(?:\\d{1,3}(?:,\\d{3})+|\\d[\\d.,]*\\s*mil)(?=\\s*$|\\s*[.,;:()](?!\\d)|\\s+(?:y|o|e|para|por|mas|al?|del|en|hasta|extra|adicionales|sin|con|como|desde|pero|si|que|porque)\\b))', CON_DINERO = new RegExp(DINERO_ESCRITO);
+    DINERO_ESCRITO = '(?:\\$\\s?\\d|\\d[\\d.,]*\\s*(?:(?:mil|millones|millon)\\s+)?(?:de\\s+)?(?:mxn|usd|pesos|dolares)|\\d[\\d.,]*\\s*(?:millon|millones|mdp)\\b|(?:\\d{1,3}(?:,\\d{3})+|\\d[\\d.,]*\\s*mil)(?=\\s*$|\\s*[.,;:()](?!\\d)|\\s+(?:y|o|e|para|por|mas|al?|lo|del|en|hasta|extra|adicionales|sin|con|como|desde|pero|si|que|porque)\\b))', CON_DINERO = new RegExp(DINERO_ESCRITO);
   const CRECE = new RegExp(`\\b(?:sub(?!contrat)|aument|ampli|elev|increment|agreg)\\w*\\s+(?:[^\\s.;]+\\s+){0,3}?${DINERO_ESCRITO}`);
   // Lo que la decisión niega («sin mover la fecha») no cuenta; si lo que niega es el techo («sin tocar el techo»), no lo mueve.
   const LO_NEGADO = /\b(?:no|ni|sin)\s+(?:(?:se|lo|la|le|que|hay|hace|falta)\s+){0,2}(?:toc|cambi|modific|pas|super|rebas|exced|sub|aument|ampli|elev|increment|autoriz|aprob|aprueb|mov|muev|baj|reduc|retras|atras|aplaz|recort)\w*(?:(?!\s(?:y|pero|sino)\s)[^,.;]|[.,](?=\d))*/g;
+  // lo que crece es otra cosa: «de 1,000 a 3,000 clientes», «ampliar el piloto a 1,500»
+  const OTRA_COSA = /\bde \d[\d.,]*(?: mil)? a \d[\d.,]*(?: mil)? (?!pesos\b|dolares\b)[a-z]{3,}s\b|\b(?:sub|aument|ampli|elev|increment)[a-z]* (?:el|la|los|las) (?!techo|presup|gast|mont|limit|tope|diner|aprob|autoriz|bolsa|partida|fondo|inversion|costo|total)[a-z]+ (?:de [a-z]+ )?a \d[\d.,]*(?![\d.,])(?: mil\b)?(?! ?(?:mil|pesos|mxn|usd|dolares|millon|millones|mdp|de pesos)\b)/g;
+  // «el techo queda en 455,000», «sumar 35,000 al techo», «autorizar 50,000 pesos más»
+  const TECHO_NUEVO = /\b(?:techo|presupuesto) (?:[a-z]+ ){0,3}?(?:qued|pas|sub|baj|aument|sera|seria|es|crec)[a-z]* (?:en |a |de |hasta )?\$? ?(\d[\d.,]*(?: mil\b| millones\b)?)/, SUMA_TECHO = new RegExp(`\\b(?:sum|agreg|anad|pon|met|dar|den|autoriz|aprob|aprueb)\\w*\\s+(?:[^\\s.;]+\\s+){0,2}?${DINERO_ESCRITO}(?:\\s*[^\\s.;]+){0,4}?\\s+(?:al (?:techo|presupuesto)|mas|extras?|adicional(?:es)?)\\b`);
   function mueveTecho(d, x, w) {
-    const entera = llano(x.decision), negado = entera.match(LO_NEGADO) || [], t = entera.replace(LO_NEGADO, ' ').replace(/\s+/g, ' ').replace(/^[\s,.;:y]+(?=\w)/, '').trim(), ps = lista(d.peticiones).filter(p => p.decision === x.id), refs = [x, ...ps].flatMap(y => y.refs || []);
+    const entera = llano(x.decision), negado = entera.match(LO_NEGADO) || [], t = entera.replace(LO_NEGADO, ' ').replace(/\s+/g, ' ').replace(/^[\s,.;:y]+(?=\w)/, '').replace(OTRA_COSA, ' ').trim(), ps = lista(d.peticiones).filter(p => p.decision === x.id), refs = [x, ...ps].flatMap(y => y.refs || []), pideTecho = ps.some(p => PIDE_TECHO.test(llano(p.pido)));
     if (/^(rechazar|posponer)\b/.test(entera) || negado.some(n => /^(no|ni) (se |lo )?(autoriz|aprob|aprueb)\w*\s*$/.test(n) || /\b(techo|presupuesto)\b/.test(n) && !PIDE_TECHO.test(t)) || refs.some(k => d.cambios?.[k])) return false;
     if ((d.ficha.versiones || []).some(v => v.semana >= x.semana && v.semana <= w && !vacio(v.techo))) return false;
     if (PIDE_TECHO.test(t) && /\d/.test(t)) return true;
+    const queda = t.match(TECHO_NUEVO); if (queda && numero(queda[1], true).valor !== techoEn(d.ficha, w)) return true;
+    if (SUMA_TECHO.test(t) && (/\b(techo|presupuesto)\b/.test(t) || pideTecho || refs.includes('dinero'))) return true;
     if (/^(seguir|sigan|sigamos|mantener|dejar|esperar|no)\b/.test(t)) return false;
-    const pide = ps.some(p => PIDE_TECHO.test(llano(p.pido)));
-    if (CRECE.test(t) && (pide || refs.includes('dinero'))) return true;
-    return pide && (CON_DINERO.test(t) ? /\b(si|autoriz\w*|aprob\w*|aprueb\w*|hasta|dar|mas)\b/.test(t) : (/^si\b/.test(t) || /^(sub(?!contrat)|ampli|aument|elev|increment|autoriz|aprob)/.test(t) && !/\d|\b(plazo|fecha|alcance|prueba|entrega)\b/.test(t)) && ps.some(p => CON_DINERO.test(llano(p.pido))));
+    if (CRECE.test(t) && (pideTecho || refs.includes('dinero'))) return true;
+    return pideTecho && (CON_DINERO.test(t) ? /\b(si|autoriz\w*|aprob\w*|aprueb\w*|hasta|dar|mas)\b/.test(t) : (/^si\b/.test(t) || /^(sub(?!contrat)|ampli|aument|elev|increment|autoriz|aprob)/.test(t) && !/\d|\b(plazo|fecha|alcance|prueba|entrega)\b/.test(t)) && ps.some(p => CON_DINERO.test(llano(p.pido))));
   }
 
   // ---------- autoprueba: casos con respuesta conocida. Se ven en Datos → Comprobar las cuentas.
@@ -955,10 +964,16 @@ ${texto}
     igual('Enfermería es un área; estar enfermo es salud', ['El área de Enfermería entrega el lunes', 'Las enfermeras ya usan el tablero', 'Luis está enfermo', 'Tiene una enfermedad crónica'].map(c => delicados(c).length > 0), [false, false, true, true]);
     igual('«Sin mover la fecha» no esconde que sube el techo', ['Ampliar el techo a 440,000 MXN sin mover la fecha', 'No mover la fecha y ampliar el techo a 440,000'].map(c => techo(c, '¿Qué hacemos?', ['dinero'])), [true, true]);
     igual('Miles de otra cosa, o sin tocar el techo, no lo mueven', ['Aumentar 40,000 mensajes de la bolsa de SMS', 'Ampliar la prueba a 1,000 clientes', 'Aprobar los 40,000 de la bolsa de reserva, sin tocar el techo', 'No subir el techo a 440,000', 'Ampliar el techo: no se autoriza'].map(c => techo(c, '¿Subimos el techo a 440,000 MXN?', ['dinero'])), Array(5).fill(false));
+    igual('Lo que crece y no es dinero no mueve el techo', ['Ampliar de 1,000 a 3,000 clientes la prueba', 'Ampliar el piloto a 1,500 y revisar en dos semanas', 'El techo queda en 400,000', 'Aprobar 20,000 más de la bolsa de reserva, sin tocar el techo'].map(c => mueveTecho({ ficha: { presupuesto: 400000 }, peticiones: { Q1: { id: 'Q1', pido: '¿Subimos el techo?', decision: 'D1', refs: ['dinero'] } } }, { id: 'D1', semana: 3, decision: c, refs: ['dinero'] }, 3)), Array(4).fill(false));
+    igual('Las otras formas de decir que sube el techo', ['Subir hasta 460,000 lo que podemos gastar, sin aplazar la salida', 'Autorizar 50,000 pesos más sin reducir el alcance', 'El techo queda en 455,000 pesos', 'Sumar 35,000 pesos al techo'].map(c => mueveTecho({ ficha: { presupuesto: 400000 } }, { id: 'D1', semana: 3, decision: c, refs: ['dinero'] }, 3)), Array(4).fill(true));
+    igual('El área de clientes que paga no es un cliente que paga', ['El área de clientes pagó 6,500 pesos de diademas', 'El equipo de atención a clientes compró 5 diademas', 'Liquidamos la orden de compra del proveedor de etiquetas por 62,000', 'Se emitió la orden de compra 88 por 70,000 para el servidor', 'El cliente pagó 30,000', 'Los clientes ya nos depositaron 12,000', 'Llegó una orden de compra de Grupo Sol por 81,000'].map(c => entraDinero(llano(c))), [false, false, false, false, true, true, true]);
+    igual('Un monto con centavos vale lo que dice', ['1,250.50', 1250.5, '1250.5', '12505'].map(m => revisarPropuesta({ tipo: 'gasto', cita: 'pagamos 1,250.50 pesos de copias', datos: { monto: m, concepto: 'Copias' } }, casa(), 'Ayer pagamos 1,250.50 pesos de copias', 2).length > 0), [false, false, false, true]);
+    igual('Un cambio que ya aprobaron se avisa', ['El comité aprobó ampliar el piloto a la tienda Sur', 'Ricardo autorizó mover la salida al jueves', 'Falta que el comité lo apruebe', 'No se aprobó ampliar el piloto', 'Quiero agregar la tienda Sur'].map(c => /ya se aprobó/.test(ajustarPropuesta({ tipo: 'cambio_nuevo', datos: { solicitud: c }, cita: c }, casa(), c, 2).duda || '')), [true, true, false, false, false]);
     // el aviso de trabajo sin planear es otro asunto que el del costo: edad y decisión propias
     const caro2 = { ...casa(), ficha: { ...casa().ficha, inicio: undefined, presupuesto: 100, versiones: [{ version: 2, semana: 3, cambio: 'C1', techo: 120, plan: { entregas: 2, peso: 100 } }] }, hitos: caro.hitos, avance: { z: { semana: 2, hito: 'H1', avance: 90, estado: 'en_curso' }, ...caro.avance }, gasto: { y: { semana: 2, planeado: 45, gastado: 60 }, g: { semana: 3, planeado: 45, gastado: 70 } }, cambios: { C1: { id: 'C1', semana: 3, solicitud: 'Comprar anaqueles', estado: 'aprobado', semana_decision: 3 } }, decisiones: { D1: { id: 'D1', semana: 3, refs: ['C1', 'dinero'], decision: 'Aprobar' } } };
     const nuevoAviso = (x, k) => (a => a && [a.desde, a.decision?.id || null])(conHistoria(x, k).alertas.find(a => /^sin-plan/.test(a.clave)));
-    igual('Trabajo sin plan: nace en su semana y no lo atiende la decisión que lo causó', [nuevoAviso(caro2, 3), nuevoAviso({ ...caro2, decisiones: { ...caro2.decisiones, D2: { id: 'D2', semana: 3, refs: ['dinero'], decision: 'Va en la semana 5' } } }, 3)], [[3, null], [3, 'D2']]);
+    igual('Trabajo sin plan: nace en su semana y no lo atiende la decisión que lo causó', [nuevoAviso(caro2, 3), nuevoAviso({ ...caro2, decisiones: { ...caro2.decisiones, D2: { id: 'D2', semana: 3, refs: ['sin-plan-C1'], decision: 'Va en la semana 5' } } }, 3)], [[3, null], [3, 'D2']]);
+    igual('Decidir sobre el trabajo sin plan no da por atendido el costo', (a => [a.length > 0, a.some(x => x.decision?.id === 'D2')])(conHistoria({ ...caro2, decisiones: { ...caro2.decisiones, D2: { id: 'D2', semana: 3, refs: ['sin-plan-C1'], decision: 'Va en la semana 5' } } }, 3).alertas.filter(a => a.refs.includes('dinero'))), [true, false]);
     igual('Una entrega atrasada que no se volvió a capturar se nombra', [faltaCapturar(con4({ d: { semana: 4, hito: 'H3', avance: 10, estado: 'en_curso' } }), 4), faltaCapturar(con4({ d: { semana: 4, hito: 'H2', avance: 70, estado: 'en_curso' } }), 4)].map(z => z.filter(q => /avance/.test(q))), [['el avance de «Piloto»'], []]);
     if (ejemplo) {
       const p = calcular(ejemplo, 6).plan;
@@ -1364,7 +1379,9 @@ const Nucleo = (() => {
   // Excel ancho: una fila por indicador y una columna por semana («Semana 1», «S2», «3»)
   // Un número solo («3») es una semana si el renglón dice «Indicador» o cuenta seguido (1, 2, 3…): si no, es un dato, como la probabilidad de un riesgo
   function deAncho(filas) {
-    const cab = filas[0].map(encabezado), k = cab.findIndex((c, i) => i < 3 && COLUMNAS.mediciones.indicador.includes(c)), solos = cab.filter(c => /^\d{1,3}$/.test(c)).map(Number), seguidos = solos.length > 2 && solos.every((n, i) => !i || n === solos[i - 1] + 1);
+    const cab = filas[0].map(encabezado), solos = cab.filter(c => /^\d{1,3}$/.test(c)).map(Number), enOrden = solos.every((n, i) => !i || n === solos[i - 1] + 1), seguidos = solos.length > 2 && enOrden;
+    // «Indicadores», «KPIs»… también nombran la columna; «Nombre» es de cualquier lista, y solo cuenta con semanas al lado
+    const k = cab.findIndex((c, i) => i < 3 && (COLUMNAS.mediciones.indicador.includes(c) || ['indicadores', 'kpis', 'metricas', 'medidas'].includes(c) || !i && enOrden && ['nombre', 'nombre del indicador'].includes(c)));
     const sem = cab.map(c => (c.match(k >= 0 || !cab[0] || seguidos ? /^(?:semana|sem|week|s|w)?\s*(\d{1,3})$/ : /^(?:semana|sem|week|s|w)\s*(\d{1,3})$/) || [])[1]);
     if (sem.filter(Boolean).length < 2) return null; const c = k >= 0 ? k : sem[0] ? -1 : 0; if (c < 0) return null;
     return [['Indicador', 'Semana', 'Valor'], ...filas.slice(1).flatMap(f => sem.map((s, i) => s && !vacio(f[i]) ? [f[c], s, f[i]] : null).filter(Boolean))];
@@ -2039,7 +2056,11 @@ function leerPestana_(col) {
     else { t.filas[obj.id] = f; t.orden.push(obj.id); }
   }
   t.porArreglar = Object.values(t.filas).filter(f => f.tocada);
-  if (perdidas.length && t.porArreglar.some(f => f.obj._v)) throw new Error(`En la pestaña «${col}» falta la columna ${perdidas.map(k => `«${k}»`).join(', ')}. Deshaz el cambio con Ctrl+Z o desde Archivo › Historial de versiones.`);
+  // Si todas las filas conservan su sello, la columna que falta nunca tuvo datos: la Hoja viene de una versión anterior de la torre, y se agrega
+  if (perdidas.length && !SIN_REVISION.includes(col) && !t.porArreglar.some(f => f.obj._v)) asegurarColumnas_(col, t, []);
+  // Si ya hay celdas tocadas a mano, el historial dice si esa columna tuvo algo
+  const quitadas = perdidas.filter(k => t.porArreglar.some(f => { if (!f.obj._v) return false; const b = ultimoBueno_(col, f.obj.id); return !b || b[k] !== undefined && b[k] !== null && b[k] !== ''; }));
+  if (quitadas.length) throw new Error(`En la pestaña «${col}» falta la columna ${quitadas.map(k => `«${k}»`).join(', ')}. Deshaz el cambio con Ctrl+Z o desde Archivo › Historial de versiones.`);
   return t;
 }
 function leerFicha_(t, v) {

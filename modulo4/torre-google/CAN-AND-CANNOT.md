@@ -30,6 +30,8 @@ For whoever runs the course. Written 27 December 2026.
 | Accept a source the student writes with an AI's help | T | In the file `Fuentes.gs` |
 | Accept typing on the page, and direct edits in the Sheet | T | Sheet edits are noticed and logged |
 | Load a project from the block of text the team brings from Module 1 | T | Repairs common copy damage |
+| Propose new or removed plan tasks when a connected sheet gains or loses rows | T | A person approves; dates before the project started are left out |
+| Try a failed channel or source again by itself, and say since when it is down | T | |
 
 ### Understand it with AI, without a chatbot
 
@@ -38,6 +40,12 @@ For whoever runs the course. Written 27 December 2026.
 | Turn a message into proposed changes, each quoting the exact words it relied on | AI | Several proposals per message |
 | Propose nine kinds of change: measurement, signal, new risk, risk status, assumption status, change request, delivery progress, decision already taken, expense | AI + T | |
 | Reject a proposal whose quote is not in the message, or whose record does not exist | T | Stops most invented facts |
+| Show the lines of a message the AI said nothing about, with two buttons: record it as a signal, or mark it as handled | T | Covers most skipped facts, not all |
+| Ask before trusting a quote with two figures or two dates | T | |
+| Say whether a signal helps or hurts the project, or that it does not know | AI + T | |
+| Record each payment separately and add them up; ask when money comes back or comes in instead of going out | T | |
+| Show the exact text sent to the AI | T | In Conexiones |
+| Follow short instructions the team writes for its own project | T | Up to 2,000 characters, in `Fuentes.gs`. They cannot turn off the checks above |
 | Mark doubtful proposals and ask instead of guessing (vague range, unclear unit, "almost done") | T | Doubtful ones need a second look before approval |
 | Flag a request that is outside the agreed scope | T | Based on the charter's "out of scope" |
 | Ignore instructions hidden inside an email | T | Nothing changes without a person's approval |
@@ -55,7 +63,7 @@ For whoever runs the course. Written 27 December 2026.
 | **What is coming?** Rank risks, show early signals, list assumptions with a due date | T | |
 | **What is changing?** Log change requests and their impact; show the plan's original dates next to today's | T | |
 | **Who decides?** Write a request with options, recommendation, deadline and what happens without an answer | T | |
-| Raise 13 kinds of alert: amber limit, red limit, stop condition, late data, late delivery, closing date moving, money, risk occurred, assumption false, assumption in doubt, overdue test, signals without a decision, change without an answer | T | One alert per cause; repeats are joined |
+| Raise 17 kinds of alert: amber limit, red limit, stop condition, late data, late delivery, forecast moved, closing date moving, money pace, spending above plan, ceiling passed, approved work missing from the plan, risk occurred, assumption false, assumption in doubt, overdue test, signals without a decision, change without an answer | T | One alert per cause; repeats are joined |
 | Show grey when data is missing instead of a false green | T | |
 | Go back to any past week | T | |
 
@@ -73,6 +81,10 @@ For whoever runs the course. Written 27 December 2026.
 | Spot a condition ("solo si…", "siempre que…") and its date in a reply | T | Fixed phrases, not AI; a person confirms or edits it, and can add who follows it up and mark it as met |
 | Show replies that arrive after the decision was registered, marked "En disputa" | T | Nothing changes until a person corrects it or marks it as seen |
 | Hand a decision to someone else, with its limit, and mail it to them | T | A person does it; the tower never reassigns by itself |
+| Keep every reply, receipt and correction of a decision together in its record | T | |
+| Silence the "stop the project" alert only when the person named in the charter, or their delegate, decides to continue | T | By the name typed or the saved email address; not proof of identity |
+| Mark a message whose sender Gmail could not verify | T | |
+| Forget a message on request: its text, its quotes and, if chosen, its words inside approved records | T | The original stays in the mailbox, and Google's version history of the Sheet may still hold it (?) |
 | Give the sponsor a read-only link without messages, history or proposals | T | |
 | Undo any change, and show who did what, when and from which message | T | |
 | Warn when two people change the same thing | T | Nothing is overwritten silently |
@@ -98,6 +110,7 @@ For whoever runs the course. Written 27 December 2026.
 - Pick up meeting transcripts by itself. Someone must send the text.
 - Read past 12,000 characters of one message. The rest is cut and the page says so.
 - Tell you who wrote a Slack message.
+- Let you rehearse what happens when a Power Automate flow stops sending. It notices silence, not the cause.
 - Write back to Jira, Planner, Excel or the other Sheet. It only reads them.
 
 ### AI
@@ -108,7 +121,9 @@ For whoever runs the course. Written 27 December 2026.
 - Hide people's names or amounts, or recognise every kind of personal data.
 - Answer free questions. There is no chat inside, also deliberate.
 - Ask the sender to clarify a message.
-- Learn from the proposals you reject.
+- Learn from the proposals you reject. The team can write an instruction instead.
+- Always tell "the committee approved it" from "someone asks for it". In testing the real AI filed approvals as requests; the page warns, and a person corrects it.
+- Split one reply between two open requests reliably. It goes by matching words.
 
 ### Control and security
 
@@ -126,7 +141,10 @@ For whoever runs the course. Written 27 December 2026.
 - Handle several projects in one view.
 - Show dependencies, a Gantt chart, or workload per person.
 - Break a delivery down by site, region or store.
-- Track money by line item, or separate committed, invoiced and paid.
+- Track money by line item, or separate committed, invoiced and paid. Money promised in a signed contract but not yet paid does not count.
+- Mark a sale or a delivery as cancelled or lost, with its reason.
+- Keep extra columns from your tables (customer, amount, probability) for your own cards.
+- Recalculate your own alert rules for past weeks.
 - Work by day. Everything is measured in project weeks.
 - Approve many proposals in one click.
 - Export to PowerPoint, PDF or Power BI. The Sheet can be downloaded, but its cells are text.
@@ -145,7 +163,7 @@ For whoever runs the course. Written 27 December 2026.
 | AI calls on a free key | 15 per minute per model, seen for real. The daily limit is unknown | AI |
 | Messages read per pass | 5 every five minutes | T |
 | Emails sent on a free account | 100 recipients a day | D |
-| Scheduled run time on a free account | 90 minutes a day, 6 minutes per run | D |
+| Scheduled run time on a free account | 90 minutes a day, 6 minutes per run. At one pass every five minutes, each pass can average about 18 seconds | D |
 | Calls to Google services in one full pass | At most 51; the real duration is unmeasured | T |
 | Time to open the page on real Google | Unmeasured | ? |
 | Data on a free AI key | Google may use it and people may review it, so use invented data in class | D |
@@ -162,7 +180,8 @@ For whoever runs the course. Written 27 December 2026.
 7. The page on a phone.
 8. Publishing a new version and going back.
 9. One real connection each: Jira, Slack, Teams.
-10. Whether the daily AI limit is enough for six teams.
+10. Whether the daily AI limit is enough for a team's day.
+11. Updating an installed tower to a newer version without losing its data. In the practice copy, a Sheet from an older version gets its missing columns by itself.
 
 ## 5. Google Apps Script or Cloudflare
 

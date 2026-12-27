@@ -20,6 +20,12 @@ const antes = api('abrir').datos, uno = Object.values;
 { const h = hoja('indicadores'), copia = h.map(f => [...f]), j = col('indicadores', 'meta'); h.forEach(f => f.splice(j, 1)); const r = api('abrir');
   ok(/falta la columna «meta»/.test(r.error || ''), 'columna borrada: lo dice', r.error || 'sin error'); ok(/falta la columna/.test(menu('menuRevisar')), 'columna borrada: también en Revisar todo');
   h.splice(0, h.length, ...copia); ok(api('abrir').ok, 'al deshacer, sigue'); }
+// 2b. una Hoja de una versión anterior, sin una columna que nunca tuvo datos: tocar una celda no detiene la torre
+{ const h = hoja('indicadores'), copia = h.map(f => [...f]), nunca = h[0].find((k, j) => k && !k.startsWith('_') && h.slice(1).every(f => f[j] === '' || f[j] === undefined || f[j] === null));
+  ok(!!nunca, 'hay una columna sin datos para probar', h[0]); const j = h[0].indexOf(nunca); h.forEach(f => f.splice(j, 1)); ok(api('abrir').ok && hoja('indicadores')[0].filter(k => k === nunca).length === 1, 'al leerla, la torre agrega la columna que falta, una sola vez', hoja('indicadores')[0]);
+  h[1][col('indicadores', 'meta')] = 77; const r = api('abrir');
+  ok(r.ok && uno(r.datos.indicadores).some(i => String(i.meta) === '77'), 'columna que nunca tuvo datos: la torre abre con lo nuevo', r.error); ok(/77/.test(JSON.stringify(api('abrir').datos.indicadores)), 'y al volver a abrir sigue', nunca);
+  h.splice(0, h.length, ...copia); api('abrir'); }
 // 2b. la hoja la hizo una versión anterior: le faltan columnas nuevas y el equipo ya le agregó las suyas. Pegar el código nuevo las suma sin perder ni recorrer nada
 { const w = new Mundo({ archivos: leer(), ahora: m.e.ahora, red }), pide = (que, o = {}) => JSON.parse(w.correr('api', [JSON.stringify({ k: w.e.props.CLAVE_EQUIPO, que, ...o })], { origen: 'web' })), H = n => Object.values(w.e.libros).find(l => l.hojas.some(h => h.nombre === 'indicadores')).hojas.find(h => h.nombre === n).celdas;
   w.contestar = []; w.correr('menuPreparar'); w.implementar(); w.correr('menuEnlaces', []);

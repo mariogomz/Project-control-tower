@@ -136,7 +136,11 @@ function leerPestana_(col) {
     else { t.filas[obj.id] = f; t.orden.push(obj.id); }
   }
   t.porArreglar = Object.values(t.filas).filter(f => f.tocada);
-  if (perdidas.length && t.porArreglar.some(f => f.obj._v)) throw new Error(`En la pestaña «${col}» falta la columna ${perdidas.map(k => `«${k}»`).join(', ')}. Deshaz el cambio con Ctrl+Z o desde Archivo › Historial de versiones.`);
+  // Si todas las filas conservan su sello, la columna que falta nunca tuvo datos: la Hoja viene de una versión anterior de la torre, y se agrega
+  if (perdidas.length && !SIN_REVISION.includes(col) && !t.porArreglar.some(f => f.obj._v)) asegurarColumnas_(col, t, []);
+  // Si ya hay celdas tocadas a mano, el historial dice si esa columna tuvo algo
+  const quitadas = perdidas.filter(k => t.porArreglar.some(f => { if (!f.obj._v) return false; const b = ultimoBueno_(col, f.obj.id); return !b || b[k] !== undefined && b[k] !== null && b[k] !== ''; }));
+  if (quitadas.length) throw new Error(`En la pestaña «${col}» falta la columna ${quitadas.map(k => `«${k}»`).join(', ')}. Deshaz el cambio con Ctrl+Z o desde Archivo › Historial de versiones.`);
   return t;
 }
 function leerFicha_(t, v) {
