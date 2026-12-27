@@ -70,12 +70,15 @@ function ultimoBueno_(col, id) {
   return h ? h.despues : null;
 }
 // Si a una columna le cambiaron el título, se lo devuelve: los datos siguen debajo. Regresa las columnas que ya no están.
-function cuidarTitulos_(col, t) {
-  const sabe = cabezaDe_(col), faltan = [];
+// Una columna que agregó el equipo no es un título cambiado, aunque una versión nueva de la torre espere ahí una suya: o ya se leía con ese nombre, o sus vecinas no son las de la que falta.
+function cuidarTitulos_(col, t, filas) {
+  const sabe = cabezaDe_(col), faltan = [], lleno = x => x !== '' && x !== null && x !== undefined;
+  const yaSeLeiaAsi = f => { const o = {}; let sello = ''; t.cabeza.forEach((k, j) => { const c = celdaFecha_(f[j]); if (!k || !lleno(c) || k === '_v') return; if (k === '_huella') { sello = String(c); return; } const x = Nucleo.leerCampo(col, k, c); if (lleno(x)) o[k] = x; }); return !!sello && sello === Nucleo.huella(col, o); };
+  const esDelEquipo = j => t.cabeza[j - 1] !== sabe[j - 1] && t.cabeza[j + 1] !== sabe[j + 1] || filas.some(f => lleno(f[j]) && yaSeLeiaAsi(f));
   sabe.forEach((k, j) => {
     if (t.cabeza.includes(k)) return;
     const hay = t.cabeza[j];
-    if (j < t.cabeza.length && !sabe.includes(hay)) {
+    if (j < t.cabeza.length && !sabe.includes(hay) && !(hay && esDelEquipo(j))) {
       t.hoja.getRange(1, j + 1).setValue(k); t.cabeza[j] = k;
       bitacora_('hoja', `En la pestaña «${col}» el título «${k}» decía «${hay || 'nada'}». La torre lo devolvió a su lugar.`, 'error');
     } else faltan.push(k);
@@ -98,7 +101,7 @@ function leerPestana_(col) {
   if (col === 'ficha') return leerFicha_(t, v);
   t.cabeza = v[0].map(x => String(x).trim());
   if (!t.cabeza.includes('id')) throw new Error(`En la pestaña «${col}» falta la columna «id» en la primera fila. Deshaz el cambio con Ctrl+Z o desde Archivo › Historial de versiones.`);
-  const perdidas = cuidarTitulos_(col, t);
+  const perdidas = cuidarTitulos_(col, t, v.slice(1));
   for (let i = 1; i < v.length; i++) {
     const obj = {}, malas = [];
     let lleno = false, sello = '';

@@ -2,7 +2,7 @@
 // No conoce Google, Cloudflare ni la hoja; por eso el mismo archivo sirve en cualquiera de los dos.
 // Usa Motor, que ya trae las reglas de la torre.
 const Nucleo = (() => {
-  const { vacio, limpio, llano, lista, numero, numerosEn, formato, plural } = Motor;
+  const { vacio, limpio, llano, lista, numero, formato, plural } = Motor;
   const TOPE_TEXTO = 12000;
   const T = 't', N = 'n', B = 'b', J = 'j', R = 'r';
 
@@ -388,8 +388,10 @@ const Nucleo = (() => {
   const LLAVE = { entregas: 'hito', riesgos: 'riesgo', mediciones: 'indicador', supuestos: 'supuesto', gasto: 'semana' };
   const encabezado = x => llano(x).replace(/[*:¿?]/g, '').replace(/\s+/g, ' ').trim();
   // Excel ancho: una fila por indicador y una columna por semana («Semana 1», «S2», «3»)
+  // Un número solo («3») es una semana si el renglón dice «Indicador» o cuenta seguido (1, 2, 3…): si no, es un dato, como la probabilidad de un riesgo
   function deAncho(filas) {
-    const cab = filas[0].map(encabezado), sem = cab.map(c => (c.match(/^(?:semana|sem|week|s|w)?\s*(\d{1,3})$/) || [])[1]), k = cab.findIndex((c, i) => i < 3 && COLUMNAS.mediciones.indicador.includes(c));
+    const cab = filas[0].map(encabezado), k = cab.findIndex((c, i) => i < 3 && COLUMNAS.mediciones.indicador.includes(c)), solos = cab.filter(c => /^\d{1,3}$/.test(c)).map(Number), seguidos = solos.length > 2 && solos.every((n, i) => !i || n === solos[i - 1] + 1);
+    const sem = cab.map(c => (c.match(k >= 0 || !cab[0] || seguidos ? /^(?:semana|sem|week|s|w)?\s*(\d{1,3})$/ : /^(?:semana|sem|week|s|w)\s*(\d{1,3})$/) || [])[1]);
     if (sem.filter(Boolean).length < 2) return null; const c = k >= 0 ? k : sem[0] ? -1 : 0; if (c < 0) return null;
     return [['Indicador', 'Semana', 'Valor'], ...filas.slice(1).flatMap(f => sem.map((s, i) => s && !vacio(f[i]) ? [f[c], s, f[i]] : null).filter(Boolean))];
   }
@@ -398,7 +400,9 @@ const Nucleo = (() => {
   function reconocerTabla(filas, mapas) {
     const n = Math.min(filas.length, 10);
     for (let i = 0; i < n; i++) { const m = mapaPara(filas[i], mapas), t = m && tablaDesde(filas.slice(i), m); if (t) return { ...t, fila: i }; }
-    for (let i = 0; i < n; i++) { const t = tablaDesde(i ? filas.slice(i) : filas); if (t && (!i || Object.keys(t.usa).length > 1)) return { ...t, fila: i }; }
+    // debajo de un renglón igual de lleno ya no hay títulos, hay datos: ahí no se busca una tabla de semanas
+    const lleno = f => f.filter(x => limpio(x)).length;
+    for (let i = 0; i < n; i++) { const t = tablaDesde(i ? filas.slice(i) : filas); if (t && (!i || Object.keys(t.usa).length > 1) && !(t.ancha && filas.slice(0, i).some(f => lleno(f) >= lleno(filas[i])))) return { ...t, fila: i }; }
     return null;
   }
   // Cómo se llama cada columna para recordarla: su título. Sin título, su lugar; si se repite, con su número
@@ -745,8 +749,8 @@ const Nucleo = (() => {
   const comoVa = (e, p) => e.estado === 'rojo' && !porContestar(e, p) ? 'sigue fuera de sus límites, ya con decisión tomada' : ESTADO[e.estado].toLowerCase();
   // el número con su anterior al lado: «48% (antes 34%, mejoró; meta 90%)»
   // lo que se acumula se compara con lo que tocaba esa semana; el final se dice aparte
-  const valorDe = (i, antes) => {
-    const lim = i.hoy?.parcial ? `tocaba ${formato(i.hoy.meta, i.unidad)} en la semana ${i.semana_dato ?? i.serie.at(-1)?.semana ?? ''}; meta final ${formato(i.meta, i.unidad)}` : vacio(i.meta) ? '' : `meta ${formato(i.meta, i.unidad)}`;
+  const valorDe = (i, antes, w) => {
+    const lim = i.hoy?.parcial ? `tocaba ${formato(i.hoy.meta, i.unidad)} en la semana ${i.semana_dato ?? i.serie.at(-1)?.semana ?? w}; meta final ${formato(i.meta, i.unidad)}` : vacio(i.meta) ? '' : `meta ${formato(i.meta, i.unidad)}`;
     const v = antes?.indicadores.find(x => x.id === i.id)?.valor, movio = !vacio(i.valor) && !vacio(v) && v !== i.valor;
     const nota = [movio ? `antes ${formato(v, i.unidad)}, ${i.hoy?.parcial ? (i.tendencia === 'se aleja' ? 'avanzó menos de lo que tocaba' : '') : (i.sentido === 'baja') === (i.valor < v) ? 'mejoró' : 'empeoró'}`.replace(/, $/, '') : '', lim].filter(Boolean).join('; ');
     return `${vacio(i.valor) ? 'sin dato' : formato(i.valor, i.unidad)}${nota ? ` (${nota})` : ''}`;
@@ -791,7 +795,7 @@ const Nucleo = (() => {
   const DESDE = 'Qué cambió desde la semana pasada', NADA = 'Nada esta semana.';
   function hechosDeLaSemana(d, w, previo) {
     const e = Motor.conHistoria(d, w), f = d.ficha || {}, p = Motor.porDecidir(d, e), alertasDe = v => e.alertas.filter(a => a.vista === v), riesgosSueltos = p.sueltos.filter(a => a.vista === 'riesgos').length;
-    const antes = previa(d, w), ind = e.indicadores.map(i => `${i.nombre}: ${valorDe(i, antes)}`), atraso = tarde(e, w), cambio = queCambio(d, w);
+    const antes = previa(d, w), ind = e.indicadores.map(i => `${i.nombre}: ${valorDe(i, antes, w)}`), atraso = tarde(e, w), cambio = queCambio(d, w);
     return contraAnterior({ proyecto: limpio(d.ficha?.proyecto || ''), e, p, cambio, titulo: `${f.proyecto || 'Proyecto'}, semana ${w}: ${comoVa(e, p)}`, bloques: [
       ...(cambio.length ? [{ q: w < 2 ? 'Qué pasó esta semana' : DESDE, r: tope(cambio, 6) }] : []),
       { q: '¿Vamos bien?', r: [...(ind.length ? ind : ['Todavía no hay indicadores.']), ...dineroDe(d, e, w), ...(atraso.length ? [`Con atraso: ${atraso.map(h => renglonHito(h, w)).join(' ')}`] : [])] },
@@ -808,7 +812,7 @@ const Nucleo = (() => {
     const cuenta = e.indicadores.length && e.indicadores.every(i => !vacio(i.valor)) && !fuera.length ? ['Todos los indicadores van como se acordó.'] : [];
     const cierra = pide.length ? '' : !otros.length ? Motor.paraPatrocinador(d, e).frase : p.sueltos.length ? 'El equipo prepara qué pedirte.' : 'Hoy no necesitamos nada de ti.';
     return contraAnterior({ proyecto: limpio(f.proyecto || ''), e, p, cierra, pide, fuera, cambio, titulo: pide.length ? `${f.proyecto || 'Proyecto'}: ${pide.length === 1 ? 'necesitamos una decisión tuya' : `necesitamos ${pide.length} decisiones tuyas`}` : `${f.proyecto || 'Proyecto'}, semana ${w}: ${comoVa(e, { abiertas: [] })}`, semana: w, bloques: [
-      { q: 'Cómo va', r: [...tope(fuera.map(i => `${i.nombre}: ${valorDe(i, antes)}, ${i.color === 'rojo' ? 'fuera del límite' : 'cerca del límite'}.`), 5), ...cuenta, ...dineroDe(d, e, w), ...tope(atraso.map(h => `Con atraso: ${renglonHito(h, w)}`), 2)] },
+      { q: 'Cómo va', r: [...tope(fuera.map(i => `${i.nombre}: ${valorDe(i, antes, w)}, ${i.color === 'rojo' ? 'fuera del límite' : 'cerca del límite'}.`), 5), ...cuenta, ...dineroDe(d, e, w), ...tope(atraso.map(h => `Con atraso: ${renglonHito(h, w)}`), 2)] },
       { q: w < 2 ? 'Qué pasó esta semana' : DESDE, r: tope(cambio, 4) },
       { q: 'Qué sigue', r: prox.map(h => renglonHito(h, w)) },
       { q: 'Lo que están decidiendo otras personas', r: tope(otros.map(x => frase(x.pido, `Decide: ${x.a_quien}`)), 2) },
@@ -817,20 +821,19 @@ const Nucleo = (() => {
   const tope = (x, n) => x.length > n ? [...x.slice(0, n), `Y ${x.length - n} más en la torre.`] : x;
   const enTexto = h => `${h.titulo}\n\n${h.bloques.map(b => `${b.q}\n${b.r.map(x => `- ${x}`).join('\n')}`).join('\n\n')}`;
   const conComillas = (t, n) => n && n.length > 3 ? t.split(n).map((x, i, l) => (i && !/^»/.test(x) ? '»' : '') + x + (i < l.length - 1 && !/«$/.test(x) ? '«' : '')).join(n) : t;
-  const instruccionResumen = h => `Escribe la entrada del informe semanal de un proyecto para ${h.pide ? 'quien lo patrocina' : 'el equipo que lo lleva'}: dos o tres frases, en español claro, sin saludo ni título.
-Di primero cómo va, después qué se movió o qué importa más y al final qué sigue. Usa solo los HECHOS. No agregues números, causas, nombres ni consejos que no estén ahí.${h.proyecto ? `\nEl proyecto se llama «${h.proyecto}». Es un nombre, no lo que está pasando: si lo mencionas, escríbelo igual y entre comillas («El proyecto «${h.proyecto}» va…»).` : ''}
-Responde solo con las frases.
+  // La IA no redacta la entrada: escoge qué renglones de la torre van arriba. Lo que se manda lo escribió la torre, así que no puede contradecirla.
+  const instruccionResumen = h => `Vas a escoger qué va arriba en el informe semanal de un proyecto, para ${h.pide ? 'quien lo patrocina' : 'el equipo que lo lleva'}.
+De los HECHOS, escoge uno o dos renglones: los que más ayudan a entender qué se movió o qué importa más. Primero lo malo, si lo hay.${h.proyecto ? `\nEl proyecto se llama «${h.proyecto}». Es un nombre, no lo que está pasando.` : ''}
+Copia esos renglones igual, completos, uno por línea. No cambies, resumas ni agregues palabras: un renglón cambiado no se usa.
 
 HECHOS
 ${conComillas(enTexto(h), h.proyecto)}`;
-  // la entrada que escribió la IA se usa solo si no trae números que no estén en los hechos
+  // Sale lo que dice la torre y después lo escogido. Si algo no es un renglón de los hechos, copiado igual, no se usa nada de lo que contestó la IA (null).
   function revisarResumen(texto, h) {
-    const t = conComillas(limpio(String(texto || '').replace(/[*_#`]/g, ' ').replace(/[“”"]([^“”"]+)[“”"]/g, '«$1»')), h.proyecto);
-    if (t.length < 40 || t.length > 900) return null;
-    // una frase que niega lo que los hechos sí dicen tampoco sale
-    if (h.cambio?.length && /\b(no hubo|sin|ning[uú]n[ao]?|no se registraron|no se tomaron)\s+(nuev[ao]s\s+)?(cambios?|decisi[oó]n(es)?|novedad(es)?)\b/i.test(t)) return null;
-    const permitidos = numerosEn(enTexto(h) + '\n' + entradaFija(h));
-    return [...numerosEn(t)].every(n => permitidos.has(n)) ? t : null;
+    const igual = t => llano(limpio(t)).replace(/[«»“”"*_#`]/g, '').replace(/^[-•·\s]+|[.\s]+$/g, ''), base = entradaFija(h), suyos = String(texto || '').split('\n').map(igual).filter(Boolean);
+    const hechos = [...new Set(h.bloques.flatMap(b => b.r))].filter(x => x !== NADA && !/^Y \d+ más en la torre\.$/.test(x)), sale = suyos.map(t => hechos.find(x => igual(x) === t) || (igual(base) === t ? base : null));
+    if (!sale.length || sale.length > 3 || sale.includes(null)) return null;
+    return frase(...new Set([base, ...sale.filter(x => !igual(base).includes(igual(x)))]));
   }
 
   // ---------- 8. Correos
@@ -851,7 +854,7 @@ ${conComillas(enTexto(h), h.proyecto)}`;
     try {
       const x = p.datos || {}, y = Motor.aplicarPropuesta(p, d, p.semana), id = x.indicador || x.hito || p.objetivo, r = d.indicadores[x.indicador] || d.hitos[x.hito] || d.riesgos[p.objetivo] || d.supuestos[p.objetivo] || d.cambios[p.objetivo];
       const nombre = r ? limpio(r.nombre || r.hito || r.riesgo || r.supuesto || r.solicitud) : limpio(x.concepto || ''), con = v => v === null || v === undefined || v === '' ? 'nada' : Motor.formato(v, d.indicadores[x.indicador]?.unidad);
-      const deJ = p.tipo === 'medicion' ? `${con(Motor.ultimoDato(d, x.indicador, p.semana)?.valor)} → ${con(y.despues.valor)}` : p.tipo === 'avance' ? [y.despues.avance !== null && y.despues.avance !== undefined && y.despues.avance !== y.antes?.avance ? `${y.antes?.avance ?? 0}% → ${y.despues.avance}%` : '', y.despues.estado && y.despues.estado !== y.antes?.estado ? { bloqueado: 'pasaría a bloqueada', hecho: 'pasaría a hecha', en_curso: 'pasaría a en curso', pendiente: 'pasaría a pendiente' }[y.despues.estado] || '' : ''].filter(Boolean).join(', ') : p.tipo === 'gasto' ? (Motor.numero(x.monto).valor === null ? 'falta el monto' : `${Motor.formato(y.antes?.gastado || 0, '$')} + ${Motor.formato(Motor.numero(x.monto).valor, '$')} = ${Motor.formato(y.despues.gastado, '$')} gastados`) : /_estado$/.test(p.tipo) ? (l => `${l[Motor.estadoEn(y.antes, p.semana).estado] || 'sin estado'} → ${l[x.estado] || x.estado}`)({ abierto: 'En vigilancia', con_senales: 'Ya hay señales', materializado: 'Ya ocurrió', mitigado: 'Bajo control', sin_probar: 'Sin probar', validado: 'Es cierto', en_duda: 'Está en duda', roto: 'Es falso' })
+      const deJ = p.tipo === 'medicion' ? `${con(Motor.ultimoDato(d, x.indicador, p.semana)?.valor)} → ${con(y.despues.valor)}` : p.tipo === 'avance' ? [y.despues.avance !== null && y.despues.avance !== undefined && y.despues.avance !== (y.antes?.avance ?? 0) ? `${y.antes?.avance ?? 0}% → ${y.despues.avance}%` : '', y.despues.estado && y.despues.estado !== y.antes?.estado ? { bloqueado: 'pasaría a bloqueada', hecho: 'pasaría a hecha', en_curso: 'pasaría a en curso', pendiente: 'pasaría a pendiente' }[y.despues.estado] || '' : ''].filter(Boolean).join(', ') : p.tipo === 'gasto' ? (Motor.numero(x.monto, true).valor === null ? 'falta el monto' : `${Motor.formato(y.antes?.gastado || 0, '$')} + ${Motor.formato(Motor.numero(x.monto, true).valor, '$')} = ${Motor.formato(y.despues.gastado, '$')} gastados`) : /_estado$/.test(p.tipo) ? (l => `${l[Motor.estadoEn(y.antes, p.semana).estado] || 'sin estado'} → ${l[x.estado] || x.estado}`)({ abierto: 'En vigilancia', con_senales: 'Ya hay señales', materializado: 'Ya ocurrió', mitigado: 'Bajo control', sin_probar: 'Sin probar', validado: 'Es cierto', en_duda: 'Está en duda', roto: 'Es falso' })
         : p.tipo === 'senal' ? [`sobre ${lista(x.refs).map(z => `«${Motor.nombresDe(d)[z] || z}»`).join(' y ')}`, { a_favor: 'a favor del proyecto', en_contra: 'en contra del proyecto' }[x.sentido] || 'falta decir si es a favor o en contra'].join(', ') : '';
       if (Motor.TIPOS_IA[p.tipo]?.nombre && /^(riesgo_nuevo|cambio_nuevo|decision_nueva)$/.test(p.tipo)) {
         const que = limpio(x.riesgo || x.solicitud || x.decision), corto = v => limpio(v).replace(/[.\s]+$/, '').slice(0, 140), mas = [['quien_pide', 'lo pide'], ['decide', 'la tomó'], ['impacto_costo', 'costo:'], ['impacto_tiempo', 'tiempo:'], ['impacto_alcance', 'alcance:'], ['impacto_riesgo', 'riesgo:']].filter(([c]) => !vacio(x[c])).map(([c, t]) => `${t} ${corto(x[c])}`);

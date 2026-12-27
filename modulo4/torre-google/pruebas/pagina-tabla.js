@@ -32,6 +32,11 @@ module.exports = async ({ que, g, f, base, op, equipo, foto = async () => {} }) 
   await pegar([cab, renglon('F-3', 'Mantenimiento', 'Ganada', 10)].join('\n')); que('la siguiente ya no pregunta', await espera(/1 entrega: 1 nueva.*Son las que dijo tu equipo/)); que('sin preguntar', !await f.locator('#columnas').count());
   await boton('Cambiar columnas').click(); que('se puede cambiar cuando se quiera', await espera(/¿Qué es cada columna\?/) && await vale('Vendedor') === 'dueno' && await f.getByLabel('Qué quiere decir Ganada').inputValue() === 'hecho'); await boton('Dejarlas como estaban').click(); que('o dejarlo igual', await espera(/1 entrega: 1 nueva/) && !await f.locator('#columnas').count());
 
+  // títulos que nadie usa y varias columnas de números chicos: se pregunta qué es cada una, no se leen como semanas
+  await traer(plan); await pegar('Lo que nos puede pasar\tQué tan fácil pasa\tQué tan duro pega\nLos surtidores no van a la capacitación\t4\t4\nSe cae el sistema\t3\t4\nNo llega el equipo\t2\t5');
+  que('riesgos con títulos raros: pregunta qué es cada columna', await espera(/¿Qué es cada columna\?/) && !/No existe el indicador/.test(await texto()) && await f.getByLabel('Qué es la columna Qué tan fácil pasa', { exact: true }).count() === 1, await texto()); await foto(g, 'tabla-riesgos');
+  await pegar('Indicador\t1\t2\t3\nVentas\t10\t20\t30'); que('una columna por semana se sigue leyendo sola', await espera(/3 mediciones/), await texto()); que('y también se pueden cambiar sus columnas', await boton('Cambiar columnas').count() > 0, await texto());
+
   // la lista de un blog, en inglés, en una torre que todavía no tiene proyecto
   await traer({}); if (!await f.locator('#pegar-tabla').count()) await f.locator('nav a', { hasText: 'Datos' }).first().click();
   await pegar(`Article\tWriter\tPublish on\tStage\t% done\nTen tips\tAnn\t${dia(9)}\tDrafting\t40\nLaunch post\tBob\t${dia(16)}\tPublished\t100`); await espera(/¿Qué es cada columna\?/);

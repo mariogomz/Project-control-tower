@@ -26,9 +26,11 @@ const S = { vista: 'inicio', semana: null, nombre: memoria.nombre(), texto: '', 
 let d, r, w;
 // La semana que se está viendo se recuerda por el día de hoy: al recargar sigue ahí; otro día la torre abre en la semana que toca.
 const claveSemana = 'torre-semana' + (location.protocol === 'file:' ? location.pathname : ''), hoyMismo = () => { const f = new Date(); return [f.getFullYear(), f.getMonth() + 1, f.getDate()].map(x => String(x).padStart(2, '0')).join('-'); };
-const recordarSemana = n => { S.semana = n; memoria.poner(claveSemana, n === null ? '' : JSON.stringify({ semana: n, dia: hoyMismo() })); };
+// El proyecto también cuenta: si alguien lo reemplaza desde otra computadora, la semana elegida era del anterior.
+const queProyecto = () => JSON.stringify([d?.ficha?.proyecto || '', d?.ficha?.inicio || '']);
+const recordarSemana = n => { S.semana = n; S.semanaDe = n === null ? null : queProyecto(); memoria.poner(claveSemana, n === null ? '' : JSON.stringify({ semana: n, dia: hoyMismo(), proyecto: S.semanaDe })); };
 const ponSemana = n => { recordarSemana(Math.min(tope(), Math.max(0, n))); pintar(); };
-try { const x = JSON.parse(memoria.leer(claveSemana) || 'null'); if (x?.dia === hoyMismo() && Number.isInteger(x.semana) && x.semana >= 0) S.semana = x.semana; } catch { }
+try { const x = JSON.parse(memoria.leer(claveSemana) || 'null'); if (x?.dia === hoyMismo() && Number.isInteger(x.semana) && x.semana >= 0) { S.semana = x.semana; S.semanaDe = x.proyecto ?? null; } } catch { }
 
 const marca = (color, texto) => h('span', { class: 'marca ' + color }, h('span', { class: 'forma', 'aria-hidden': 'true' }), texto ?? PALABRA[color]);
 const moneda = v => M.vacio(v) ? 'sin dato' : `${M.formato(v, '$')}${d.ficha.moneda ? ' ' + d.ficha.moneda : ''}`;
@@ -56,7 +58,7 @@ function avisoSemana() {
   const hoy = semanaHoy(), con = M.ultimaSemana(d); if (!con && !r.indicadores.length && !r.hitos.length || d.ficha.ejemplo || w < con) return null;
   const v = hoy && hoy <= tope() ? Math.max(hoy, w) : w, faltan = M.faltaCapturar(d, v); if (!faltan.length || v < con) return null;
   const cuales = faltan.length > 3 ? `${faltan.slice(0, 3).join(', ')} y ${faltan.length - 3} más` : faltan.join(', ').replace(/, ([^,]+)$/, ' y $1');
-  return { texto: `${v === hoy ? `Hoy es la semana ${v}` : `La semana ${v} aún no se captura`}: ${faltan.length === 1 ? 'falta 1 dato' : `faltan ${faltan.length} datos`}.`, detalle: `${primera(cuales)}.${con && con < v ? ` Lo que ves abajo es de la semana ${con}.` : ''}` };
+  return { texto: `${v === hoy ? `Hoy es la semana ${v}` : v === con ? `La semana ${v} está a medias` : `La semana ${v} aún no se captura`}: ${faltan.length === 1 ? 'falta 1 dato' : `faltan ${faltan.length} datos`}.`, detalle: `${primera(cuales)}.${con && con < v ? ` Lo que ves abajo es de la semana ${con}.` : ''}` };
 }
 const tope = () => Math.max(M.semanasEn(d.ficha, w), ...M.lista(d.mediciones).map(m => m.semana), 1);
 
@@ -557,7 +559,7 @@ function planear(p) {
 const cuandoLlego = p => String(d.mensajes?.[p.mensaje]?.cuando || p.cuando || '');
 function tarjetaPropuesta(p) {
   const x = planear(p), v = (k, y) => { const z = y?.[k]; return M.vacio(z) ? '' : k === 'refs' ? refsTexto(z) : k === 'gastado' ? M.formato(z, '$') : k === 'estado' ? ESTADOS[z] || z : k === 'sentido' ? M.SENTIDO[z] || z : ['indicador', 'hito'].includes(k) ? nombreDe(z) : k === 'valor' ? M.formato(z, d.indicadores[p.datos.indicador]?.unidad) : String(z); };
-  const que = sobreQue(p), luego = que ? M.lista(d.propuestas).filter(o => o.id !== p.id && o.estado !== 'rechazada' && o.mensaje !== p.mensaje && cuandoLlego(o) > cuandoLlego(p) && (sobreQue(o) === que && o.tipo === p.tipo ? JSON.stringify(o.datos) !== JSON.stringify(p.datos) : o.tipo === 'senal' && (o.datos?.refs || []).includes(que))).concat(Object.values(d.mensajes || {}).filter(o => o.id !== p.mensaje && String(o.cuando || '') > cuandoLlego(p)).flatMap(o => (o.sueltas || []).filter(x => x.sobre === que).map(x => ({ fuente: `${o.asunto || 'Otro mensaje'}, de ${o.de || 'alguien del equipo'}`, cita: x.cita })))) : [], dudosa = !!p.duda || !!p.pregunta || !!luego.length;
+  const que = sobreQue(p), coinciden = o => p.tipo === 'senal' && o.tipo === 'senal' && !!p.datos?.sentido && o.datos?.sentido === p.datos.sentido, luego = que ? M.lista(d.propuestas).filter(o => o.id !== p.id && o.estado !== 'rechazada' && o.mensaje !== p.mensaje && cuandoLlego(o) > cuandoLlego(p) && !coinciden(o) && (sobreQue(o) === que && o.tipo === p.tipo ? JSON.stringify(o.datos) !== JSON.stringify(p.datos) : o.tipo === 'senal' && (o.datos?.refs || []).includes(que))).concat(Object.values(d.mensajes || {}).filter(o => o.id !== p.mensaje && String(o.cuando || '') > cuandoLlego(p)).flatMap(o => (o.sueltas || []).filter(x => x.sobre === que).map(x => ({ fuente: `${o.asunto || 'Otro mensaje'}, de ${o.de || 'alguien del equipo'}`, cita: x.cita })))) : [], dudosa = !!p.duda || !!p.pregunta || !!luego.length;
   const otras = que ? M.lista(d.propuestas).filter(o => o.estado === 'pendiente' && o.id !== p.id && sobreQue(o) === que && o.tipo === p.tipo && o.semana === p.semana && !luego.includes(o)) : [], m = d.mensajes?.[p.mensaje];
   return h('li', { class: 'tarjeta ia' }, h('div', { class: 'cabeza' }, h('h3', {}, M.nombreIA(p, d) + (que ? `: ${nombreDe(que)}` : deQue(p) ? `: ${deQue(p)}` : '')), h('small', {}, p.fuente, ENTORNO.verMensaje?.(p))), h('blockquote', {}, p.cita), h('div', { class: 'entra' }, h('label', { for: 'sem-' + p.id }, 'Entra en la semana'), h('input', { id: 'sem-' + p.id, type: 'number', min: 0, max: tope(), valor: p.semana, onchange: e => { const n = Number(e.target.value); if (e.target.value === '' || !Number.isInteger(n) || n < 0 || n > tope()) { e.target.value = p.semana; return decir(`Escribe una semana entre 0 y ${tope()}.`, true); } intentar(() => Almacen.guardar('propuestas', p.id, { ...d.propuestas[p.id], semana: n }, { version: Almacen.version('propuestas', p.id) }), `Entrará en la semana ${n}.`); } })), p.motivo ? h('p', {}, p.motivo) : null,
     m?.ojo ? h('p', { class: 'nota' }, h('b', {}, 'Quién lo manda. '), `${m.direccion}. ${m.ojo} `, ENTORNO.conocer?.(m)) : null,
@@ -673,6 +675,7 @@ const tarjetasDe = (v, arriba) => TARJETAS.filter(t => t?.vista === v && !!t.arr
 const conArriba = ([titulo, ...lo], xs) => [titulo, ...xs, ...lo];
 function pintar() {
   d = Almacen.datos; if (Almacen.modo === 'abriendo') return;
+  if (S.semana !== null && S.semanaDe !== queProyecto()) { if (S.semanaDe) recordarSemana(null); else recordarSemana(S.semana); }
   w = Math.min(tope(), S.semana ?? semanaInicial()); document.body.dataset.semana = w; r = M.conHistoria(d, w);
   const foco = document.activeElement, fid = foco?.closest('#vista') && foco.id, sel = fid && 'selectionStart' in foco ? [foco.selectionStart, foco.selectionEnd] : null, f = d.ficha, n = tope(), pen = M.lista(d.propuestas).filter(p => p.estado === 'pendiente').length, sp = S.vista === 'patrocinador';
   document.body.classList.toggle('sin-marco', sp);

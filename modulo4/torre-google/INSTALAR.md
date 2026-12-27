@@ -131,6 +131,20 @@ Google pone arriba de la página un letrero que dice que la creó un usuario de 
 5. Manden ahora sus mensajes de prueba, uno por uno, y vuelvan a **Leer ahora**. Antes de abrir cada propuesta, quien escribió el mensaje dice qué espera ver. Quien revisa decide.
 6. Comparen lo que predijeron con lo que propuso la IA. Donde no coincida, vean si el mensaje era confuso o si la IA leyó mal. Tú decides: la IA solo propone.
 
+### Ejercicio: cuenta qué tan bien lee
+
+1. Inventen diez mensajes como los de su proyecto. Que tres no traigan nada que registrar. No usen nombres ni datos reales.
+2. Antes de mandarlos, escriban junto a cada uno qué debe proponer la torre, o «nada». Ya no lo cambien.
+3. Mándenlos, usen **Leer ahora** y comparen cada propuesta con lo escrito.
+
+| Cuenta | Cuándo se suma |
+|---|---|
+| Aciertos | Propuso lo que escribieron. |
+| Falsos | Propuso algo que no escribieron, o con otro dato. |
+| Omitidos | Escribieron algo y no lo propuso. |
+
+Si propuso lo correcto con otro dato, súmalo en falsos y en omitidos. Una pregunta de la torre en vez de un dato dudoso no es un falso: anótala aparte. Los omitidos son los que más importan, porque nadie los ve si no los busca. Al terminar, rechacen las propuestas de prueba.
+
 Si llegaste hasta aquí, la torre funciona. **Datos** tiene los botones para traer tu bloque POS o empezar de cero.
 
 A veces un mensaje dice «Nada que registrar». La IA lo leyó y no encontró un número, un avance, un riesgo ni un cambio de tu proyecto. Con una cifra y el nombre del indicador, tal como está en tu torre, casi siempre lo encuentra. También puedes registrarlo a mano.

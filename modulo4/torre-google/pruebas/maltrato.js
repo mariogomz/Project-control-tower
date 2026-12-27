@@ -20,6 +20,23 @@ const antes = api('abrir').datos, uno = Object.values;
 { const h = hoja('indicadores'), copia = h.map(f => [...f]), j = col('indicadores', 'meta'); h.forEach(f => f.splice(j, 1)); const r = api('abrir');
   ok(/falta la columna «meta»/.test(r.error || ''), 'columna borrada: lo dice', r.error || 'sin error'); ok(/falta la columna/.test(menu('menuRevisar')), 'columna borrada: también en Revisar todo');
   h.splice(0, h.length, ...copia); ok(api('abrir').ok, 'al deshacer, sigue'); }
+// 2b. la hoja la hizo una versión anterior: le faltan columnas nuevas y el equipo ya le agregó las suyas. Pegar el código nuevo las suma sin perder ni recorrer nada
+{ const w = new Mundo({ archivos: leer(), ahora: m.e.ahora, red }), pide = (que, o = {}) => JSON.parse(w.correr('api', [JSON.stringify({ k: w.e.props.CLAVE_EQUIPO, que, ...o })], { origen: 'web' })), H = n => Object.values(w.e.libros).find(l => l.hojas.some(h => h.nombre === 'indicadores')).hojas.find(h => h.nombre === n).celdas;
+  w.contestar = []; w.correr('menuPreparar'); w.implementar(); w.correr('menuEnlaces', []);
+  const senales = { N1: { id: 'N1', semana: 4, refs: ['S1'], texto: 'Se vio algo', fuente: 'Correo' }, N2: { id: 'N2', semana: 5, refs: ['S2'], texto: 'Otra cosa', fuente: 'Junta' } }, cambios = { C1: { id: 'C1', semana: 4, solicitud: 'Más techo', quien_pide: 'Eva', estado: 'pendiente', impacto_costo: 'Sube 10%' } };
+  ok(pide('reemplazar', { datos: { ...FARO, senales, cambios }, quien: 'Ana', accion: 'cargó' }).ok, 'versión anterior: cargar');
+  const quita = (n, ks) => { const h = H(n); for (const c of ks) { const j = h[0].indexOf(c); h.forEach(f => { while (f.length < h[0].length) f.push(''); }); h.forEach(f => f.splice(j, 1)); } }, agrega = (n, tras) => { const h = H(n), j = tras ? h[0].indexOf(tras) + 1 : h[0].length; h.forEach(f => { while (f.length < j) f.push(''); }); h.forEach((f, i) => f.splice(j, 0, i ? `mía ${i}` : 'Mis notas')); };
+  agrega('senales', 'fuente'); agrega('decisiones'); agrega('cambios'); pide('abrir');            // la torre ya las había leído con su nombre
+  quita('decisiones', ['condicion', 'condicion_fecha', 'condicion_quien', 'condicion_cumplida', 'cita_correo', 'rastro']); quita('senales', ['sentido']); quita('cambios', ['ojo']); quita('mensajes', ['direccion', 'ojo', 'sueltas', 'remite']); quita('avisos', ['detalle']);
+  const viejo = pide('abrir'), sinNotas = x => JSON.stringify(x, (k, y) => ['_v', 'Mis notas'].includes(k) ? undefined : y);
+  const r = pide('abrir'); ok(viejo.ok && r.ok, 'versión anterior: abre', viejo.error || r.error);
+  if (r.ok) { for (const c of ['decisiones', 'senales', 'cambios', 'indicadores', 'hitos']) ok(sinNotas(r.datos[c]) === sinNotas(viejo.datos[c]) && uno(r.datos[c]).length > 0, `versión anterior: ${c} no pierde nada`, r.datos[c]);
+    ok(r.datos.senales.N1.sentido === undefined && H('senales')[0][5] === 'Mis notas' && H('senales')[1][5] === 'mía 1', 'versión anterior: la columna del equipo no se vuelve de la torre', [H('senales')[0], r.datos.senales.N1]);
+    const D = uno(r.datos.decisiones)[0], graba = (col, o, mas) => pide('guardar', { ops: [{ tipo: 'guardar', col, id: o.id, version: o._v, obj: { ...o, ...mas }, quien: 'Ana', accion: 'editó' }] });
+    ok([graba('decisiones', D, { condicion: 'Si baja de 30%' }), graba('senales', r.datos.senales.N2, { sentido: 'a_favor' }), graba('cambios', r.datos.cambios.C1, { ojo: 'Remitente sin verificar' })].every(x => x.ok), 'versión anterior: guarda campos nuevos');
+    w.pasar(16); const s = pide('abrir').datos; ok(s.decisiones[D.id].condicion === 'Si baja de 30%' && s.senales.N2.sentido === 'a_favor' && s.cambios.C1.ojo === 'Remitente sin verificar', 'versión anterior: los campos nuevos quedan', [s.decisiones[D.id], s.senales.N2, s.cambios.C1]);
+    ok(s.senales.N2.texto === 'Otra cosa' && s.cambios.C1.impacto_costo === 'Sube 10%' && uno(s.decisiones).length === uno(viejo.datos.decisiones).length, 'versión anterior: lo de antes sigue en su lugar', [s.senales, s.cambios]);
+    for (const n of ['decisiones', 'senales', 'cambios']) { const j = H(n)[0].indexOf('Mis notas'); ok(j > 0 && H(n)[1][j] === 'mía 1' && new Set(H(n)[0]).size === H(n)[0].length, `versión anterior: ${n} conserva la columna del equipo`, H(n).slice(0, 2)); } } }
 // 3. letras donde va un número
 { const id = uno(antes.indicadores).find(i => i.meta).id, h = hoja('indicadores'), i = h.findIndex(f => f[col('indicadores', 'id')] === id), j = col('indicadores', 'meta'), v = h[i][j]; 
   api('guardar', { ops: [{ tipo: 'guardar', col: 'indicadores', id, version: api('abrir').datos.indicadores[id]._v, obj: antes.indicadores[id], quien: 'Ana' }] });

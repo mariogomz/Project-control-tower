@@ -20,7 +20,7 @@ La torre es una hoja de Google con código propio. El equipo del proyecto la ins
 - El texto del mensaje. Antes de mandarlo, la torre tapa correos, teléfonos, CURP, RFC, números de tarjeta o cuenta y números de seguro social que reconoce por su forma.
 - El nombre del proyecto y las listas de indicadores, riesgos, supuestos, entregas, cambios y decisiones abiertas, y lo que el equipo marcó como «nunca» en sus permisos, para que sepa a qué se refiere el mensaje.
 - Las reglas de la torre y, si el equipo las escribió, sus propias indicaciones. No pueden quitar las reglas.
-- Los hechos de la semana, para redactar la entrada del resumen.
+- Los hechos de la semana, para escoger qué renglones abren el resumen.
 
 El equipo puede leer el pedido completo en **Conexiones › Ver lo que se le pide a la IA**.
 
