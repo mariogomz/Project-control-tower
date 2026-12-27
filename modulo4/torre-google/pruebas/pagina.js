@@ -38,6 +38,7 @@ let bien = 0, mal = 0; const que = (n, v, d = '') => { v ? bien++ : mal++; if (!
     { const q = f.locator('details', { hasText: '¿Qué es el bloque POS?' }).first(); await q.locator('summary').click(); que('explica qué es el bloque POS', (await q.innerText()).length > 150, await q.innerText()); await foto(g, '4b-bloque'); await q.locator('summary').click(); }
     await require('./pagina-uso.js')({ que, f, g, op, abrir, foto, jefe, equipo, errores, p, menu, cierra, d });
     await require('./pagina-inicio.js')({ que, g, f, base, op, equipo });
+    await require('./pagina-tabla.js')({ que, g, f, base, op, equipo, foto });
   } catch (e) { que('la prueba llegó al final', false, e.message); await foto(p, 'falla'); if (paginas[0]) await foto(paginas[0], 'falla-torre'); }
   que('sin errores en la página', !errores.filter(x => !/Unexpected identifier 'pintar'/.test(x)).length, errores.join(' | '));
   await b.close(); s.kill(); fs.rmSync(estado, { force: true }); console.log(`${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);

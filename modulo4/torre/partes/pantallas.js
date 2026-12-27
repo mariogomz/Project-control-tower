@@ -587,10 +587,10 @@ function revisarBloque(t) {
   const j = leido.j;
   if (j.formato === 'torre-1' && j.datos) return reemplazarTodo(j.datos, 'Trajo un respaldo', 'este respaldo', Number.isInteger(j.semana) && j.semana >= 0 ? j.semana : undefined);
   if (!j.iniciativa && !j.exito && !j.acta) return decir('No reconozco este formato. Usa el bloque POS del Módulo 1 o un respaldo de esta torre.', true);
-  try { const x = M.desdeBloque(j); reemplazarTodo(x, 'Trajo el bloque POS', 'tu bloque POS', undefined, huecosDeBloque(x)); } catch (e) { decir('El bloque se leyó pero algo no cuadra: ' + e.message, true); }
+  try { const x = M.desdeBloque(j); if (d.ficha.columnas && !d.ficha.ejemplo) x.ficha = { ...x.ficha, columnas: d.ficha.columnas }; reemplazarTodo(x, 'Trajo el bloque POS', 'tu bloque POS', undefined, huecosDeBloque(x)); } catch (e) { decir('El bloque se leyó pero algo no cuadra: ' + e.message, true); }
 }
 function reemplazarTodo(datos, accion, que, semana, faltan = []) {
-  const n = c => Object.keys(datos[c] || {}).length, hay = d.ficha.id || M.lista(d.indicadores).length || M.lista(d.riesgos).length, trae = [['indicadores', 'indicador', 'indicadores'], ['riesgos', 'riesgo', 'riesgos'], ['supuestos', 'supuesto', 'supuestos'], ['hitos', 'entrega', 'entregas'], ['decisiones', 'decisión', 'decisiones']].filter(x => n(x[0])).map(x => M.plural(n(x[0]), x[1], x[2])).join(', ');
+  const n = c => Object.keys(datos[c] || {}).length, hay = hayFicha() || M.lista(d.indicadores).length || M.lista(d.riesgos).length, trae = [['indicadores', 'indicador', 'indicadores'], ['riesgos', 'riesgo', 'riesgos'], ['supuestos', 'supuesto', 'supuestos'], ['hitos', 'entrega', 'entregas'], ['decisiones', 'decisión', 'decisiones']].filter(x => n(x[0])).map(x => M.plural(n(x[0]), x[1], x[2])).join(', ');
   FORMAS.reemplazo = { nombre: hay ? 'Reemplazar lo que hay' : 'Traer datos', campos: hay ? [{ c: 'seguro', t: 'Escribe REEMPLAZAR para confirmar', req: 1 }] : [], revisar: x => hay && String(x.seguro).trim().toUpperCase() !== 'REEMPLAZAR' ? { seguro: 'Escribe la palabra completa: REEMPLAZAR.' } : null };
   abrirForma({ forma: 'reemplazo', boton: hay ? 'Reemplazar' : 'Traer', nota: [`${trae ? `Trae ${trae}.` : 'Deja la torre vacía.'}${hay ? ` Lo que hay ahora se borra y queda ${que}. Primero guarda un respaldo de lo tuyo:` : ''}`, faltan.length ? h('div', { class: 'faltan' }, h('b', {}, 'Llega con huecos. Los puedes llenar después:'), h('ul', {}, faltan.map(x => h('li', {}, x[0].toUpperCase() + x.slice(1))))) : null, hay && h('div', { class: 'fila' }, ENTORNO.archivos && boton('Descargar respaldo', descargar, 'chico'), boton('Copiar respaldo', () => copiar(JSON.stringify(Almacen.respaldo(w))), 'chico'))], alGuardar: async () => { await Almacen.reemplazar(datos, { quien: S.nombre, accion, avance: (a, b) => { $('#aviso').className = 'aviso ver'; $('#aviso').textContent = `Guardando ${a} de ${b}…`; } }); recordarSemana(semana ?? null); S.bloque = ''; pintar(); ir('inicio'); return 'Listo.'; } });
 }
@@ -614,7 +614,9 @@ function ultimaDecision() {
 const notaDeshacer = () => { const x = ultimaDecision(); return x ? h('div', { class: 'nota ultima' }, h('p', {}, h('b', {}, x.anterior ? 'Última decisión que se puede deshacer. ' : 'Última decisión. '), `${x.texto}${x.de ? `: ${sinPunto(x.de)}` : ''}.${x.quien ? ` La anotó ${x.quien}.` : ''}`), boton('Deshacer', () => conNombre(() => intentar(x.hacer)), 'chico', { 'aria-label': 'Deshacer la última decisión' })) : null; };
 
 // ---------- Armado de la página
-const vaciaTorre = () => !d.ficha.id && !M.lista(d.indicadores).length && !M.lista(d.riesgos).length;
+// decir qué es cada columna de una tabla no es haber empezado el proyecto
+const hayFicha = () => Object.keys(d.ficha).some(k => k !== 'id' && k !== 'columnas' && k[0] !== '_');
+const vaciaTorre = () => !hayFicha() && !M.lista(d.indicadores).length && !M.lista(d.riesgos).length;
 const queEsElBloque = () => h('details', {}, h('summary', {}, '¿Qué es el bloque POS?'), h('p', {}, 'Es tu acta del Módulo 1 escrita para que la torre la lea: un texto que empieza con una llave { y termina con otra }. Te lo dio tu chat de IA al cerrar el acta. Si ya no lo encuentras, escribe en ese mismo chat «vuelve a darme el bloque POS completo» y cópialo entero. Se ve así:'),
   h('pre', { class: 'carta' }, '{\n  "pos": "1",\n  "iniciativa": "Nombre del proyecto",\n  "exito": { "indicadores": [ … ] },\n  "premortem": [ "Riesgo 1", … ],\n  "acta": { "decide": "Quién patrocina", … }\n}'), h('p', { class: 'tenue' }, 'De ahí salen tus indicadores, riesgos, supuestos y lo que quedó fuera. ¿No tienes bloque? Usa «Empezar de cero» en Inicio.'));
 function bienvenida() {

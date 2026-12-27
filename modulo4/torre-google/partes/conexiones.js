@@ -198,18 +198,26 @@ TARJETAS.push({
     return h('ul', { class: 'lista' }, x.map(a => h('li', {}, marca(a.sev === 'critica' ? 'rojo' : 'ambar', a.sev === 'critica' ? 'Urge' : 'Atención'), h('div', {}, a.titulo, M.vacio(a.semana) ? null : h('p', { class: 'tenue' }, `Aviso de la semana ${a.semana}`), a.detalle ? h('p', { class: 'tenue' }, a.detalle) : null))));
   },
 });
-const Pegado = { texto: '', tabla: null, plan: null, error: '', pisar: false, porSemana: null, iguales: false };
+const Pegado = { texto: '', tabla: null, plan: null, error: '', pisar: false, porSemana: null, iguales: false, mapa: null, arma: null };
 const llanoIgual = (a, b) => a.toLowerCase().trim() === b;
 const NOMBRE_TABLA = { entregas: 'entregas', riesgos: 'riesgos', mediciones: 'mediciones', supuestos: 'supuestos', gasto: 'semanas de dinero' };
-const importarPegado = () => { const x = Nucleo.importar(d, Pegado.tabla, w, { pisar: Pegado.pisar, ...(Pegado.porSemana !== null && { porSemana: Pegado.porSemana }) }); if (Pegado.iguales) for (const o of x.ordenes) if (o.col === 'hitos' && M.vacio(o.obj.peso)) o.obj.peso = 10; const sinInicio = x.dudas.filter(y => / trae fecha, pero falta la fecha en que empezó/.test(y)); x.dudas = x.dudas.filter(y => !(Pegado.iguales && /no tienen? peso/.test(y)) && !(sinInicio.length > 1 && sinInicio.includes(y))); if (sinInicio.length > 1) x.dudas.unshift(`${sinInicio.length} entregas traen fecha, pero falta la fecha en que empezó el proyecto. Escríbela en la ficha antes de guardar y la torre calcula la semana.`); return x; };
-const sinPesos = hs => hs.length > 1 && hs.every(x => M.vacio(x.peso));
+const importarPegado = () => { const x = Nucleo.importar(d, Pegado.tabla, w, { pisar: Pegado.pisar, ...(Pegado.porSemana !== null && { porSemana: Pegado.porSemana }) }); x.comun = Pegado.tabla.tipo === 'entregas' ? pesoComun([...M.lista(d.hitos).filter(y => !x.ordenes.some(o => o.col === 'hitos' && o.id === y.id)), ...x.ordenes.filter(o => o.col === 'hitos').map(o => o.obj)]) : null; x.alguno = [...M.lista(d.hitos), ...x.ordenes.map(o => o.obj)].some(y => !M.vacio(y.peso)); if (Pegado.iguales && x.comun) igualar(x); const sinInicio = x.dudas.filter(y => / trae fecha, pero falta la fecha en que empezó/.test(y)); x.dudas = x.dudas.filter(y => !(Pegado.iguales && /no tienen? peso/.test(y)) && !(sinInicio.length > 1 && sinInicio.includes(y))); if (sinInicio.length > 1) x.dudas.unshift(`${sinInicio.length} entregas traen fecha, pero falta la fecha en que empezó el proyecto. Escríbela en la ficha antes de guardar y la torre calcula la semana.`); return x; };
+// Si faltan pesos y los que hay son todos iguales, con cuánto se completan los demás. Con pesos distintos no se adivina: null.
+const pesoComun = hs => { const hay = [...new Set(hs.filter(x => !M.vacio(x.peso)).map(x => Number(x.peso)))]; return hs.length > 1 && hs.some(x => M.vacio(x.peso)) && hay.length < 2 ? hay.length ? hay[0] || null : 10 : null; };
+// «Todas» es todo el plan: también las entregas que la tabla no trae, o que ya estaban y no cambian
+function igualar(x) {
+  for (const o of x.ordenes) if (o.col === 'hitos' && M.vacio(o.obj.peso)) o.obj.peso = x.comun;
+  for (const y of M.lista(d.hitos)) if (M.vacio(y.peso) && !x.ordenes.some(o => o.col === 'hitos' && o.id === y.id)) x.ordenes.push({ col: 'hitos', id: y.id, nuevo: false, soloPeso: true, obj: { ...d.hitos[y.id], peso: x.comun } });
+}
 // lo que va a entrar, con palabras: un renglón por entrega, con su avance al lado
 function vistaPegado(p) {
   const estado = x => ESTADOS[x] || x || '', nuevo = o => o.nuevo ? 'Nuevo' : 'Se completa';
   if (Pegado.tabla.tipo === 'entregas') {
-    const ids = [...new Set(p.ordenes.map(o => o.col === 'avance' ? o.obj.hito : o.id))], filas = ids.map(id => { const o = p.ordenes.find(x => x.col === 'hitos' && x.id === id), a = p.ordenes.find(x => x.col === 'avance' && x.obj.hito === id)?.obj, x = o?.obj || d.hitos[id] || {}; return { nueva: !!o?.nuevo, a, x }; });
+    const pesan = p.ordenes.filter(o => o.soloPeso && !p.ordenes.some(a => a.col === 'avance' && a.obj.hito === o.id)).length, ids = [...new Set(p.ordenes.filter(o => !o.soloPeso).map(o => o.col === 'avance' ? o.obj.hito : o.id))], filas = ids.map(id => { const o = p.ordenes.find(x => x.col === 'hitos' && x.id === id), a = p.ordenes.find(x => x.col === 'avance' && x.obj.hito === id)?.obj, x = o?.obj || d.hitos[id] || {}; return { nueva: !!o?.nuevo, a, x }; });
     const nuevas = filas.filter(f => f.nueva).length, con = filas.filter(f => f.a).length;
-    return { n: filas.length, dice: `${M.plural(filas.length, 'entrega', 'entregas')}: ${M.plural(nuevas, 'nueva', 'nuevas')} y ${filas.length - nuevas} que ya ${filas.length - nuevas === 1 ? 'estaba' : 'estaban'}. ${con ? `${con === filas.length ? 'Todas traen' : con === 1 ? '1 trae' : `${con} traen`} su avance de la semana ${w}.` : 'Ninguna trae avance.'}`,
+    const otras = pesan ? `${filas.length ? 'Además, ' : ''}${pesan === 1 ? '1 entrega que ya estaba en tu plan también va' : `${pesan} entregas que ya estaban en tu plan también van`} a pesar ${p.comun}.` : '';
+    if (!filas.length) return { n: pesan, dice: otras.replace(' también', ''), tabla: null };
+    return { n: filas.length + pesan, dice: `${M.plural(filas.length, 'entrega', 'entregas')}: ${M.plural(nuevas, 'nueva', 'nuevas')} y ${filas.length - nuevas} que ya ${filas.length - nuevas === 1 ? 'estaba' : 'estaban'}. ${con ? `${con === filas.length ? 'Todas traen' : con === 1 ? '1 trae' : `${con} traen`} su avance de la semana ${w}.` : 'Ninguna trae avance.'} ${otras}`,
       tabla: tabla([['Entrega'], ['Responsable'], ['Para cuándo'], ['Avance'], ['Estado'], ['']], filas.slice(0, 40).map(({ nueva, a, x }) => [x.hito, x.dueno || 'Sin responsable', M.vacio(x.semana_plan) ? 'Sin semana' : `Semana ${x.semana_plan}${d.ficha.inicio ? `, ${M.fechaCorta(M.cierreSemana(d.ficha.inicio, x.semana_plan))}` : ''}`, a ? `${a.avance}%` : nueva ? 'Sin avance' : 'Sin cambio', a ? estado(a.estado) : '', nueva ? 'Nueva' : 'Ya estaba']), 'Lo que va a entrar') };
   }
   const n = p.ordenes.length, nuevos = p.ordenes.filter(o => o.nuevo).length, dice = `${M.plural(n, 'renglón', 'renglones')}: ${M.plural(nuevos, 'nuevo', 'nuevos')} y ${n - nuevos} que ya ${n - nuevos === 1 ? 'estaba' : 'estaban'}.`, os = p.ordenes.slice(0, 40), dinero = v => M.vacio(v) ? 'Sin dato' : M.formato(v, '$');
@@ -221,29 +229,56 @@ function vistaPegado(p) {
 }
 function mirarPegado() {
   Pegado.tabla = Pegado.plan = null; Pegado.error = '';
-  const filas = Nucleo.leerTabla(Pegado.texto), t = Nucleo.reconocerTabla(filas);
-  if (!t) Pegado.error = filas.length < 2 ? 'Copia la tabla con sus títulos: hacen falta la primera fila y al menos un renglón.' : 'No se reconocen las columnas. Para entregas hace falta una columna Tarea o Entrega y otra más, como Responsable, Semana o Estado; para riesgos, una columna Riesgo; para supuestos, una columna Supuesto; para mediciones, Indicador, Semana y Valor; para el dinero, Semana y otra más: Planeado o Gastado.';
+  const filas = Nucleo.leerTabla(Pegado.texto), t = Nucleo.reconocerTabla(filas, misMapas());
+  if (!t && filas.length < 2) Pegado.error = 'Copia la tabla con sus títulos: hacen falta la primera fila y al menos un renglón.';
+  else if (!t) { Pegado.error = 'No se reconocen las columnas. Di aquí abajo qué es cada una y la torre lo recuerda para la próxima vez.'; armarColumnas(); }
   else { Pegado.tabla = t; Pegado.plan = importarPegado(); }
+}
+// «¿Qué es cada columna?»: la persona lo dice una vez y sirve para las siguientes tablas con esos títulos, también la hoja en vivo
+const misMapas = () => [Pegado.mapa, ...(Array.isArray(d.ficha.columnas) ? d.ficha.columnas : [])].filter(Boolean);
+function armarColumnas(tipo) {
+  const c = Nucleo.columnasDe(Nucleo.leerTabla(Pegado.texto), misMapas(), tipo), antes = misMapas().find(m => m.estados && Object.keys(m.cols || {}).some(t => c.cols.some(x => x.titulo === t && x.campo === 'estado')));
+  Pegado.arma = { tipo: c.tipo, cols: c.cols, estados: { ...(antes?.estados || {}) }, error: '' };
+}
+const estadoDicho = (a, v) => a.estados[v] ?? a.estados[M.llano(v)] ?? Nucleo.estadoDeTrabajo(v);
+function usarColumnas() {
+  const a = Pegado.arma, e = a.cols.find(c => c.campo === 'estado'); a.error = Nucleo.revisarColumnas(a.tipo, a.cols.map(c => c.campo));
+  if (a.error) return pintar();
+  Pegado.mapa = Nucleo.mapaDe(a.tipo, a.cols, Object.fromEntries((e?.valores || []).map(v => [v, estadoDicho(a, v)]))); Pegado.arma = null; mirarPegado(); pintar();
+}
+const guardarMapa = grupo => Almacen.guardar('ficha', 'principal', { ...d.ficha, columnas: Nucleo.recordarMapa(d.ficha.columnas, Pegado.mapa) }, { quien: S.nombre, accion: 'Dijo qué es cada columna de su tabla', version: Almacen.version('ficha', 'principal'), grupo });
+function vistaColumnas() {
+  const a = Pegado.arma, campos = Nucleo.camposDe(a.tipo), e = a.tipo === 'entregas' && a.cols.find(c => c.campo === 'estado'), pide = (id, dice, ops, v, pon) => h('select', { id, 'aria-label': dice, onchange: x => { pon(x.target.value); a.error = ''; pintar(); } }, ops.map(([k, t]) => h('option', { value: k, selected: k === v }, t)));
+  return h('div', { class: 'nota pegar', id: 'columnas' }, h('h3', {}, '¿Qué es cada columna?'),
+    h('p', {}, 'La torre propone y tú corriges. Lo que no sirva para el plan déjalo en «No usar». Todavía no se guarda nada.'), Pegado.tabla ? null : h('p', { class: 'tenue' }, 'Hace falta al menos: para entregas, una columna con el nombre de la tarea; para riesgos, una columna Riesgo; para supuestos, una columna Supuesto; para mediciones, Indicador, Semana y Valor; para el dinero, Semana y Planeado o Gastado.'),
+    h('label', {}, 'Esta tabla trae ', pide('col-tipo', 'Qué trae esta tabla', Object.entries({ ...NOMBRE_TABLA, gasto: 'dinero por semana' }), a.tipo, v => armarColumnas(v))),
+    tabla([['Tu columna'], ['Un ejemplo'], ['En la torre es']], a.cols.map((c, i) => [c.dice, c.muestra || 'Vacía', pide('col-' + i, `Qué es la columna ${c.dice}`, [['', 'No usar'], ...campos], c.campo, v => { c.campo = v; })]), 'Qué es cada columna'),
+    e && e.valores.length ? h('div', {}, h('h3', {}, `¿Qué quiere decir cada palabra de «${e.dice}»?`), e.valores.length > 12 ? h('p', { class: 'tenue' }, 'Van las primeras doce.') : null,
+      tabla([['En tu tabla'], ['En la torre es']], e.valores.slice(0, 12).map((v, i) => [v, pide('est-' + i, `Qué quiere decir ${v}`, [['', 'No usar'], ...Object.entries(Nucleo.ESTADOS_TABLA)], estadoDicho(a, v), x => { a.estados[v] = x; })]), 'Qué quiere decir cada estado')) : null,
+    a.error ? h('p', { class: 'error', role: 'alert' }, a.error) : null,
+    h('div', { class: 'fila' }, boton('Usar estas columnas', usarColumnas, 'fuerte'), Pegado.tabla ? boton('Dejarlas como estaban', () => { Pegado.arma = null; pintar(); }) : null));
 }
 async function guardarPegado() {
   const { ordenes } = importarPegado(), grupo = nuevoGrupo(), n = NOMBRE_TABLA[Pegado.tabla.tipo];
-  await Almacen.lote(async () => { for (const o of ordenes) await Almacen.guardar(o.col, o.id, o.obj, { quien: S.nombre, accion: `Pegó una tabla de ${n}`, origen: 'archivo', grupo }); });
-  Object.assign(Pegado, { texto: '', tabla: null, plan: null, pisar: false, porSemana: null, iguales: false }); pintar();
+  await Almacen.lote(async () => { for (const o of ordenes) await Almacen.guardar(o.col, o.id, o.obj, { quien: S.nombre, accion: `Pegó una tabla de ${n}`, origen: 'archivo', grupo }); if (Pegado.mapa) await guardarMapa(grupo); });
+  Object.assign(Pegado, { texto: '', tabla: null, plan: null, pisar: false, porSemana: null, iguales: false, mapa: null, arma: null }); pintar();
 }
-const pesarIgual = () => conNombre(() => intentar(async () => { const grupo = nuevoGrupo(); await Almacen.lote(async () => { for (const x of M.lista(d.hitos)) await Almacen.guardar('hitos', x.id, { ...d.hitos[x.id], peso: 10 }, { quien: S.nombre, accion: 'Puso el mismo peso a todas las entregas', origen: 'persona', grupo }); }); pintar(); }, 'Listo. Todas las entregas pesan igual.'));
+const pesarIgual = () => conNombre(() => intentar(async () => { const grupo = nuevoGrupo(), comun = pesoComun(M.lista(d.hitos)); if (!comun) return pintar(); await Almacen.lote(async () => { for (const x of M.lista(d.hitos)) if (M.vacio(x.peso)) await Almacen.guardar('hitos', x.id, { ...d.hitos[x.id], peso: comun }, { quien: S.nombre, accion: 'Puso el mismo peso a todas las entregas', origen: 'persona', grupo }); }); pintar(); }, 'Listo. Todas las entregas pesan igual.'));
 TARJETAS.push({
   vista: 'datos', arriba: true, titulo: 'Pegar una tabla de Excel',
   pintar(d, r, w, h) {
-    const p = Pegado.plan, area = h('textarea', { id: 'pegar-tabla', rows: 6, 'aria-label': 'Tabla copiada de Excel', placeholder: 'Selecciona la tabla en Excel con sus títulos, copia y pega aquí.', oninput: e => { Object.assign(Pegado, { texto: e.target.value, porSemana: null, iguales: false }); } }), va = p && vistaPegado(p), marcar = (campo, si, dice) => h('label', { class: 'opcion' }, h('input', { type: 'checkbox', checked: si, onchange: e => { Pegado[campo] = e.target.checked; mirarPegado(); pintar(); } }), ' ' + dice); area.value = Pegado.texto;
-    return h('div', {}, h('p', { class: 'tenue' }, 'Sirve para tu backlog, tus riesgos, tus supuestos, tus mediciones o el dinero semana por semana. Ves lo que va a entrar antes de guardar.'),
+    const p = Pegado.plan, area = h('textarea', { id: 'pegar-tabla', rows: 6, 'aria-label': 'Tabla copiada de Excel', placeholder: 'Selecciona la tabla en Excel con sus títulos, copia y pega aquí.', oninput: e => { Object.assign(Pegado, { texto: e.target.value, porSemana: null, iguales: false, mapa: null, arma: null }); } }), va = p && vistaPegado(p), marcar = (campo, si, dice) => h('label', { class: 'opcion' }, h('input', { type: 'checkbox', checked: si, onchange: e => { Pegado[campo] = e.target.checked; mirarPegado(); pintar(); } }), ' ' + dice); area.value = Pegado.texto;
+    return h('div', { class: 'pegar' }, h('p', { class: 'tenue' }, 'Sirve para tu backlog, tus riesgos, tus supuestos, tus mediciones o el dinero semana por semana. Ves lo que va a entrar antes de guardar.'),
       d.ficha.ejemplo ? h('div', { class: 'nota' }, h('p', {}, h('b', {}, 'Esta torre tiene el ejemplo Faro. '), 'Lo que pegues se mezclará con las entregas de la aseguradora. ¿Quieres empezar tu proyecto antes de pegar?'), h('div', { class: 'fila' }, boton('Empezar mi proyecto', () => reemplazarTodo({}, 'Borró todo', 'una torre vacía'), 'chico fuerte'))) : null,
-      !p && sinPesos(M.lista(d.hitos)) ? h('div', { class: 'nota' }, h('p', {}, 'Tus entregas no tienen peso, y sin él la torre no calcula cuánto trabajo va hecho.'), boton('Todas pesan igual', pesarIgual, 'chico')) : null, area,
-      h('div', { class: 'fila' }, boton('Revisar la tabla', () => { mirarPegado(); pintar(); }, p ? '' : 'fuerte'), p && p.ordenes.length ? boton(`Guardar ${va.n} ${NOMBRE_TABLA[Pegado.tabla.tipo]}`.replace(/^(Guardar 1 )(entrega|riesgo|supuesto|semana)s/, '$1$2').replace('Guardar 1 mediciones', 'Guardar 1 medición'), () => conNombre(() => intentar(guardarPegado, 'Guardado. En el historial lo puedes deshacer.')), 'fuerte') : null),
+      !p && pesoComun(M.lista(d.hitos)) ? h('div', { class: 'nota' }, h('p', {}, `${M.lista(d.hitos).every(x => M.vacio(x.peso)) ? 'Tus entregas no tienen peso' : 'Hay entregas sin peso'}, y sin él la torre no calcula cuánto trabajo va hecho.`), boton('Todas pesan igual', pesarIgual, 'chico')) : null, area,
+      h('div', { class: 'fila' }, boton('Revisar la tabla', () => { mirarPegado(); pintar(); }, p ? '' : 'fuerte'), p && !Pegado.arma && p.ordenes.length ? boton(`Guardar ${va.n} ${NOMBRE_TABLA[Pegado.tabla.tipo]}`.replace(/^(Guardar 1 )(entrega|riesgo|supuesto|semana)s/, '$1$2').replace('Guardar 1 mediciones', 'Guardar 1 medición'), () => conNombre(() => intentar(guardarPegado, 'Guardado. En el historial lo puedes deshacer.')), 'fuerte') : null),
       Pegado.error ? h('p', { class: 'error', role: 'alert' }, Pegado.error) : null,
-      p ? h('div', {}, h('p', {}, p.ordenes.length ? h('b', {}, va.dice) : p.dudas.length || p.cambios.length ? 'De esta tabla no hay nada que guardar. Abajo dice por qué.' : 'Todo lo de la tabla ya está en la torre.'),
+      Pegado.arma ? vistaColumnas() : null,
+      p && !Pegado.arma ? h('div', { class: 'pegar' }, h('p', {}, p.ordenes.length ? h('b', {}, va.dice) : p.dudas.length || p.cambios.length ? 'De esta tabla no hay nada que guardar. Abajo dice por qué.' : 'Todo lo de la tabla ya está en la torre.'),
         Pegado.tabla.tipo === 'gasto' ? marcar('porSemana', !!(Pegado.porSemana ?? Pegado.tabla.porSemana), 'Mi tabla trae el monto de cada semana, no el acumulado. La torre los suma.') : null,
-        Pegado.tabla.tipo === 'entregas' && sinPesos([...M.lista(d.hitos).filter(x => !p.ordenes.some(o => o.col === 'hitos' && o.id === x.id)), ...p.ordenes.filter(o => o.col === 'hitos').map(o => ({ peso: Pegado.iguales ? null : o.obj.peso }))]) ? marcar('iguales', Pegado.iguales, 'Ninguna trae peso: que todas pesen igual. Sin peso, la torre no calcula cuánto trabajo va hecho.') : null,
-        h('p', { class: 'tenue' }, `Columnas que se usan: ${Pegado.tabla.columnas.map(([a, b]) => llanoIgual(a, b) ? a : `${a} (${b})`).join(', ')}.${Pegado.tabla.sinUsar.length ? ` No se usan: ${Pegado.tabla.sinUsar.join(', ')}.` : ''}`),
+        p.comun ? marcar('iguales', Pegado.iguales, `${p.alguno ? 'A unas entregas les falta el peso' : 'Ninguna trae peso'}: que todas las de tu plan pesen igual (${p.comun}). Sin peso, la torre no calcula cuánto trabajo va hecho.`) : null,
+        h('p', { class: 'tenue' }, `Columnas que se usan: ${Pegado.tabla.columnas.map(([a, b]) => llanoIgual(a, b) ? a : `${a} (${b})`).join(', ')}.${Pegado.tabla.sinUsar.length ? ` No se usan: ${Pegado.tabla.sinUsar.join(', ')}.` : ''}${Pegado.mapa ? ' La torre recuerda estas columnas al guardar.' : Pegado.tabla.recordada ? ' Son las que dijo tu equipo.' : ''}`),
+        Pegado.tabla.ancha ? null : h('div', { class: 'fila' }, boton('Cambiar columnas', () => { armarColumnas(); pintar(); }, 'chico'), Pegado.mapa && !p.ordenes.length ? boton('Recordar estas columnas', () => conNombre(() => intentar(async () => { await guardarMapa(); Pegado.mapa = null; mirarPegado(); pintar(); }, 'Listo. La próxima tabla con estos títulos se lee igual.')), 'chico fuerte') : null),
         p.cambios.length ? h('div', { class: 'nota' }, h('p', {}, h('b', {}, `La tabla contradice a la torre en ${M.plural(p.cambios.length, 'dato', 'datos')}. `), Pegado.pisar ? 'Vas a cambiar lo que ya estaba.' : 'Se queda lo de la torre.'),
           tabla([['Registro'], ['Dato'], ['En la torre'], ['En la tabla']], p.cambios.slice(0, 30).map(c => [c.nombre, c.campo, c.antes, h('b', {}, String(c.despues))]), 'Lo que la tabla contradice'),
           marcar('pisar', Pegado.pisar, 'Usar lo que dice la tabla también en estos datos')) : null,

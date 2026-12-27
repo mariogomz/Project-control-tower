@@ -35,7 +35,7 @@ function doPost(e) {
     if (!p.k || p.k !== prop_('CLAVE_ENTRADA')) return di({ error: 'Falta la clave de entrada o no es la correcta.' });
     const cuerpo = (e.postData && e.postData.contents) || '';
     if (cuerpo.length > 400000) return di({ error: 'Es demasiado grande.' });
-    const { k, ...resto } = p, x = Nucleo.leerEntrada(cuerpo, resto);
+    const { k, ...resto } = p, x = Nucleo.leerEntrada(cuerpo, resto, misColumnas_());
     if (!x) return di({ error: 'No llegó ningún texto. Manda {"texto": "…"} o {"filas": […]}.' });
     let hecho;
     if ('tabla' in x) { if (x.tabla?.tipo !== 'entregas') return di({ error: 'No se reconoce la tabla: necesita una columna de tarea y otra de estado. Por ejemplo {"filas": [["Tarea", "Estado"], ["Piloto", "Hecho"]]}.' }); hecho = compararYProponer_('envio', x.de ? `la tabla de ${x.de}` : 'la tabla que llegó', x.tabla, { parcial: true, de: x.de }) || 'Sin cambios.'; }

@@ -9,7 +9,7 @@ const Nucleo = (() => {
   // ---------- 1. Cómo se guarda cada registro en una tabla
   // t texto · n número · b sí/no · r lista de claves («R1, I2») · j estructura
   const ESQUEMA = {
-    ficha: { id: T, proyecto: T, organizacion: T, equipo: T, sponsor: T, decide: T, vetos: T, pm: T, a: T, b: T, dentro: T, fuera: T, restricciones: T, inicio: T, moneda: T, semanas: N, presupuesto: N, semana_vista: N, condiciones_corte: J, versiones: J, ejemplo: B },
+    ficha: { id: T, proyecto: T, organizacion: T, equipo: T, sponsor: T, decide: T, vetos: T, pm: T, a: T, b: T, dentro: T, fuera: T, restricciones: T, inicio: T, moneda: T, semanas: N, presupuesto: N, semana_vista: N, condiciones_corte: J, versiones: J, ejemplo: B, columnas: J },
     indicadores: { id: T, nombre: T, tipo: T, unidad: T, sentido: T, linea_base: N, meta: N, ambar: N, rojo: N, cadencia_semanas: N, desde_semana: N, acumula: T, semana_meta: N, fuente: T, dueno: T, limites_movidos: J },
     mediciones: { id: T, semana: N, indicador: T, valor: N, fuente: T },
     riesgos: { id: T, riesgo: T, senal_temprana: T, probabilidad: N, impacto: N, semana_impacto: N, dueno: T, respuesta: T, estado: T, historia: J },
@@ -322,28 +322,81 @@ const Nucleo = (() => {
     return [['Indicador', 'Semana', 'Valor'], ...filas.slice(1).flatMap(f => sem.map((s, i) => s && !vacio(f[i]) ? [f[c], s, f[i]] : null).filter(Boolean))];
   }
   // Los encabezados pueden venir debajo de un título: se buscan en los primeros diez renglones
-  function reconocerTabla(filas) {
-    for (let i = 0; i < Math.min(filas.length, 10); i++) { const t = tablaDesde(i ? filas.slice(i) : filas); if (t && (!i || Object.keys(t.usa).length > 1)) return t; }
+  // «mapas» es lo que el equipo dijo de sus propias columnas (ficha.columnas): manda sobre los nombres que la torre conoce
+  function reconocerTabla(filas, mapas) {
+    const n = Math.min(filas.length, 10);
+    for (let i = 0; i < n; i++) { const m = mapaPara(filas[i], mapas), t = m && tablaDesde(filas.slice(i), m); if (t) return { ...t, fila: i }; }
+    for (let i = 0; i < n; i++) { const t = tablaDesde(i ? filas.slice(i) : filas); if (t && (!i || Object.keys(t.usa).length > 1)) return { ...t, fila: i }; }
     return null;
   }
-  function tablaDesde(filas) {
-    const ancho = deAncho(filas); if (ancho) filas = ancho;
+  // Cómo se llama cada columna para recordarla: su título. Sin título, su lugar; si se repite, con su número
+  function titulosDe(fila) { const van = {}; return lista(fila).map((x, i) => { const t = encabezado(x).slice(0, 60) || `columna ${i + 1}`; van[t] = (van[t] || 0) + 1; return van[t] > 1 ? `${t} (${van[t]})` : t; }); }
+  // El mapa sirve si las columnas son casi las mismas con que se hizo: quitar o agregar una no lo rompe, y otra tabla no lo toma prestado
+  function mapaPara(fila, mapas) {
+    const ts = titulosDe(fila), con = ts.filter((_, i) => limpio(fila[i])); let mejor = null;
+    for (const m of Array.isArray(mapas) ? mapas : []) {
+      if (!COLUMNAS[m?.tipo] || !m.cols || !ts.some(t => m.cols[t] === LLAVE[m.tipo])) continue;
+      const suyas = Object.keys(m.cols), juntas = suyas.filter(t => ts.includes(t)).length, parecido = juntas / new Set([...suyas, ...con]).size;
+      if (parecido >= 0.6 && (!mejor || parecido > mejor.parecido)) mejor = { parecido, m };
+    }
+    return mejor && mejor.m;
+  }
+  // Para preguntar «¿qué es cada columna?»: su título, un ejemplo de lo que trae y lo que parece ser. Solo propone: la persona decide
+  const PARECE = {
+    entregas: { hito: /tarea|entrega|actividad|oportunidad|proyecto|articulo|asunto|tema|caso|pedido|ticket|concepto|pendiente|article|post|task|item|deal|project|name|title|nombre/, dueno: /respons|vendedor|encargad|asesor|ejecutiv|autor|lider|asignad|writer|author|owner|assign|lead|who/, fecha: /cierre|vence|limite|entrega|compromiso|fecha|due|deadline|publish|launch|date/, estado: /etapa|fase|estado|estatus|situacion|stage|status|state|phase/, avance: /avance|progres|complet|done|%/, peso: /puntos|esfuerzo|horas|points|effort|hours/, prioridad: /priorid|urgenc|priority/, clave_externa: /folio|clave|codigo|^id\b|^no\.?$|^#$|\bkey\b/ },
+    riesgos: { riesgo: /riesgo|problema|bloqueo|risk|issue|blocker/, dueno: /respons|encargad|owner|assign/ },
+    supuestos: { supuesto: /supuesto|hipotesis|creemos|assumption|hypothesis/, dueno: /respons|encargad|owner|assign/ }, mediciones: { indicador: /indicador|metrica|kpi|metric/, valor: /valor|dato|resultado|value/ }, gasto: { semana: /semana|week/, planeado: /plane|presup|plan|budget/, gastado: /gast|real|ejercid|spent|actual/ },
+  };
+  function columnasDe(filas, mapas, tipo) {
+    const t = reconocerTabla(filas, mapas), lleno = f => lista(f).filter(x => limpio(x)).length, ancho = Math.max(0, ...filas.slice(0, 10).map(lleno));
+    const fila = t && !t.ancha ? t.fila : Math.max(0, filas.slice(0, 10).findIndex(f => lleno(f) >= ancho * 0.6)), cab = filas[fila] || [], es = tipo || t?.tipo || 'entregas', abajo = filas.slice(fila + 1), de = i => abajo.map(f => limpio(f[i])).filter(Boolean);
+    const titulos = titulosDe(cab), usa = t && !t.ancha && t.tipo === es ? { ...t.usa } : {}, libre = i => !Object.values(usa).includes(i), nombres = cab.map(encabezado);
+    if (!Object.keys(usa).length) {
+      const cabe = (campo, i) => { const v = de(i)[0]; return !v ? true : /^fecha/.test(campo) ? !!fechaIso(v, '2000-01-01') : campo === 'avance' ? /^[\d.,]+\s*%?$/.test(v) : campo === LLAVE.entregas ? !/^[\d.,$%\s/-]+$/.test(v) : true; };
+      const pon = (campo, si) => { if (usa[campo] === undefined) { const i = nombres.findIndex((c, k) => c && libre(k) && si(c) && cabe(campo, k)); if (i >= 0) usa[campo] = i; } };
+      for (const [campo, ns] of Object.entries(COLUMNAS[es])) if (camposDe(es).some(c => c[0] === campo)) pon(campo, c => ns.includes(c));
+      for (const [campo, re] of Object.entries(PARECE[es])) pon(campo, c => re.test(c));
+    }
+    return { tipo: es, fila, ancha: !!t?.ancha, cols: titulos.map((titulo, i) => ({ titulo, dice: limpio(cab[i]) || `Columna ${i + 1}`, muestra: (de(i)[0] || '').slice(0, 60), valores: [...new Set(de(i))], campo: Object.keys(usa).find(c => usa[c] === i) || '' })).filter((c, i) => limpio(cab[i]) || c.muestra) };
+  }
+  // Lo que se puede contestar en cada tipo de tabla; el primero es el que no puede faltar
+  const camposDe = tipo => Object.keys(COLUMNAS[tipo]).filter(c => !(tipo === 'entregas' && c === 'valor')).map(c => [c, c === 'hito' ? 'entrega' : c === 'riesgo' ? 'riesgo' : c === 'fecha' && tipo !== 'entregas' ? 'fecha' : c === 'clave_externa' ? 'clave o folio' : NOMBRE_CAMPO[c]]).map(([c, n]) => [c, n[0].toUpperCase() + n.slice(1)]);
+  // Lo que se guarda: qué es cada título y qué quiere decir cada estado. Solo los estados que la torre no entendía igual por su cuenta
+  function mapaDe(tipo, cols, estados = {}) {
+    const dichos = Object.fromEntries(Object.entries(estados).map(([t, e]) => [llano(t), e]).filter(([t, e]) => t && ESTADOS_TABLA[e] && estadoDeTrabajo(t) !== e).slice(0, 30));
+    return { tipo, cols: Object.fromEntries(cols.map(c => [c.titulo, c.campo || ''])), ...(tipo === 'entregas' && Object.keys(dichos).length ? { estados: dichos } : {}) };
+  }
+  // El mapa nuevo va primero y reemplaza al que tenía los mismos títulos. Se guardan los últimos doce
+  function recordarMapa(mapas, m) { const de = x => Object.keys(x?.cols || {}).sort().join('|'); return [m, ...(Array.isArray(mapas) ? mapas : []).filter(x => x?.cols && de(x) !== de(m))].slice(0, 12); }
+  // Qué falta para que las columnas elegidas sirvan; '' si ya sirven
+  function revisarColumnas(tipo, campos) {
+    const n = c => (camposDe(tipo).find(x => x[0] === c) || [])[1], falta = [LLAVE[tipo], ...(tipo === 'mediciones' ? ['semana', 'valor'] : [])].filter(c => !campos.includes(c)), dos = campos.find((c, i) => c && campos.indexOf(c) !== i);
+    if (falta.length) return `Falta decir qué columna es: ${falta.map(n).join(', ')}.`;
+    if (dos) return `Dos columnas dicen ser «${n(dos)}». Deja una.`;
+    return tipo === 'gasto' && !campos.includes('planeado') && !campos.includes('gastado') ? 'Falta decir qué columna es el dinero planeado o el gastado.' : '';
+  }
+  function tablaDesde(filas, mapa) {
+    const ancho = mapa ? null : deAncho(filas); if (ancho) filas = ancho;
     let mejor = null;
     for (const [tipo, campos] of Object.entries(COLUMNAS)) {
-      const usa = {}, cab = filas[0].map(encabezado);
-      for (const [campo, nombres] of Object.entries(campos)) for (const n of nombres) { const i = cab.indexOf(n); if (i >= 0 && !Object.values(usa).includes(i)) { usa[campo] = i; break; } }
-      if (usa[LLAVE[tipo]] === undefined || (tipo === 'mediciones' && (usa.valor === undefined || usa.semana === undefined)) || (tipo === 'entregas' && (cab.some(c => /^(correo|email|e-mail|telefono|puesto|cargo)/.test(c)) || Object.keys(usa).length < 2)) || (tipo === 'gasto' && usa.planeado === undefined && usa.gastado === undefined)) continue;
-      if (tipo === 'entregas') {
+      if (mapa && tipo !== mapa.tipo) continue;
+      const usa = {}, cab = filas[0].map(encabezado), ts = mapa ? titulosDe(filas[0]) : [], dicha = i => !!mapa && mapa.cols[ts[i]] !== undefined;
+      if (mapa) ts.forEach((t, i) => { const c = mapa.cols[t]; if (c && campos[c] && usa[c] === undefined) usa[c] = i; });
+      for (const [campo, nombres] of Object.entries(campos)) if (usa[campo] === undefined) for (const n of nombres) { const i = cab.indexOf(n); if (i >= 0 && !dicha(i) && !Object.values(usa).includes(i)) { usa[campo] = i; break; } }
+      if (usa[LLAVE[tipo]] === undefined || (tipo === 'mediciones' && (usa.valor === undefined || usa.semana === undefined)) || (!mapa && tipo === 'entregas' && (cab.some(c => /^(correo|email|e-mail|telefono|puesto|cargo)/.test(c)) || Object.keys(usa).length < 2)) || (tipo === 'gasto' && usa.planeado === undefined && usa.gastado === undefined)) continue;
+      if (tipo === 'entregas' && !mapa) {
         if (usa.fecha === undefined && usa.fecha_fin !== undefined) { usa.fecha = usa.fecha_fin; delete usa.fecha_fin; }
         // «Progreso» puede traer un estado o un porcentaje: se mira lo que trae
         const p = cab.findIndex(c => c === 'progreso' || c === 'progress'), v = p < 0 ? [] : filas.slice(1).map(f => limpio(f[p])).filter(Boolean);
         if (usa.avance === undefined && v.length && v.every(x => /^[\d.,]+\s*%?$/.test(x))) { usa.avance = p; if (usa.estado === p) delete usa.estado; }
       }
       const puntos = Object.keys(usa).length + (tipo === 'mediciones' ? 5 : 0) + (tipo === 'supuestos' ? 1 : 0) + (tipo === 'riesgos' ? 0.5 : 0);
-      if (!mejor || puntos > mejor.puntos) mejor = { tipo, usa, puntos, bloqueos: tipo === 'riesgos' && /bloque|block|imped/.test(cab[usa.riesgo]), columnas: Object.entries(usa).map(([c, i]) => [limpio(filas[0][i]), NOMBRE_CAMPO[c] || c]), sinUsar: filas[0].filter((_, i) => limpio(filas[0][i]) && !Object.values(usa).includes(i)) };
+      if (!mejor || puntos > mejor.puntos) mejor = { tipo, usa, puntos, ancha: !!ancho, recordada: !!mapa, bloqueos: tipo === 'riesgos' && /bloque|block|imped/.test(cab[usa.riesgo]), columnas: Object.entries(usa).map(([c, i]) => [limpio(filas[0][i]) || `Columna ${i + 1}`, NOMBRE_CAMPO[c] || c]), sinUsar: filas[0].filter((_, i) => limpio(filas[0][i]) && !Object.values(usa).includes(i)) };
     }
     if (!mejor) return null;
     mejor.filas = filas.slice(1).map(f => Object.fromEntries(Object.entries(mejor.usa).map(([c, i]) => [c, limpio(f[i])]))).filter(f => f[LLAVE[mejor.tipo]]);
+    // Lo que el equipo dijo que significan sus estados: «Ganada» es Hecha
+    if (mapa?.estados && mejor.tipo === 'entregas') for (const f of mejor.filas) { const e = mapa.estados[llano(f.estado)]; if (ESTADOS_TABLA[e]) f.estado_es = e; }
     if (mejor.tipo === 'entregas') {
       // 0.45 en una columna de porcentaje es 45 %: así lo guarda Excel. Con fechas 01/18/2027 en la columna, 01/05/2027 también es mes/día
       const suelto = f => f.avance && !/%/.test(f.avance) ? numero(f.avance).valor : null, partes = mejor.filas.map(suelto).filter(n => n !== null), todo = partes.some(n => n > 0) && partes.every(n => n >= 0 && n <= 1);
@@ -355,6 +408,7 @@ const Nucleo = (() => {
     }
     return mejor;
   }
+  const ESTADOS_TABLA = { por_hacer: 'Pendiente', en_curso: 'En curso', bloqueado: 'Bloqueada', hecho: 'Hecha' };
   function estadoDeTrabajo(t) {
     const x = llano(t);
     if (!x || /cancel|perdid|perdio|aplaz|pospuest|descart|rechaz|inactiv/.test(x)) return '';
@@ -392,7 +446,7 @@ const Nucleo = (() => {
 
   // Lo que una fila dice del trabajo, leído igual al pegar y en la tabla viva. Un estado que no se entiende nunca vuelve «hecha» a una tarea.
   function leerTrabajo(f) {
-    const est = estadoDeTrabajo(f.estado), raro = est ? '' : limpio(f.estado), n = f.avance ? numero(f.avance).valor : null, malo = f.avance && (n === null || n < 0 || n > 100) ? limpio(f.avance) : '';
+    const est = f.estado_es || estadoDeTrabajo(f.estado), raro = est ? '' : limpio(f.estado), n = f.avance ? numero(f.avance).valor : null, malo = f.avance && (n === null || n < 0 || n > 100) ? limpio(f.avance) : '';
     return { est, raro, malo, av: malo || (raro && n >= 100) ? null : n };
   }
   const nombres = (l, n = 6) => l.slice(0, n).map(x => `«${x}»`).join(', ') + (l.length > n ? ` y ${l.length - n} más` : '');
@@ -401,7 +455,7 @@ const Nucleo = (() => {
     const antes = n ? [`${n === 1 ? `La fecha ${deMas[0][0]} de «${deMas[0][1]}» es anterior` : `Estas ${n} fechas son anteriores`} al inicio del proyecto (${fechaLarga(inicio)})${n === 1 ? '' : `: ${deMas.slice(0, 6).map(([f, x]) => `${f} de «${x}»`).join(', ')}${n > 6 ? ` y ${n - 6} más` : ''}`}. No se ${n === 1 ? 'tomó' : 'tomaron'}: revisa el año, o la fecha de inicio en la ficha.`] : [];
     if (tabla.tipo !== 'entregas') return antes;
     const sale = antes, filas = tabla.filas.map(f => ({ f, t: leerTrabajo(f) })), raros = [...new Set(filas.map(x => x.t.raro).filter(Boolean))];
-    if (raros.length) sale.push(`No entendí ${raros.length === 1 ? 'este estado' : 'estos estados'}: ${nombres(raros)}. Si la tarea trae un avance de 1% a 99%, entra en curso con ese avance; si no, queda sin empezar o como ya estaba. Nunca se da por hecha. Los que entiende: Pendiente, En curso, Bloqueada y Hecha.`);
+    if (raros.length) sale.push(`No entendí ${raros.length === 1 ? 'este estado' : 'estos estados'}: ${nombres(raros)}. Si la tarea trae un avance de 1% a 99%, entra en curso con ese avance; si no, queda sin empezar o como ya estaba. Nunca se da por hecha. Los que entiende: Pendiente, En curso, Bloqueada y Hecha. Si usas otras palabras, pega la tabla en Datos y en «Cambiar columnas» di qué quiere decir cada una.`);
     const cien = filas.filter(x => x.t.raro && !x.t.malo && numero(x.f.avance || '').valor >= 100);
     if (cien.length) sale.push(`${cien.length === 1 ? `«${cien[0].f.hito}» trae` : `${cien.length} tareas traen`} 100% de avance con un estado que no entendí${cien.length === 1 ? '' : `: ${nombres(cien.map(x => x.f.hito))}`}. Ese 100% no se tomó. Si ya ${cien.length === 1 ? 'está terminada' : 'están terminadas'}, escribe Hecha en su estado.`);
     for (const { f, t } of filas) if (t.malo) sale.push(numero(t.malo).valor === null ? `No entendí el avance «${t.malo}» de «${f.hito}». Escríbelo como 45%.` : `«${f.hito}» dice ${/%/.test(t.malo) ? t.malo : t.malo + '%'} de avance y tiene que ir de 0 a 100. Ese avance no se tomó.`);
@@ -477,9 +531,9 @@ const Nucleo = (() => {
   }
 
   // Tabla viva: compara lo que dice hoy la tabla con lo que sabe la torre. No usa IA y nada entra sin una persona.
-  const renglonDe = f => [`Tarea: ${f.hito}`, f.estado && `Estado: ${f.estado}`, f.avance && `Avance: ${/%/.test(f.avance) ? f.avance : f.avance + '%'}`, f.dueno && `Responsable: ${f.dueno}`, f.fecha && `Fecha: ${f.fecha}`, f.fecha_fin && `Terminada: ${f.fecha_fin}`].filter(Boolean).join(' · ');
+  const renglonDe = f => [`Tarea: ${f.hito}`, f.estado && `Estado: ${f.estado}${f.estado_es && !mismo(f.estado, ESTADOS_TABLA[f.estado_es]) ? ` (${ESTADOS_TABLA[f.estado_es]})` : ''}`, f.avance && `Avance: ${/%/.test(f.avance) ? f.avance : f.avance + '%'}`, f.dueno && `Responsable: ${f.dueno}`, f.fecha && `Fecha: ${f.fecha}`, f.fecha_fin && `Terminada: ${f.fecha_fin}`].filter(Boolean).join(' · ');
   // «parcial»: la puerta puede mandar solo las tareas que cambiaron; las que no vienen siguen en el plan.
-  const SIN_ENCABEZADOS = 'No encontré los encabezados. Abre tu hoja de trabajo y deja en la fila 1 una columna «Tarea» y otra «Estado».';
+  const SIN_ENCABEZADOS = 'No encontré los encabezados. Abre tu hoja de trabajo y deja en la fila 1 una columna «Tarea» y otra «Estado». O, si tus columnas se llaman de otro modo, pega la tabla en Datos y di qué es cada una: la torre lo recuerda.';
   // Con qué se reconoce que dos propuestas hablan de lo mismo: la entrega, o lo que se pide (cada «Agregar al plan» es de una tarea distinta)
   const claveDePropuesta = p => p.tipo === 'cambio_nuevo' ? `cambio_nuevo|${llano(p.datos?.solicitud).slice(0, 145)}` : p.tipo === 'avance' ? `avance|${p.datos?.hito || p.objetivo}` : [p.tipo, p.objetivo, p.datos?.hito].join('|');
   const pideCambio = (que, nombre) => ({ tipo: 'cambio_nuevo', datos: { solicitud: `${que} del plan: ${nombre}`.replace('Agregar del', 'Agregar al') } });
@@ -553,16 +607,16 @@ const Nucleo = (() => {
     },
   };
   // Puerta universal: cualquier herramienta que sepa mandar un POST (Power Automate, Zapier, un formulario) entra por aquí
-  function leerEntrada(cuerpo, parametros = {}) {
+  function leerEntrada(cuerpo, parametros = {}, mapas) {
     let x = null; try { x = JSON.parse(cuerpo); } catch { x = null; }
     if (!x || typeof x !== 'object') x = Object.keys(parametros).length > 1 ? parametros : { texto: String(cuerpo || '') };
     const uno = (...n) => { for (const k of n) if (typeof x[k] === 'string' && x[k].trim()) return x[k]; return ''; };
     if (Array.isArray(x.filas) || Array.isArray(x.value)) {
       const de = limpio(uno('fuente', 'canal', 'channel', 'de', 'from')).slice(0, 30), f = (x.filas || x.value).filter(o => o && typeof o === 'object');
       // «filas» puede ser una lista de listas (la primera, los encabezados) o una lista de objetos, que es lo que manda Power Automate
-      if (f.length && f.every(Array.isArray)) return { tabla: reconocerTabla(f.map(a => a.map(c => limpio(c && typeof c === 'object' ? '' : c)))), de };
+      if (f.length && f.every(Array.isArray)) return { tabla: reconocerTabla(f.map(a => a.map(c => limpio(c && typeof c === 'object' ? '' : c))), mapas), de };
       const cab = [...new Set(f.flatMap(Object.keys))];
-      return { tabla: reconocerTabla([cab, ...f.map(o => cab.map(c => limpio(typeof o[c] === 'object' ? '' : o[c])))]), de };
+      return { tabla: reconocerTabla([cab, ...f.map(o => cab.map(c => limpio(typeof o[c] === 'object' ? '' : o[c])))], mapas), de };
     }
     const texto = sinHtml(uno('texto', 'text', 'mensaje', 'message', 'body', 'cuerpo')).trim();
     if (!texto) return null;
@@ -785,5 +839,5 @@ ${conComillas(enTexto(h), h.proyecto)}`;
   const conAcuse = (d, p) => { const mias = respuestasDe(d, p).filter(m => remiteDe(m) === 'pedida'), u = mias.filter(m => String(m.cuando) >= String(p.enviada || '')).at(-1), t = tardias(d, p).at(-1); const { vistas, confirmado, ...q } = p; return { ...q, ...(p.estado === 'abierta' && u && { recibida: u.cuando }), ...(t && { disputa: remiteDe(t) === 'pedida' ? limpio(t.texto).slice(0, 300) || 'Llegó otra respuesta.' : 'Llegó otro correo sobre esta decisión. El equipo lo está revisando.' }) }; };
   const paraEnlacePatrocinador = d => ({ ...d, peticiones: Object.fromEntries(Object.entries(d.peticiones || {}).map(([k, p]) => [k, conAcuse(d, p)])), decisiones: Object.fromEntries(Object.entries(d.decisiones || {}).map(([k, { cita_correo, ...x }]) => [k, x])), mensajes: {}, propuestas: {}, historial: {}, avisos: {}, permisos: {} });
 
-  return { correoConfirmacion, correoCorreccion, loConfirmado, seCorrigio, condicionTexto, fechaLarga, REGLA_CORREO, letraDe, fechaEn, condicionDe, otrasPeticiones, respuestasDe, tardias, remiteDe, citaDe, conIndicaciones, TOPE_INDICACIONES, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, SIN_ENCABEZADOS, estadoDeTrabajo, fechaIso, importar, compararTabla, claveDePropuesta, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, mensajesPropios, datosQueFaltan, hechosDeLaSemana, hechosParaPatrocinio, queCambio, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
+  return { correoConfirmacion, correoCorreccion, loConfirmado, seCorrigio, condicionTexto, fechaLarga, REGLA_CORREO, letraDe, fechaEn, condicionDe, otrasPeticiones, respuestasDe, tardias, remiteDe, citaDe, conIndicaciones, TOPE_INDICACIONES, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, columnasDe, camposDe, revisarColumnas, mapaDe, recordarMapa, ESTADOS_TABLA, SIN_ENCABEZADOS, estadoDeTrabajo, fechaIso, importar, compararTabla, claveDePropuesta, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, mensajesPropios, datosQueFaltan, hechosDeLaSemana, hechosParaPatrocinio, queCambio, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
 })();

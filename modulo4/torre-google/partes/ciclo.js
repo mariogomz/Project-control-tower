@@ -151,11 +151,13 @@ function leerJira_() {
   const c = propJson_('JIRA', null), r = viaje_(Nucleo.Conector.jira.pedir(c));
   return Nucleo.Conector.jira.leer(r.estado, r.cuerpo);
 }
+// Lo que el equipo dijo de sus columnas en Datos. Si la ficha no se puede leer, se sigue con los nombres conocidos
+function misColumnas_() { try { return tabla_('ficha').filas.principal?.obj.columnas; } catch (e) { return undefined; } }
 function leerHojaTrabajo_() {
   let h; const url = prop_('TABLA_URL');
   try { const l = SpreadsheetApp.openByUrl(url), g = (url.match(/[#&?]gid=(\d+)/) || [])[1]; h = (g && l.getSheets().find(x => String(x.getSheetId()) === g)) || l.getSheets()[0]; }
   catch (e) { throw new Error('La torre no pudo abrir la hoja de trabajo. Revisa el enlace y que la cuenta de la torre tenga acceso.'); }
-  return Nucleo.reconocerTabla(h.getDataRange().getDisplayValues());
+  return Nucleo.reconocerTabla(h.getDataRange().getDisplayValues(), misColumnas_());
 }
 function compararYProponer_(canal, nombre, tabla, { parcial = false, de = '' } = {}) {
   return conCandado_(() => {

@@ -223,4 +223,23 @@ con('decidir: lo que llega después', () => {
   si('con cambios, sí', N.seCorrigio(d, p)); const k = N.correoCorreccion(d, p, 'https://x'); si('dice el antes y el ahora', /Se corrigió/.test(k.asunto) && /Antes decía: «Contratar a una persona más»/.test(k.texto) && /Ahora dice: «No contratar»/.test(k.texto) && /Le toca a Ana/.test(k.texto) && /19 de marzo de 2027/.test(k.texto), k.texto);
   const q = N.correoPeticion(d, { ...d.peticiones.Q2, refs: ['dinero'] }, 'https://x'); si('si se pide por dinero, cita el dinero', /Techo: /.test(q.texto), q.texto);
 });
+con('¿qué es cada columna?: la torre propone, la persona dice y se recuerda', () => {
+  const V = [['Folio', 'Cliente', 'Oportunidad', 'Vendedor', 'Etapa', 'Monto MXN', 'Probabilidad', 'Cierre esperado'], ['F-1', 'Hotel Sol', 'Renovación anual', 'Luis', 'Ganada', '120,000', '60%', '15/02/2027'], ['F-2', 'Clínica', 'Equipo nuevo', 'Marta', 'Negociación', '80,000', '60%', '28/02/2027']];
+  es('sola no la reconoce', N.reconocerTabla(V), null);
+  const c = N.columnasDe(V), de = t => c.cols.find(x => x.titulo === t);
+  es('propone', ['folio', 'oportunidad', 'vendedor', 'etapa', 'cierre esperado', 'cliente', 'monto mxn', 'probabilidad'].map(t => de(t)?.campo), ['clave_externa', 'hito', 'dueno', 'estado', 'fecha', '', '', '']);
+  const m = N.mapaDe('entregas', c.cols, { Ganada: 'hecho', 'Negociación': 'en_curso', Bloqueada: 'inventado' }), r = N.reconocerTabla(V, [m]);
+  es('con lo dicho la lee', [r.tipo, r.filas.length, r.filas[0].hito, r.filas[0].estado_es], ['entregas', 2, 'Renovación anual', 'hecho']); si('un estado inventado no se guarda', !/inventado/.test(JSON.stringify(m)));
+  es('con otro orden, igual', N.reconocerTabla(V.map(f => [...f].reverse()), [m])?.filas[1]?.hito, 'Equipo nuevo');
+  es('sin una columna, igual', N.reconocerTabla(V.map(f => f.filter((_, i) => i !== 5)), [m])?.filas.length, 2);
+  es('con un título arriba, igual', N.reconocerTabla([['Ventas de enero', '', '', '', '', '', '', ''], ...V], [m])?.filas.length, 2);
+  es('otra tabla con una columna igual no toma prestado el mapa', N.reconocerTabla([['Oportunidad', 'Color', 'Forma'], ['x', 'rojo', 'y']], [m]), null);
+  es('las tablas de siempre siguen igual', N.reconocerTabla([['Tarea', 'Estado'], ['Piloto', 'Hecho']], [m]).filas, N.reconocerTabla([['Tarea', 'Estado'], ['Piloto', 'Hecho']]).filas);
+  for (const x of [null, 'x', 7, {}, [null], [{}], [{ tipo: 'nada', cols: {} }], [{ tipo: 'entregas' }], [{ tipo: 'entregas', cols: 'x' }]]) es('mapa roto: ' + JSON.stringify(x), N.reconocerTabla(V, x), null);
+  const m2 = N.mapaDe('entregas', c.cols.map(x => ({ ...x, campo: x.titulo === 'cliente' ? 'hito' : '' }))), dos = N.recordarMapa([m], m2);
+  es('decirlo otra vez reemplaza', dos.length, 1); es('y vale lo último', N.reconocerTabla(V, dos).filas[0].hito, 'Hotel Sol');
+  let muchos = []; for (let i = 0; i < 20; i++) muchos = N.recordarMapa(muchos, { tipo: 'entregas', cols: { ['t' + i]: 'hito' } }); es('guarda las últimas doce', [muchos.length, Object.keys(muchos[0].cols)[0]], [12, 't19']);
+  si('falta el nombre', /Falta decir qué columna es: /.test(N.revisarColumnas('entregas', ['estado', '']))); si('dos iguales', /Dos columnas dicen ser/.test(N.revisarColumnas('entregas', ['hito', 'estado', 'estado']))); es('varias sin usar no estorban', N.revisarColumnas('entregas', ['hito', '', '']), '');
+  es('por otra entrada, igual', N.leerEntrada(JSON.stringify({ filas: V }), {}, [m]).tabla?.filas.length, 2);
+});
 console.log(`${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);
