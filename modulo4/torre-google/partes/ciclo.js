@@ -163,6 +163,10 @@ function compararYProponer_(canal, nombre, tabla, { parcial = false, de = '' } =
     const r = Nucleo.compararTabla(d, tabla, todas[canal] ? { filas: todas[canal].filas } : null, w, { parcial });
     if (r.problema) throw new Error(r.problema);
     let hechas = 0;
+    // lo que la tabla ya no sostiene se retira: la tarea volvió a lo que tiene la torre, regresó o se fue
+    const clave = Nucleo.claveDePropuesta, sinDecidir = claves => Object.values(d.propuestas).filter(p => p.id && p.estado === 'pendiente' && String(p.mensaje || '').startsWith(`${canal}-`) && claves.has(clave(p)));
+    const quitar = viejas => { viejas.forEach(p => { delete d.propuestas[p.id]; }); return viejas.map(p => ({ tipo: 'borrar', col: 'propuestas', id: p.id })); }, nuevasClaves = new Set(r.propuestas.map(x => clave(x.p))), retiradas = quitar(sinDecidir(new Set(r.retirar.filter(k => !nuevasClaves.has(k)))));
+    if (retiradas.length) guardar_(retiradas);
     for (let i = 0; i < r.propuestas.length; i += 25) {
       const tanda = r.propuestas.slice(i, i + 25), cuando = ahora_(), base = `${canal}-${cuando.replace(/\D/g, '')}-`;
       let n = i; while (d.mensajes[base + n]) n++; // dos tablas pueden llegar en el mismo minuto
@@ -170,9 +174,8 @@ function compararYProponer_(canal, nombre, tabla, { parcial = false, de = '' } =
       const { buenas, malas } = Nucleo.proponer(d, m, tanda.map(x => ({ ...x.p, cita: Nucleo.tapar(x.p.cita || '') })), w, cuando);
       if (!buenas.length && !malas.length) continue;
       // lo nuevo sobre la misma tarea reemplaza a lo que seguía sin decidir de la lectura anterior
-      const clave = p => [p.tipo, p.objetivo, p.datos?.hito].join('|'), nuevas = new Set(buenas.map(clave)), viejas = Object.values(d.propuestas).filter(p => p.id && p.estado === 'pendiente' && String(p.mensaje || '').startsWith(`${canal}-`) && nuevas.has(clave(p)));
-      viejas.forEach(p => { delete d.propuestas[p.id]; });
-      guardar_([...viejas.map(p => ({ tipo: 'borrar', col: 'propuestas', id: p.id })), { tipo: 'crear', col: 'mensajes', id: m.id, obj: { ...m, propuestas: buenas.length, estado: buenas.length ? 'leido' : 'sin_nada', detalle: malas.map(x => `${x.tipo}: ${x.por}`).join(' ').slice(0, 600) } }, ...buenas.map(p => ({ tipo: 'crear', col: 'propuestas', obj: { ...p, quien: 'Torre' } }))]);
+      const viejas = quitar(sinDecidir(new Set(buenas.map(clave))));
+      guardar_([...viejas, { tipo: 'crear', col: 'mensajes', id: m.id, obj: { ...m, propuestas: buenas.length, estado: buenas.length ? 'leido' : 'sin_nada', detalle: malas.map(x => `${x.tipo}: ${x.por}`).join(' ').slice(0, 600) } }, ...buenas.map(p => ({ tipo: 'crear', col: 'propuestas', obj: { ...p, quien: 'Torre' } }))]);
       d.mensajes[m.id] = m; buenas.forEach((p, k) => { d.propuestas[`_${i}_${k}`] = p; });
       hechas += buenas.length;
     }
@@ -181,7 +184,7 @@ function compararYProponer_(canal, nombre, tabla, { parcial = false, de = '' } =
     if (JSON.stringify([r.memoria.filas, sueltas]) !== JSON.stringify([todas[canal]?.filas, todas[canal]?.sueltas])) { todas[canal] = { filas: r.memoria.filas, sueltas }; ponerInterno_('memoria_tabla', todas); }
     MEM.cuenta = { leidos: 0, detenidos: 0, propuestas: 0, ...MEM.cuenta }; MEM.cuenta.propuestas += hechas;
     const fuera = [...new Set(r.fuera || [])], cuales = fuera.length ? ` (${fuera.slice(0, 5).map(x => `«${x}»`).join(', ')}${fuera.length > 5 ? '…' : ''})` : '';
-    return `Leyó ${Motor.plural(r.leidas, 'tarea', 'tareas')}: ${r.enPlan} ${r.enPlan === 1 ? 'está' : 'están'} en el plan${r.leidas > r.enPlan ? ` y ${r.leidas - r.enPlan} no${cuales}` : ''}.${hechas ? ` ${hechas === 1 ? 'Un cambio' : `${hechas} cambios`} por revisar.` : ''}${tabla.faltan ? ' Solo se leyeron las 100 más recientes.' : ''}${r.avisos?.length ? ` ${r.avisos.slice(0, 4).join(' ')}` : ''}${tabla.sinUsar?.length ? ` No usa ${tabla.sinUsar.length === 1 ? 'la columna' : 'las columnas'} ${tabla.sinUsar.slice(0, 8).join(', ')}${tabla.sinUsar.length > 8 ? '…' : ''}.` : ''}`;
+    return `Leyó ${Motor.plural(r.leidas, 'tarea', 'tareas')}: ${r.enPlan} ${r.enPlan === 1 ? 'está' : 'están'} en el plan${r.leidas > r.enPlan ? ` y ${r.leidas - r.enPlan} no${cuales}` : ''}.${hechas ? ` ${hechas === 1 ? 'Un cambio' : `${hechas} cambios`} por revisar.` : ''}${retiradas.length ? ` ${retiradas.length === 1 ? 'Se retiró una propuesta' : `Se retiraron ${retiradas.length} propuestas`} que la tabla ya no sostiene.` : ''}${tabla.faltan ? ' Solo se leyeron las 100 más recientes.' : ''}${r.avisos?.length ? ` ${r.avisos.slice(0, 4).join(' ')}` : ''}${tabla.sinUsar?.length ? ` No usa ${tabla.sinUsar.length === 1 ? 'la columna' : 'las columnas'} ${tabla.sinUsar.slice(0, 8).join(', ')}${tabla.sinUsar.length > 8 ? '…' : ''}.` : ''}`;
   });
 }
 

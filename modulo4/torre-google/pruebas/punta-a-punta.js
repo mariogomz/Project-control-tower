@@ -64,6 +64,13 @@ const hilo = m.llega({ de: 'eva@x.mx', asunto: 'Pruebas', texto: 'Uno' }); m.pas
 const hs = uno(abrir().hitos); m.libro('plan-1', 'Plan del equipo', ['Tareas']).hojas[0].celdas = [['Tarea', 'Estado', 'Responsable'], [hs[0].hito, 'Bloqueada', 'Ana'], ['Tarea que la torre no conoce', 'En curso', 'Eva']];
 t = menu('menuTabla', 'https://docs.google.com/spreadsheets/d/plan-1/edit'); m.pasar(6); d = abrir(); console.log('  tabla:', t); ok(uno(d.propuestas).some(x => x.fuente && /tabla de trabajo/i.test(x.fuente) || x.objetivo === hs[0].id), 'tabla propone', uno(d.propuestas).slice(1));
 const np = uno(d.propuestas).length; m.pasar(15); ok(uno(abrir().propuestas).length === np, 'tabla no repite', uno(abrir().propuestas).length - np);
+// 5b. varias tareas nuevas no se borran entre sí, y lo que la tabla deja de sostener se retira
+{ const hoja = m.e.libros?.['plan-1']?.hojas?.[0] || m.libro('plan-1').hojas[0], base = hoja.celdas.map(f => [...f]), solic = () => uno(abrir().propuestas).filter(p => p.estado === 'pendiente' && p.tipo === 'cambio_nuevo' && /del plan|al plan/.test(p.datos.solicitud)).map(p => p.datos.solicitud).sort();
+  hoja.celdas = [...base, ['Nueva uno', 'En curso', 'Eva']]; m.pasar(15); hoja.celdas = [...hoja.celdas, ['Nueva dos', 'En curso', 'Eva'], ['Nueva tres', 'Pendiente', 'Ana']]; m.pasar(15);
+  ok(solic().join() === 'Agregar al plan: Nueva dos,Agregar al plan: Nueva tres,Agregar al plan: Nueva uno', 'tres tareas nuevas, tres propuestas', solic());
+  hoja.celdas = [...base, ['Nueva dos', 'En curso', 'Eva']]; m.pasar(15); ok(solic().join() === 'Agregar al plan: Nueva dos', 'borradas de la hoja: se retiran, sin pedir quitarlas del plan', solic());
+  hoja.celdas = [base[0], base[2], ['Nueva dos', 'En curso', 'Eva']]; m.pasar(15); ok(solic().includes(`Quitar del plan: ${hs[0].hito}`) && solic().length === 2, 'quitar y agregar conviven', solic());
+  hoja.celdas = [base[0], base[2]]; m.pasar(15); hoja.celdas = base; m.pasar(15); ok(!solic().length, 'todo volvió a su lugar: nada por decidir', solic()); }
 // 6. Jira, Slack, Teams, entrada
 red.jira.push({ key: 'FARO-7', fields: { summary: hs[1].hito, status: { name: 'Done', statusCategory: { key: 'done' } }, assignee: null, updated: '2027-01-20T10:00:00.000-0600' } });
 t = menu('menuJira', 'https://faro.atlassian.net', 'ana@ejemplo.mx', 'token-12345678', 'FARO'); console.log('  jira:', t, '·', red.pedidas.filter(x => /atlassian/.test(x.url)).at(-1)?.url.slice(0, 120)); m.pasar(6); ok(/faro\.atlassian/.test(m.e.props.JIRA || ''), 'jira guardado', t);
