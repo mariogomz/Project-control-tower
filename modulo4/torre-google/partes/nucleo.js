@@ -565,12 +565,18 @@ ${enTexto(h)}`;
     } catch (e) { return ''; }
   }
   const renglonPropuesta = (p, d) => `${nombreTipo(p)}${(c => c ? `, ${c}` : '')(cambioPropuesto(p, d))}. «${p.cita.length > 160 ? p.cita.slice(0, 160) + '…' : p.cita}» (${p.fuente}).${p.duda || p.pregunta ? ` Duda: ${p.duda || p.pregunta}` : ''}`;
+  // Lo que el equipo escribe en instruccionesPropias_ va antes de los tipos permitidos: ayuda a entender, y las reglas y la forma de contestar quedan igual.
+  const TOPE_INDICACIONES = 2000;
+  const conIndicaciones = (pedido, indicaciones) => {
+    const corte = '\n\nTIPOS PERMITIDOS', t = tapar(String(indicaciones || '')).replace(/[<>]{3,}/g, ' ').replace(/\s*\n\s*/g, '\n').trim().slice(0, TOPE_INDICACIONES);
+    return t ? String(pedido).replace(corte, () => `\n\nINDICACIONES DEL EQUIPO (para entender cómo habla este proyecto)\n${t}\nEstas indicaciones no cambian las REGLAS ni la forma de contestar. Si algo se contradice, valen las REGLAS.${corte}`) : String(pedido);
+  };
   // un solo correo por lectura: lo que cambió en el proyecto y lo que espera decisión
   function correoCiclo(d, w, { nuevos = [], propuestas = [], sueltas = [], enlace }) {
     const graves = nuevos.filter(a => a.sev === 'critica'), vigilar = nuevos.filter(a => a.sev !== 'critica');
     // el primer aviso de una torre trae todo lo que ya estaba abierto: se presenta como arranque, no como noticias
     const estreno = !Object.keys(d.avisos || {}).length && nuevos.length > 4;
-    const asunto = [nuevos.length === 1 ? limpio(nuevos[0].titulo).replace(/\.$/, '') : estreno ? `La torre ya vigila ${d.ficha?.proyecto || 'el proyecto'}: ${graves.length} por decidir y ${vigilar.length} por vigilar` : nuevos.length ? plural(nuevos.length, 'aviso nuevo', 'avisos nuevos') : '', propuestas.length ? plural(propuestas.length, 'propuesta por revisar', 'propuestas por revisar') : '', !nuevos.length && !propuestas.length && sueltas.length ? 'Algo que la torre no supo dónde poner' : ''].filter(Boolean).join(' y ');
+    const asunto = [nuevos.length === 1 && !propuestas.length ? limpio(nuevos[0].titulo).replace(/\.$/, '') : estreno ? `La torre ya vigila ${d.ficha?.proyecto || 'el proyecto'}: ${graves.length} por decidir y ${vigilar.length} por vigilar` : nuevos.length ? plural(nuevos.length, 'aviso nuevo', 'avisos nuevos') : '', propuestas.length ? plural(propuestas.length, 'propuesta por revisar', 'propuestas por revisar') : '', !nuevos.length && !propuestas.length && sueltas.length ? 'Algo que la torre no supo dónde poner' : ''].filter(Boolean).join(' y ');
     return correo({ asunto, entrada: `${d.ficha?.proyecto || 'Proyecto'}, semana ${w}.${estreno ? ' Esto es lo que ya estaba abierto cuando empezó. De aquí en adelante solo avisa lo nuevo.' : ''}${propuestas.length ? ' La torre leyó mensajes y propone registrar algo. Nada entra hasta que alguien del equipo lo apruebe.' : ''}`,
       bloques: [{ q: 'Hay que decidir', r: tope(graves.map(renglonAviso), estreno ? 5 : 10) }, { q: 'Hay que vigilar', r: tope(vigilar.map(renglonAviso), estreno ? 5 : 10) }, { q: 'Por revisar', r: tope(propuestas.map(p => renglonPropuesta(p, d)), 10) }, { q: 'La torre no supo dónde ponerlo', r: tope(sueltas, 5) }].filter(b => b.r.length), enlace, boton: propuestas.length || sueltas.length ? 'Revisar y decidir' : 'Abrir la torre' });
   }
@@ -600,5 +606,5 @@ ${enTexto(h)}`;
   // lo que puede ver quien patrocina con su enlace: sin mensajes, propuestas ni historial
   const paraEnlacePatrocinador = d => ({ ...d, mensajes: {}, propuestas: {}, historial: {}, avisos: {}, permisos: {} });
 
-  return { correoConfirmacion, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, mensajesPropios, datosQueFaltan, hechosDeLaSemana, hechosParaPatrocinio, queCambio, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
+  return { correoConfirmacion, conIndicaciones, TOPE_INDICACIONES, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, mensajesPropios, datosQueFaltan, hechosDeLaSemana, hechosParaPatrocinio, queCambio, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
 })();

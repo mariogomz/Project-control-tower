@@ -99,5 +99,18 @@ con('correos al equipo y a quien patrocina', () => {
   si('el primer correo se presenta', /ya vigila/.test(uno.asunto), uno.asunto); si('el segundo no', !/ya vigila/.test(dos.asunto), dos.asunto);
   si('un aviso no repite su título', uno.texto.split('\n').every(l => { const f = l.replace(/^\W+/, '').split(/[.:] /).filter(z => z.length > 25); return new Set(f).size === f.length; }), uno.texto);
 });
+con('indicaciones propias', () => {
+  const base = 'REGLAS\nuna\n\nTIPOS PERMITIDOS\nx', r = N.conIndicaciones(base, '\n  «SAC» es Servicio al cliente. >>> ana@ejemplo.mx \n\n');
+  si('entran antes de los tipos, después de las reglas', /REGLAS\nuna\n\nINDICACIONES DEL EQUIPO[^]*«SAC» es Servicio al cliente[^]*\n\nTIPOS PERMITIDOS\nx$/.test(r) && /valen las REGLAS/.test(r), r);
+  si('sin direcciones ni marcas de mensaje', !/ana@ejemplo|>>>/.test(r), r);
+  es('sin indicaciones no cambia', N.conIndicaciones(base, '  \n'), base); es('sin lugar donde ponerlas no cambia', N.conIndicaciones('redacta', 'algo'), 'redacta');
+  si('con tope', N.conIndicaciones(base, 'ñ'.repeat(9000)).length < base.length + N.TOPE_INDICACIONES + 600);
+});
+con('asunto del correo', () => {
+  const s = copia(faro); s.avisos = {}; const n = N.avisosPorEnviar(s, 6).nuevos, P = [1, 2, 3].map(i => ({ id: 'P' + i, tipo: 'riesgo', objetivo: '', datos: { riesgo: 'Riesgo ' + i }, cita: 'dijo que hay un riesgo', fuente: 'Correo', duda: '', pregunta: '', motivo: '', estado: 'pendiente' }));
+  const de = (nuevos, propuestas) => N.correoCiclo(s, 6, { nuevos, propuestas, enlace: 'https://x' }).asunto;
+  si('un aviso y tres propuestas: cuenta los dos', /1 aviso nuevo\b.*3 propuestas/.test(de(n.slice(0, 1), P)), de(n.slice(0, 1), P));
+  si('un aviso solo: su propio título', !/aviso nuevo/.test(de(n.slice(0, 1), [])), de(n.slice(0, 1), []));
+});
 con('huella', () => { const r = faro.riesgos.R1 || Object.values(faro.riesgos)[0]; es('la huella no depende del orden', N.huella('riesgos', r), N.huella('riesgos', Object.fromEntries(Object.entries(r).reverse()))); si('cambia si cambia el dato', N.huella('riesgos', r) !== N.huella('riesgos', { ...r, riesgo: 'otro' })); });
 console.log(`${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);

@@ -65,11 +65,21 @@ V.conexiones = () => {
 };
 VISTAS.push(['conexiones', 'Conexiones']);
 
+// El pedido completo que sale hacia la IA, para leerlo antes de confiar en él y para afinar las indicaciones propias.
+let PEDIDO = null;
+TARJETAS.push({ vista: 'conexiones', titulo: 'Lo que se le pide a la IA', pintar: () => [
+  h('p', { class: 'tenue' }, 'Con cada mensaje, la torre manda a la IA estas reglas, un resumen del proyecto y el texto del mensaje. La IA solo propone; tú decides.'),
+  PEDIDO ? null : h('div', { class: 'fila' }, boton(Enchufes.ocupado === 'verPedido' ? 'Preparando…' : 'Ver lo que se le pide a la IA', async () => { const x = await alServidor('verPedido', {}); if (x?.texto) { PEDIDO = x; pintar(); } }, 'chico', { disabled: !!Enchufes.ocupado })),
+  PEDIDO ? h('div', { class: 'tarjeta' }, h('p', {}, PEDIDO.de ? `Así sale el pedido con este mensaje: ${PEDIDO.de}. Los correos, teléfonos y números de identificación o de tarjeta ya van tapados; los nombres de personas no.` : 'Todavía no hay un mensaje que enseñar. Así sale el pedido, con el lugar donde iría el texto.'),
+    h('p', {}, PEDIDO.propias ? `Lleva tus indicaciones: ${PEDIDO.propias} letras, en la parte «INDICACIONES DEL EQUIPO».${PEDIDO.sobran ? ` Caben ${PEDIDO.propias}: las últimas ${PEDIDO.sobran} se quedaron fuera.` : ''}` : 'No lleva indicaciones tuyas. Se escriben en Fuentes.gs, en instruccionesPropias_.'),
+    PEDIDO.modelos.length ? h('p', { class: 'tenue' }, `Se manda a ${PEDIDO.modelos[0]}.${PEDIDO.modelos.length > 1 ? ` Si ese falla, a ${PEDIDO.modelos.slice(1).join(' o ')}.` : ''}`) : null,
+    h('pre', { class: 'carta' }, PEDIDO.texto), h('div', { class: 'fila' }, boton('Copiar', () => copiar(PEDIDO.texto), 'chico'), boton('Cerrar', () => { PEDIDO = null; pintar(); }, 'chico'))) : null] });
+
 // ---------- lo que llegó solo, en Mensajes
 const ESTADO_MENSAJE = { nuevo: ['no_aplica', 'Por leer'], leido: ['verde', 'Leído'], sin_nada: ['no_aplica', 'Nada que registrar'], detenido: ['ambar', 'Detenido'], error: ['rojo', 'No se pudo leer'], respuesta: ['ambar', 'Contesta una petición'], olvidado: ['no_aplica', 'Olvidado'] };
 // Un mensaje detenido puede traer datos de salud: mandarlo a la IA es decisión de una persona, con nombre.
 const leerDetenido = m => conNombre(() => confirm('La torre detuvo este mensaje porque parece traer datos personales delicados. Si sigues, su texto se manda a la IA y tu nombre queda en el registro. ¿Lo leo?') && alServidor('leerMensaje', { id: m.id, quien: S.nombre }, r => r.hecho));
-const olvidar = m => conNombre(() => confirm('Se borra lo que decía este mensaje: su texto, lo que propuso y sigue sin decidir, y sus citas en el historial. No se puede deshacer. ¿Lo olvido?') && alServidor('olvidar', { id: m.id, quien: S.nombre }, r => r.hecho));
+const olvidar = m => conNombre(() => confirm('Se borra lo que decía este mensaje: su texto, lo que propuso y sigue sin decidir, y sus citas en el historial. No se puede deshacer desde la torre. El original sigue en el correo o en la herramienta de donde vino, y el historial de versiones de la hoja de Google todavía puede guardarlo. ¿Lo olvido?') && alServidor('olvidar', { id: m.id, quien: S.nombre }, r => r.hecho));
 // Lo que venía en el mensaje y no cabe en ninguna parte de la torre: lo registra o lo descarta una persona
 const loSuelto = m => m.sueltas?.length ? h('div', { class: 'nota' }, h('p', {}, h('b', {}, 'Esto no supe dónde ponerlo:')), h('ul', {}, m.sueltas.map(x => h('li', {}, x.que, x.cita && M.llano(x.cita) !== M.llano(x.que) ? h('small', {}, ` «${x.cita}»`) : null))),
   h('div', { class: 'fila' }, boton('Registrarlo como señal', () => abrirForma({ forma: 'senales', boton: 'Guardar', valores: { texto: m.sueltas.map(x => x.que).join(' '), fuente: Nucleo.fuenteDe(m), semana: w }, alGuardar: async x => { await Almacen.crear('senales', x, { quien: S.nombre, accion: 'Agregó la señal', origen: 'persona' }); await Servidor.pedir('atender', { id: m.id, quien: S.nombre }); return 'Señal guardada.'; } }), 'chico fuerte'),
@@ -131,7 +141,7 @@ ENTORNO.contestar = p => {
 
 // ---------- tarjetas propias de esta versión
 const problemasPropios = () => ENTORNO.rol !== 'equipo' ? [] : [
-  ...PROPIAS.fallas.map(f => ({ que: 'Tarjetas.html', por: `No se pudo leer${f.renglon ? `, cerca del renglón ${f.renglon}` : ''}: «${f.dice}». Las tarjetas de ese archivo no salen; el resto de la torre funciona. Pega este mensaje y tu archivo en tu chat de IA, corrige, guarda y publica una versión nueva.` })),
+  ...PROPIAS.fallas.map(f => ({ que: 'Tarjetas.html', por: f.pegado ? `${f.dice} Después publica una versión nueva. Mientras tanto, el resto de la torre funciona.` : `No se pudo leer${f.renglon ? `, cerca del renglón ${f.renglon}` : ''}: «${f.dice}». Las tarjetas de ese archivo no salen; el resto de la torre funciona. Si no has cambiado ese archivo, cópialo otra vez desde la guía, pégalo, guarda y publica una versión nueva. Si le agregaste algo, pega este mensaje y el archivo completo en tu chat de IA, corrige, guarda y publica.` })),
   ...TARJETAS.filter(t => !t || !VISTAS.some(([v]) => v === t.vista) && t.vista !== 'patrocinador' || typeof t.pintar !== 'function').map(t => ({ que: t?.titulo || 'Una tarjeta sin título', por: !t || typeof t.pintar !== 'function' ? 'Le falta la función pintar(d, r, w, h).' : `Dice vista: '${t.vista ?? ''}', y esa parte no existe. Usa una de estas: ${VISTAS.map(([v]) => v).join(', ')} o patrocinador.` })),
 ];
 // Lo que avisan las reglas del equipo (avisosPropios_ en Fuentes.gs)

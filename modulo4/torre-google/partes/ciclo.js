@@ -136,6 +136,13 @@ const llamarPropia_ = (cual, que, hacer) => {
 };
 const fuentesDeExtras_ = () => typeof fuentesPropias_ === 'function' ? (llamarPropia_('extras', 'fuentesPropias_', fuentesPropias_) || []).filter(f => f && f.nombre && typeof f.leer === 'function') : [];
 const avisosDeExtras_ = (d, w) => typeof avisosPropios_ === 'function' ? llamarPropia_('reglas', 'avisosPropios_', () => avisosPropios_(d, Motor.conHistoria(d, w), w)) : [];
+// Lo que el equipo quiere que la IA sepa al leer. Si falla, el mensaje se lee igual, sin esas indicaciones.
+function indicaciones_() {
+  if (typeof instruccionesPropias_ !== 'function') return '';
+  const t = llamarPropia_('indicaciones', 'instruccionesPropias_', () => { const x = instruccionesPropias_(); if (x && typeof x !== 'string') throw new Error('debe devolver un texto entre comillas'); return [x || '']; });
+  return t ? t[0] : '';
+}
+const pedidoDeMensaje_ = (d, m, w) => Nucleo.conIndicaciones(Motor.instruccionIA(d, `${m.asunto ? `Asunto: ${m.asunto}\n` : ''}${m.texto}`, Nucleo.fuenteDe(m), w), indicaciones_());
 
 // ---------- tablas de trabajo: Jira, otra hoja de Google o una tabla que manda Power Automate
 function leerJira_() {
@@ -196,9 +203,8 @@ function leerMensaje_(id, { forzar = false, quien = '' } = {}) {
   let propuestas, texto = m.texto;
   if (directa) { propuestas = directa.propuestas; texto = directa.texto; }
   else {
-    const fuente = Nucleo.fuenteDe(m);
     let t;
-    try { t = ia_(Motor.instruccionIA(d, `${m.asunto ? `Asunto: ${m.asunto}\n` : ''}${m.texto}`, fuente, w)); propuestas = Motor.leerRespuestaIA(t); }
+    try { t = ia_(pedidoDeMensaje_(d, m, w)); propuestas = Motor.leerRespuestaIA(t); }
     catch (e) {
       if (e.sinLlave || e.limite || e.llave) { if (m.detalle !== nota + e.message) cierra({ detalle: nota + e.message }); throw e; }     // no cuenta como intento: el mensaje no tiene la culpa
       const n = (m.intentos || 0) + 1;
