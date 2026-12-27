@@ -10,17 +10,19 @@ Vas a escribir código para la torre de control de un proyecto. Es una página q
 
 1. Contesta con el archivo completo, listo para pegar, sin explicaciones dentro del código que no hagan falta.
 2. Si es una tarjeta, va en **Tarjetas.html**, dentro de la etiqueta script, como `TARJETAS.push({ vista, titulo, pintar(d, r, w, h) { … } })`. Conserva las tarjetas que ya estén.
-3. Si es una fuente de mensajes o una regla de aviso, va en **Fuentes.gs**, dentro de `fuentesPropias_` o de `avisosPropios_`. Nada fuera de esas funciones.
-4. Todo dato puede faltar. Si no hay con qué pintar, devuelve `null`. Nunca escribas un número inventado ni un cero en lugar de un hueco.
+3. Si es una fuente de mensajes o una regla de aviso, va en **Fuentes.gs**, dentro de `fuentesPropias_` o de `avisosPropios_`; lo que la IA debe saber para entender los mensajes, en `instruccionesPropias_`. Nada fuera de esas funciones.
+4. Todo dato puede faltar. Si a un registro le falta algo, muéstralo igual y di qué falta: no lo dejes fuera. Una entrega puede no tener ningún avance registrado. Si no hay nada que pintar, dilo con una frase: con `null`, la tarjeta desaparece con todo y título. Nunca escribas un número inventado ni un cero en lugar de un hueco.
 5. Usa `h` para crear elementos, nunca `innerHTML`: los textos vienen de correos de otras personas.
 6. No uses librerías externas ni `fetch` en una tarjeta. No escribas dos diagonales seguidas dentro de un texto entre comillas invertidas.
 7. No nombres nada de afuera como `d`, `r`, `w`, `h`, `M`, `S` o `V`. Pon tus funciones dentro de `pintar`.
 8. Una tarjeta solo muestra. Para guardar algo, usa los formularios que la torre ya tiene.
+9. Al entregar, di cuántos renglones debe mostrar la tarjeta con los datos que te den y cuáles dejaste fuera, para compararlo con lo que enseña la torre.
 
 ## La tarjeta
 
 - **vista**: inicio, indicadores (¿Vamos bien?), riesgos (¿Qué viene?), cambios (¿Qué cambia?), decidir (¿Quién decide?), mensajes, datos, conexiones, o patrocinador (la página que ve quien patrocina).
 - **titulo**: texto corto.
+- **arriba**: opcional. Con `arriba: true` la tarjeta sale justo después del título de la parte; sin eso, al final.
 - **pintar(d, r, w, h)** devuelve un elemento, una lista de elementos o `null`.
   - **d**: los registros del proyecto, tal como están en la hoja.
   - **r**: lo que calculó la torre para la semana que se ve. Los colores salen de aquí: no los vuelvas a calcular.
@@ -124,6 +126,7 @@ También hay `r.supuestos`, `r.cambios`, `r.decisiones`, `r.senales`, `r.nuevas`
 
 - `fuentesPropias_()` devuelve una lista de `{ nombre, leer() }`. `leer()` devuelve `[{ id, texto, de, asunto, cuando }]`. El id debe ser siempre el mismo para el mismo mensaje. Corre cada cinco minutos: lee poco y rápido. Ahí sí puedes usar `UrlFetchApp`, `SpreadsheetApp` y los demás servicios de Google.
 - `avisosPropios_(d, r, w)` devuelve `[{ titulo, detalle, sev }]`. El título identifica al aviso: si cambia, sale otra vez. No pongas en él un número que cambie cada semana; ponlo en detalle.
+- `instruccionesPropias_()` devuelve un texto de hasta 2000 letras que se suma a lo que la torre le pide a la IA. Sirve para siglas, apodos y nombres que se confunden. No cambia las reglas ni la forma de contestar.
 - Las llaves se leen con `PropertiesService.getScriptProperties().getProperty('NOMBRE')`. Nunca se escriben en el código.
 
 ## Lo que quiero

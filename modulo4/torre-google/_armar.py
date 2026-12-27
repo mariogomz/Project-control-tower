@@ -58,7 +58,7 @@ def a_html(md, textos):
         m = re.fullmatch(r'`para-pegar/([^`]+)`', c)
         if not m: return f'<{etiqueta}>{en_linea(c)}</{etiqueta}>'
         t = textos[m[1]].rstrip('\n').split('\n')
-        return (f'<td><button data-copia="{m[1]}">Copiar {m[1].split(".")[0]}</button><small>{len(t):,} renglones. El último dice:<br><code>{html.escape(t[-1].strip()[:60])}</code></small></td>')
+        return (f'<td><button data-copia="{m[1]}">Copiar {m[1].split(".")[0]}</button><small>Empieza con:<br><code>{html.escape(t[0].strip()[:60])}</code><br>Termina con:<br><code>{html.escape(t[-1].strip()[:60])}</code><br>El último número a la izquierda es {len(t) + 1}, en un renglón vacío.</small></td>')
     for b in bloques:
         l = b.split('\n')
         if m := re.match(r'(#+) (.*)', l[0]):
