@@ -146,7 +146,7 @@ TARJETAS.push({
   vista: 'inicio', titulo: 'Avisos de tus reglas',
   pintar(d, r, w, h) {
     const x = M.lista(d.avisos).filter(a => a.estado === 'activo' && String(a.clave).startsWith('propio-')); if (!x.length) return null;
-    return h('ul', { class: 'lista' }, x.map(a => h('li', {}, marca(a.sev === 'critica' ? 'rojo' : 'ambar', a.sev === 'critica' ? 'Urge' : 'Atención'), h('div', {}, a.titulo))));
+    return h('ul', { class: 'lista' }, x.map(a => h('li', {}, marca(a.sev === 'critica' ? 'rojo' : 'ambar', a.sev === 'critica' ? 'Urge' : 'Atención'), h('div', {}, a.titulo, M.vacio(a.semana) ? null : h('p', { class: 'tenue' }, `Aviso de la semana ${a.semana}`)))));
   },
 });
 const Pegado = { texto: '', tabla: null, plan: null, error: '', pisar: false };
