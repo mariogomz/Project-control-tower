@@ -35,6 +35,7 @@ let bien = 0, mal = 0; const que = (n, v, d = '') => { v ? bien++ : mal++; if (!
     // ---------- la torre
     const abrir = async (dir, ancho = 1280) => { const c = await b.newContext({ viewport: { width: ancho, height: 850 }, deviceScaleFactor: fotos ? 2 : 1 }), g = await c.newPage(); g.setDefaultTimeout(8000); paginas.push(g); g.on('pageerror', e => errores.push('torre: ' + e.message)); g.on('console', m => m.type() === 'error' && !/favicon|404/.test(m.text()) && errores.push('consola: ' + m.text())); await g.goto(dir.replace(/^https?:\/\/[^/]+.*?(?=\/exec)/, base)); return [g, g.frameLocator('#f')]; };
     const [g, f] = await abrir(equipo); await f.locator('h1,h2').first().waitFor(); await foto(g, '4-vacia');
+    { const q = f.locator('details', { hasText: '¿Qué es el bloque POS?' }).first(); await q.locator('summary').click(); que('explica qué es el bloque POS', (await q.innerText()).length > 150, await q.innerText()); await foto(g, '4b-bloque'); await q.locator('summary').click(); }
     await require('./pagina-uso.js')({ que, f, g, op, abrir, foto, jefe, equipo, errores, p, menu, cierra, d });
     await require('./pagina-inicio.js')({ que, g, f, base, op, equipo });
   } catch (e) { que('la prueba llegó al final', false, e.message); await foto(p, 'falla'); if (paginas[0]) await foto(paginas[0], 'falla-torre'); }

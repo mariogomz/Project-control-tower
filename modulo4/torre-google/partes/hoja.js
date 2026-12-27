@@ -178,6 +178,7 @@ function cuadrar_(col, t) {
     t.filas[id] = f; t.orden.push(id); escribir.push(f);
   }
   for (const f of escribir) {
+    if (f.antes) f.obj = marcarAMano_(col, f.antes, f.obj);
     f.obj._v = (f.obj._v || 0) + 1; f.tocada = false;
     if (col !== 'propuestas') apuntes.push({ quien: 'Alguien en la hoja', accion: f.nueva ? 'Agregó una fila en la hoja' : 'Cambió en la hoja', origen: 'hoja', coleccion: col, objetivo: f.obj.id, antes: f.antes || null, despues: sinMarcas_(f.obj) });
   }
@@ -187,6 +188,14 @@ function cuadrar_(col, t) {
   if (quitar.length) t = leerPestana_(col);
   t.porArreglar = []; t.repetidas = t.repetidas.filter(f => !f.obj._v);
   return t;
+}
+// Un dato que salió de un mensaje y alguien cambió en la hoja ya no dice lo que decía su fuente: se marca, y la cita se queda solo en el historial.
+function marcarAMano_(col, antes, obj) {
+  const MARCA = 'Cambiado a mano en la hoja; ya no coincide con su fuente', igual = k => String(antes[k] ?? '') === String(obj[k] ?? '');
+  if (col === 'propuestas' || !antes.cita || !igual('cita') || !igual('fuente') || String(obj.fuente || '').startsWith(MARCA)) return obj;
+  if (Object.keys({ ...antes, ...obj }).every(k => k.startsWith('_') || JSON.stringify(antes[k] ?? '') === JSON.stringify(obj[k] ?? ''))) return obj;
+  const { cita, ...x } = obj;
+  return Nucleo.ESQUEMA[col].fuente ? { ...x, fuente: antes.fuente ? `${MARCA}: ${antes.fuente}` : MARCA } : x;
 }
 const copia_ = x => x === null || x === undefined ? null : JSON.parse(JSON.stringify(x));
 function sinMarcas_(o) { const x = { ...o }; for (const k of Object.keys(x)) if (k.startsWith('_')) delete x[k]; return x; }

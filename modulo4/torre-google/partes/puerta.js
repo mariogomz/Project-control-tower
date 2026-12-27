@@ -4,6 +4,9 @@ const rolDe_ = k => k && k === prop_('CLAVE_EQUIPO') ? 'equipo' : k && k === pro
 const pagina_ = html => HtmlService.createHtmlOutput(html).setTitle('Torre de control').addMetaTag('viewport', 'width=device-width, initial-scale=1').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 const cartel_ = (titulo, texto) => pagina_(`<!DOCTYPE html><html lang="es"><head><base target="_top"></head><body style="font:18px/1.5 system-ui,sans-serif;max-width:34em;margin:12vh auto;padding:0 1.5em;color:#1f1d2b"><h1 style="font-size:1.6em">${titulo}</h1><p>${texto}</p></body></html>`);
 
+const sinEtiquetas_ = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+// Si a los doce segundos la página sigue en su primer renglón, su código no corrió: se dice qué hacer en vez de dejar esperando.
+const SI_NO_ABRE_ = `setTimeout(function () { var c = document.querySelector('#vista .cargando'); if (c && /^Abriendo los datos/.test(c.textContent)) c.textContent = 'La página no terminó de abrir. En Apps Script, abre «Tarjetas», bórralo todo, cópialo otra vez desde la guía, pégalo, guarda y publica una versión nueva. Si sigue igual, haz lo mismo con «Pagina».'; }, 12000);`;
 function doGet(e) {
   MEM = {};
   const p = (e && e.parameter) || {}, url = ScriptApp.getService().getUrl() || '';
@@ -11,12 +14,16 @@ function doGet(e) {
   if (/\/exec$/.test(url) && url !== prop_('URL')) ponerProp_('URL', url);
   const rol = rolDe_(p.k);
   if (!rol) return p.k ? cartel_('Este enlace ya no sirve', 'La clave que trae cambió o está incompleta. Pide el enlace nuevo a quien instaló la torre: está en la hoja de Google, en <b>Torre de control › Ver mis enlaces</b>.')
-    : cartel_('Esta es la torre del equipo', `<span id="no">Los avisos llegan sin clave para que un correo reenviado no abra la torre a cualquiera. Entra una vez con tu enlace del equipo y este navegador lo recordará. ¿No lo tienes? Pídelo a quien instaló la torre: está en la hoja de Google, en <b>Torre de control › Ver mis enlaces</b>.</span><a id="si" hidden target="_top" style="display:inline-block;padding:.7em 1.4em;border-radius:.5em;background:#4b3fbf;color:#fff;text-decoration:none">Abrir la torre</a><script>try { const k = localStorage.getItem('torre-enlace'), a = document.getElementById('si'); if (k) { a.href = ${JSON.stringify(prop_('URL') || url)} + '?k=' + encodeURIComponent(k) + ${JSON.stringify(/^[a-z]+$/.test(p.v || '') ? `&v=${p.v}` : '')}; a.hidden = false; document.getElementById('no').hidden = true; } } catch (e) {}</script>`);
+    : cartel_('<span id="t">Este navegador todavía no tiene tu enlace</span>', `<span id="no">Ábrela una vez con tu enlace del equipo y este navegador lo recordará; desde ahí los botones de los avisos ya entran. ¿No lo tienes? Pídelo a quien instaló la torre: está en la hoja de Google, en <b>Torre de control › 4. Ver mis enlaces</b>. Si ya lo habías abierto en otro teléfono, computadora o navegador, aquí hay que abrirlo otra vez.<br><small>Los avisos llegan sin la clave para que un correo reenviado no abra la torre a cualquiera.</small></span><a id="si" hidden target="_top" style="display:inline-block;padding:.7em 1.4em;border-radius:.5em;background:#4b3fbf;color:#fff;text-decoration:none">Abrir la torre</a><script>try { const k = localStorage.getItem('torre-enlace'), a = document.getElementById('si'); if (k) { a.href = ${JSON.stringify(prop_('URL') || url)} + '?k=' + encodeURIComponent(k) + ${JSON.stringify(/^[a-z]+$/.test(p.v || '') ? `&v=${p.v}` : '')}; a.hidden = false; document.getElementById('no').hidden = true; document.getElementById('t').textContent = 'Esta es la torre del equipo'; } } catch (e) {}</script>`);
   const inicio = JSON.stringify({ rol, k: p.k, vista: String(p.v || '').replace(/[^a-z]/g, ''), url: prop_('URL') }).replace(/</g, '\\u003c');
-  let html = HtmlService.createHtmlOutputFromFile('Pagina').getContent().replace('/*INICIO*/null', () => inicio), extras = '';
-  try { extras = HtmlService.createHtmlOutputFromFile('Tarjetas').getContent(); } catch (x) { /* no hay tarjetas propias */ }
+  const pag = leerArchivo_('Pagina'), malo = malPegado_('Pagina', pag);
+  if (malo) return cartel_('Un archivo no quedó en su lugar', `${sinEtiquetas_(malo)} Después publica una versión nueva: <b>Implementar › Administrar implementaciones › lápiz › Versión nueva</b>.`);
+  const html = pag.replace('/*INICIO*/null', () => inicio); let extras = leerArchivo_('Tarjetas') || '';
   // La página vigila este tramo: si algo de Tarjetas.html no se puede leer, lo dice con el renglón.
-  if (extras) extras = `<script>PROPIAS.abre(new Error().stack);</script>${extras}<script>PROPIAS.cierra();</script>`;
+  // Con el texto de otro archivo ahí, la página se rompería: no se inserta y se dice.
+  if (extras && !['', 'Tarjetas'].includes(queTrae_(extras))) extras = `<script>PROPIAS.fallas.push(${JSON.stringify({ dice: malPegado_('Tarjetas', extras), pegado: true })});</script>`;
+  else if (extras) extras = `<script>PROPIAS.abre(new Error().stack);</script>${extras}<script>PROPIAS.cierra();</script>`;
+  extras = `<script>${SI_NO_ABRE_}</script>${extras}`;
   return pagina_(html.replace('<!--EXTRAS-->', () => extras));
 }
 // Otras herramientas (Power Automate, un formulario, Zapier) entran por aquí con la clave de entrada.
@@ -40,7 +47,7 @@ function doPost(e) {
 function onEdit() { try { nuevaRevision_(); } catch (e) { /* sin permisos todavía */ } }
 
 // ---------- lo que la página puede pedir
-const DEL_EQUIPO = ['guardar', 'reemplazar', 'ia', 'conexiones', 'probar', 'leerAhora', 'enviarPeticion', 'leerMensaje', 'olvidar', 'atender', 'resumen', 'contactos', 'guardarContactos'];
+const DEL_EQUIPO = ['guardar', 'reemplazar', 'ia', 'conexiones', 'probar', 'leerAhora', 'enviarPeticion', 'leerMensaje', 'verPedido', 'olvidar', 'atender', 'resumen', 'contactos', 'guardarContactos'];
 function api(entrada) {
   MEM = {};
   try {
@@ -54,7 +61,7 @@ function api(entrada) {
   } catch (e) { console.warn(e && e.stack); try { guardarSalud_(); } catch (x) { /* nada */ } return JSON.stringify({ error: (e && e.message) || 'Algo falló.', ...(e && e.tipo && { tipo: e.tipo }), ...(e && e.limite && { codigo: 'rate_limited' }) }); }
 }
 // Lo que no está funcionando, en frases que alguien del equipo pueda atender
-const NOMBRE_FUENTE = { ia: 'La IA', correo: 'El correo', avisos: 'Los avisos', teams: 'Teams', tabla: 'La hoja de trabajo', jira: 'Jira', slack: 'Slack', entrada: 'La puerta para otras herramientas', extras: 'Tus fuentes, en Fuentes.gs', reglas: 'Tus reglas de aviso, en Fuentes.gs' };
+const NOMBRE_FUENTE = { ia: 'La IA', correo: 'El correo', avisos: 'Los avisos', teams: 'Teams', tabla: 'La hoja de trabajo', jira: 'Jira', slack: 'Slack', entrada: 'La puerta para otras herramientas', extras: 'Tus fuentes, en Fuentes.gs', reglas: 'Tus reglas de aviso, en Fuentes.gs', indicaciones: 'Tus indicaciones para la IA, en Fuentes.gs' };
 function rotas_() {
   const s = propJson_('ESTADO', {});
   return [...Object.keys(s).filter(k => s[k].bien === false && encendida_(k)).map(k => ({ que: NOMBRE_FUENTE[k] || k.replace(/^propia: /, ''), por: s[k].error || 'No contesta.', donde: 'conexiones' })),
@@ -83,7 +90,7 @@ function olvidar_(id, quien) {
     for (const x of Object.values(d.historial)) if (citas.has(x.antes?.cita) || citas.has(x.despues?.cita) || suya(x.antes) || suya(x.despues)) ops.push({ tipo: 'guardar', col: 'historial', id: x.id, obj: { ...x, antes: limpia(x.antes), despues: limpia(x.despues) } });
     guardar_(ops);
     apuntar_([{ quien, accion: 'Olvidó un mensaje', origen: 'persona', coleccion: 'mensajes', objetivo: id, antes: null, despues: null }]);
-    return `Olvidado.${quedan.length ? ` Lo que ya habían aprobado sigue en la torre: ${quedan.join(', ')}. Revísalo y bórralo aparte si hace falta.` : ''}${m.canal === 'correo' ? ' El correo original sigue en el buzón.' : ''}`;
+    return `Olvidado.${quedan.length ? ` Lo que ya habían aprobado sigue en la torre: ${quedan.join(', ')}. Revísalo y bórralo aparte si hace falta.` : ''}${m.canal === 'correo' ? ' El correo original sigue en el buzón de la torre.' : ''} El historial de versiones de la hoja de Google todavía puede guardarlo.`;
   });
 }
 const OPERACIONES_ = {
@@ -97,7 +104,7 @@ const OPERACIONES_ = {
     return { ...r, revision: prop_('REVISION') };
   },
   reemplazar(p) { reemplazar_(p.datos || {}, { quien: String(p.quien || 'Alguien').slice(0, 60), accion: String(p.accion || 'Cambió el proyecto').slice(0, 200) }); MEM = {}; return paraPagina_('equipo'); },
-  ia(p) { const t = String(p.prompt || ''); if (!t || t.length > 60000) throw new Error('Es demasiado texto para leerlo de una vez. Pega una parte.'); return { texto: ia_(t, { json: /JSON/.test(t) }) }; },
+  ia(p) { const t = String(p.prompt || ''); if (!t || t.length > 60000) throw new Error('Es demasiado texto para leerlo de una vez. Pega una parte.'); return { texto: ia_(Nucleo.conIndicaciones(t, indicaciones_()), { json: /JSON/.test(t) }) }; },
   conexiones: () => ({ estado: conexiones_() }),
   probar(p) { return { hecho: probar_(p.cual), estado: conexiones_() }; },
   leerAhora() {
@@ -106,6 +113,12 @@ const OPERACIONES_ = {
     const r = correrCiclo_(); return { hecho: r.ocupado ? ['Ya está leyendo. Espera un momento.'] : r.hecho.length ? r.hecho : ['Leyó todo y no hay nada nuevo.'], cuenta: r.cuenta || '', estado: conexiones_(), revision: '' };
   },
   leerMensaje(p) { const r = leerMensaje_(p.id, { forzar: true, quien: p.quien }); return { hecho: [r.propuestas && `Propuso ${r.propuestas === 1 ? 'un cambio' : `${r.propuestas} cambios`}.`, r.sueltas && 'Hay algo que no supo dónde poner: está en el mensaje.'].filter(Boolean).join(' ') || 'No encontró nada que cambie la torre.' }; },
+  // el pedido tal como sale hacia la IA, con el último mensaje que se puede enseñar o con uno de muestra
+  verPedido() {
+    const d = datos_(), m = Object.values(d.mensajes).filter(x => x.texto && ['nuevo', 'leido', 'sin_nada', 'error'].includes(x.estado) && !Nucleo.respuestaDirecta(d, x)).sort((a, b) => a.cuando < b.cuando ? 1 : -1)[0];
+    const x = m || { texto: '(Aquí va el texto del mensaje. Todavía no ha llegado ninguno.)', canal: 'pegado' }, propias = indicaciones_();
+    return { texto: pedidoDeMensaje_(d, x, m && m.semana !== undefined ? m.semana : Nucleo.semanaActual(d, hoy_())), de: m ? Nucleo.fuenteDe(m) : '', propias: Math.min(propias.trim().length, Nucleo.TOPE_INDICACIONES), sobran: Math.max(0, propias.trim().length - Nucleo.TOPE_INDICACIONES), modelos: String(prop_('MODELOS') || '').split(',').filter(Boolean) };
+  },
   olvidar: p => ({ hecho: olvidar_(String(p.id || ''), String(p.quien || 'Alguien').slice(0, 60)) }),
   // alguien ya registró, o descartó, lo que la torre no supo dónde poner
   atender(p) { const m = datos_().mensajes[p.id]; if (!m) throw new Error('Ese mensaje ya no está en la torre.'); guardar_([{ tipo: 'guardar', col: 'mensajes', id: p.id, version: m._v || 0, obj: { ...m, sueltas: null, detalle: `${m.detalle || ''} ${String(p.quien || 'Alguien').slice(0, 60)} se hizo cargo de lo que la torre no supo dónde poner.`.trim().slice(0, 900) } }]); return { hecho: 'Listo.' }; },
@@ -167,7 +180,7 @@ function conexiones_() {
 }
 function probar_(cual) {
   const intenta = hacer => { try { const r = hacer(); salud_(cual, true, r); return r; } catch (e) { salud_(cual, false, e.message); throw e; } };
-  if (cual === 'ia') return intenta(() => { const t = ia_('Responde solo con este JSON: {"ok":true}'); if (!/ok/.test(t)) throw new Error('La IA contestó algo inesperado.'); return `La IA contestó. Modelo: ${prop_('MODELOS').split(',')[0]}.`; });
+  if (cual === 'ia') return intenta(() => { const t = ia_('Responde solo con este JSON: {"ok":true}'); if (!/ok/.test(t)) throw new Error('La IA contestó algo inesperado.'); const [uno, ...otros] = prop_('MODELOS').split(','); return `La IA contestó. Modelo: ${uno}.${otros.length ? ` Si ese falla, usa ${otros.join(' o ')}.` : ''}`; });
   if (cual === 'correo') return intenta(() => { GmailApp.search('newer_than:1d', 0, 1); return `La torre puede leer el correo de ${cuenta_()}.`; });
   if (cual === 'avisos') return intenta(() => {
     const c = { asunto: '[Torre] Prueba de avisos', texto: 'Si lees esto, los avisos de la torre funcionan.', html: '<p>Si lees esto, los avisos de la torre funcionan.</p>' }, por = [], fallas = [];
@@ -218,7 +231,7 @@ function preparar_() {
   if (!ini) {
     const vacia = l.getSheets().find(h => h.getLastRow() === 0);
     ini = vacia ? vacia.setName('Inicio') : l.insertSheet('Inicio', 0);
-    ini.getRange(1, 1, 6, 1).setValues([['Torre de control'], ['Esta hoja guarda los datos de la torre. La página se abre con: Torre de control › Ver mis enlaces.'], ['Puedes corregir una celda aquí: la torre lo nota y lo apunta en el historial.'], ['No cambies los nombres de las pestañas ni la primera fila de cada una.'], ['No borres filas aquí: bórralas en la página, para que quede en el historial.'], ['Si algo se estropea: Archivo › Historial de versiones.']]);
+    ini.getRange(1, 1, 8, 1).setValues([['Torre de control'], ['Esta hoja guarda los datos de la torre. La página se abre con: Torre de control › Ver mis enlaces.'], ['Puedes corregir una celda aquí: la torre lo nota, lo apunta en el historial como «Alguien en la hoja» y marca que ese dato ya no sale de su fuente.'], ['No cambies los nombres de las pestañas ni la primera fila de cada una.'], ['No borres filas aquí: bórralas en la página, para que quede en el historial.'], ['«Olvidar este mensaje» borra su texto de la torre. El original sigue en el correo o en Slack, y el historial de versiones de esta hoja todavía puede guardarlo.'], ['En esta hoja hay datos del proyecto y correos de personas: compártela solo con quien la cuida.'], ['Si algo se estropea: Archivo › Historial de versiones.']]);
     ini.getRange(1, 1).setFontSize(18).setFontWeight('bold'); ini.setColumnWidth(1, 760);
   }
   for (const c of [...Nucleo.COLS, 'mensajes', 'avisos']) pestana_(c);
@@ -231,7 +244,7 @@ function preparar_() {
   ScriptApp.newTrigger('pedirDatos').timeBased().onWeekDay(ScriptApp.WeekDay.THURSDAY).atHour(9).create();
   nuevaRevision_();
 }
-function menuPreparar() { menu_(() => { revisarArchivos_(); preparar_(); return 'Lista. La torre ya revisa sola cada cinco minutos.\n\nSigue: 2. Llave de la IA.'; }); }
+function menuPreparar() { menu_(() => { revisarArchivos_(); preparar_(); return 'Lista. La torre ya revisa sola cada cinco minutos y los cuatro archivos están en su lugar.\n\nSigue: 2. Llave de la IA.'; }); }
 function menuLlave() { menu_(ui => {
   const k = preguntar_(ui, 'Llave de la IA', 'Crea una llave en aistudio.google.com/apikey y pégala aquí. Queda guardada fuera de las celdas. Si dejas esto vacío, se borra la que hay.');
   if (k === null) return '';
@@ -264,8 +277,9 @@ function menuEnlaces() { menu_(ui => {
     const m = u.match(/^https:\/\/script\.google\.com\/[^\s?#]*\/exec/); if (!m) throw new Error('Esa dirección no termina en /exec. Cópiala de Implementar › Administrar implementaciones.');
     ponerProp_('URL', m[0]);
   }
-  const f = (t, d, u, sinAbrir) => `<p style="margin:0 0 4px"><b>${t}</b><br>${d}</p><p style="margin:0 0 18px">${sinAbrir ? '' : `<a href="${u}" target="_blank">Abrir</a><br>`}<input readonly onclick="this.select()" value="${u}" style="width:100%;padding:8px"></p>`;
-  ui.showModalDialog(HtmlService.createHtmlOutput(`<div style="font:14px/1.5 system-ui,sans-serif">${f('Equipo', 'Puede decidir y cambiar todo. No lo compartas fuera del equipo.', enlace_('CLAVE_EQUIPO'))}${f('Quien patrocina', 'Solo lee.', enlace_('CLAVE_PATROCINADOR'))}${f('Otras herramientas', 'No se abre en el navegador: se pega en Power Automate u otra app para que mande datos aquí.', `${prop_('URL')}?k=${prop_('CLAVE_ENTRADA')}`, true)}<p>Correo de la torre: <b>${alias_()}</b></p></div>`).setWidth(620).setHeight(470), 'Tus enlaces');
+  const f = (t, d, u, sinAbrir) => `<p style="margin:0 0 4px"><b>${t}</b><br>${d}</p><div style="display:flex;gap:8px;margin:0 0 16px"><input readonly onclick="this.select()" aria-label="${t}" value="${u}" style="flex:1;min-width:0;padding:8px"><button type="button" onclick="copiar(this)" style="padding:8px 12px">Copiar</button>${sinAbrir ? '' : `<a href="${u}" target="_blank" style="padding:8px 0">Abrir</a>`}</div>`;
+  const copia = `<script>function copiar(b) { var c = b.parentNode.querySelector('input'), listo = function (bien) { b.textContent = bien ? 'Copiado' : 'Cópialo a mano'; setTimeout(function () { b.textContent = 'Copiar'; }, 2500); }; c.focus(); c.select(); var bien = false; try { bien = document.execCommand('copy'); } catch (e) {} if (bien) return listo(true); if (navigator.clipboard) navigator.clipboard.writeText(c.value).then(function () { listo(true); }, function () { listo(false); }); else listo(false); }</script>`;
+  ui.showModalDialog(HtmlService.createHtmlOutput(`<div style="font:14px/1.5 system-ui,sans-serif">${f('Equipo', 'Mándalo hoy a cada persona del equipo: lo abre una vez y los avisos ya le entran. Puede decidir y cambiar todo; no lo compartas fuera.', enlace_('CLAVE_EQUIPO'))}${f('Correo de la torre', 'Reenvía aquí un correo o ponlo en copia, y la torre lo lee.', alias_(), true)}${f('Quien patrocina', 'Solo lee.', enlace_('CLAVE_PATROCINADOR'))}${f('Otras herramientas', 'No se abre en el navegador: se pega en Power Automate u otra app para que mande datos aquí.', `${prop_('URL')}?k=${prop_('CLAVE_ENTRADA')}`, true)}</div>${copia}`).setWidth(620).setHeight(500), 'Tus enlaces');
   return '';
 }); }
 function menuCambiarEnlaces() { menu_(ui => {
@@ -309,27 +323,44 @@ function menuCorreo() { menu_(() => { const apagar = prop_('SIN_CORREO') !== 'si
 function menuLeer() { menu_(() => { const r = correrCiclo_({ aunqueSeaNoche: true }); return r.ocupado ? 'Ya está leyendo. Espera un momento.' : [r.cuenta, ...r.hecho].join('\n'); }); }
 function menuResumen() { menu_(() => enviarResumen_('equipo')); }
 function menuDatos() { menu_(() => pedirDatos_() || 'Todavía no hay un proyecto en la torre.'); }
-// Los cuatro archivos completos y cada uno en su lugar
+// Los cuatro archivos completos y cada uno en su lugar. Cada texto trae una seña al principio de un renglón que solo tiene él.
+// Lo que hay dentro de los archivos de código no se puede leer desde aquí: de esos se comprueba que estén sus funciones.
+const SENAS_ = { Codigo: /^[ \t]*\/\/ TORRE DE CONTROL en Google\./gm, Fuentes: /^[ \t]*\/\/ LO TUYO QUE CORRE SOLO\./gm, Pagina: /^[ \t]*const EJEMPLO = \{/gm, Tarjetas: /^[ \t]*\/\/ TUS TARJETAS\./gm };
+const veces_ = (t, n) => (t.match(SENAS_[n]) || []).length;
+const queTrae_ = t => Object.keys(SENAS_).find(n => veces_(t, n)) || '';
+const leerArchivo_ = n => { try { return HtmlService.createHtmlOutputFromFile(n).getContent(); } catch (e) { return null; } };
+const PARECIDOS_ = { Pagina: ['pagina', 'Página', 'página', 'PAGINA', 'Pagina.html'], Tarjetas: ['tarjetas', 'Tarjeta', 'tarjeta', 'TARJETAS', 'Tarjetas.html'] };
+function malPegado_(n, t = leerArchivo_(n)) {
+  const otraVez = `Abre «${n}», bórralo todo, pulsa «Copiar ${n}» en la guía, pégalo y guarda.`;
+  if (t === null) {
+    const otro = PARECIDOS_[n].find(x => leerArchivo_(x) !== null);
+    return otro ? `El archivo «${otro}» se tiene que llamar «${n}», igual que aquí. Cámbialo en sus tres puntitos › Cambiar nombre.` : `Falta el archivo «${n}». Créalo con + › HTML, escribe el nombre sin .html y pega ahí su texto con «Copiar ${n}».`;
+  }
+  const trae = queTrae_(t);
+  if (trae && trae !== n && !(n === 'Pagina' && veces_(t, n))) return `En «${n}» está pegado el texto de «${trae}». ${otraVez}`;
+  if (veces_(t, n) > 1) return `En «${n}» el texto está pegado ${veces_(t, n)} veces. ${otraVez}`;
+  if (n === 'Pagina' && t.trim().length < 1000) return `«Pagina» está vacío o casi vacío. ${otraVez}`;
+  if (n === 'Pagina' && (!trae || !/<\/html>\s*$/i.test(t) || !/^\s*<!DOCTYPE html>/i.test(t))) return `«Pagina» está incompleto o tiene algo de más. ${otraVez}`;
+  if (n === 'Tarjetas' && !t.includes('TARJETAS')) return `«Tarjetas» no tiene su texto. ${otraVez}`;
+  if (n === 'Tarjetas' && !/<\/script>\s*$/i.test(t)) return `A «Tarjetas» le falta el final, el renglón </script>. ${otraVez} Si escribiste tarjetas tuyas, guárdalas antes en otro lado.`;
+  return '';
+}
 function revisarArchivos_() {
-  const mal = [], leer = n => { try { return HtmlService.createHtmlOutputFromFile(n).getContent(); } catch (e) { return null; } };
-  const pag = leer('Pagina'), tar = leer('Tarjetas');
-  if (pag === null) mal.push('Falta el archivo «Pagina» (tipo HTML, sin acento)');
-  else if (!pag.includes('const EJEMPLO = ') || !/<\/html>\s*$/i.test(pag)) mal.push(pag.trim().length < 1000 ? '«Pagina» está vacío o casi vacío: pega el contenido completo' : '«Pagina» está incompleto: bórralo todo y vuelve a pegar');
-  if (tar === null) mal.push('Falta el archivo «Tarjetas» (tipo HTML)');
-  else if (!tar.includes('TARJETAS')) mal.push('«Tarjetas» no tiene el contenido que va ahí');
-  if (typeof fuentesPropias_ !== 'function') mal.push('Falta el archivo «Fuentes» (tipo secuencia de comandos)');
-  if (mal.length) throw new Error(mal.join('. ') + '.');
-  return 'los cuatro completos';
+  const mal = ['Pagina', 'Tarjetas'].map(n => malPegado_(n)).filter(Boolean);
+  if (typeof fuentesPropias_ !== 'function') mal.push('«Fuentes» no está o no tiene su texto. Créalo con + › Secuencia de comandos, pulsa «Copiar Fuentes» en la guía, pégalo y guarda.');
+  if (mal.length) throw new Error(mal.join('\n'));
+  return 'Codigo, Pagina, Tarjetas y Fuentes, cada uno con su texto';
 }
 function revisarTodo_() {
   const r = [], pon = (que, hacer) => { try { r.push(`✓ ${que}${(x => x ? `: ${x}` : '')(hacer())}`); } catch (e) { r.push(`✗ ${que}: ${e.message}`); } };
-  pon('Reglas de la torre', () => { const p = Motor.autoprueba(JSON.parse(HtmlService.createHtmlOutputFromFile('Pagina').getContent().match(/const EJEMPLO = (\{.*\});/)[1]).datos), mal = p.filter(x => !x.bien); if (mal.length) throw new Error(`${mal.length} de ${p.length} pruebas fallan: ${mal[0].que}`); return `${p.length} pruebas bien`; });
   pon('Archivos', () => revisarArchivos_());
+  pon('Reglas de la torre', () => { const malo = malPegado_('Pagina'); if (malo) throw new Error('no se pueden comprobar hasta arreglar «Pagina»'); const p = Motor.autoprueba(JSON.parse(HtmlService.createHtmlOutputFromFile('Pagina').getContent().match(/const EJEMPLO = (\{.*\});/)[1]).datos), mal = p.filter(x => !x.bien); if (mal.length) throw new Error(`${mal.length} de ${p.length} pruebas fallan: ${mal[0].que}`); return `${p.length} pruebas bien`; });
   pon('Hoja de datos', () => { datos_({ fresca: true }); apuntarIlegibles_(); const x = ilegibles_(); if (x.length) throw new Error(x.slice(0, 5).join('\n   ')); return ''; });
   pon('Reloj', () => { const t = ScriptApp.getProjectTriggers().map(x => x.getHandlerFunction()); if (!t.includes('ciclo')) throw new Error('apagado. Elige «1. Preparar la torre»'); return 'cada cinco minutos'; });
   pon('Página publicada', () => { if (!prop_('URL')) throw new Error('todavía no. Publícala y ábrela una vez'); return ''; });
   for (const [k, n] of [['ia', 'IA'], ['correo', 'Correo'], ['teams', 'Teams'], ['tabla', 'Hoja de trabajo'], ['jira', 'Jira'], ['slack', 'Leer Slack']]) if (encendida_(k)) pon(n, () => probar_(k)); else r.push(`· ${n}: sin conectar`);
   r.push(`· Avisos: ${prop_('AVISAR_A') || 'a nadie'}. Quedan ${MailApp.getRemainingDailyQuota()} correos por hoy`);
+  r.push('· Acceso: la torre no puede comprobarlo sola. Abre el enlace del equipo en una ventana de incógnito o en otro teléfono: tiene que abrir sin pedir permiso. Si dice «Necesitas acceso», en Implementar › Administrar implementaciones pon «Quién tiene acceso: Cualquier usuario» y publica una versión nueva.');
   return r.join('\n');
 }
 function menuRevisar() { menu_(() => revisarTodo_()); }

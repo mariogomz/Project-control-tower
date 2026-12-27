@@ -1,4 +1,5 @@
-// LO TUYO QUE CORRE SOLO. Aquí conectas una herramienta que la torre no trae y escribes tus propias reglas de aviso.
+// LO TUYO QUE CORRE SOLO. Aquí conectas una herramienta que la torre no trae, escribes tus reglas de aviso
+// y le explicas a la IA cómo habla tu proyecto.
 //
 // La regla de este archivo: todo va DENTRO de las funciones. Un error dentro se dice en la torre y lo demás sigue.
 // Un renglón suelto afuera, con un error, apaga la torre entera hasta que lo quites.
@@ -34,4 +35,20 @@ function avisosPropios_(d, r, w) {
     //   .filter(q => Object.values(d.riesgos).filter(x => x.dueno === q && x.estado !== 'mitigado').length > 3)
     //   .map(q => ({ titulo: q + ' carga demasiados riesgos', detalle: 'Reparte alguno antes del viernes.', sev: 'atencion' })),
   ];
+}
+
+// 3. TUS INDICACIONES PARA LA IA: lo que una persona nueva en el proyecto necesitaría saber para entender un mensaje.
+// Este texto se suma a lo que la torre ya le pide. Para ver el pedido completo: Conexiones › Ver lo que se le pide a la IA.
+// Sirve para explicar siglas, apodos, nombres parecidos y qué cuenta como noticia. Caben 2000 letras.
+// No cambia las reglas ni la forma de contestar: la IA sigue sin poder inventar cifras, y todo lo que propone lo decide una persona.
+// No pongas llaves ni datos personales: este texto sale hacia la IA con cada mensaje.
+// Cómo afinarlo: cambia una sola cosa, guarda, publica, manda un mensaje de prueba y compara lo que propone.
+function instruccionesPropias_() {
+  return `
+`;
+  // Ejemplo. Copia estos renglones entre las dos comillas inclinadas de arriba, sin las diagonales, y cámbialos por los tuyos:
+  // «El tablero» es el reporte semanal de abandono de llamadas.
+  // «Los de abajo» es el equipo de sistemas. Si dicen que algo «ya está», es que lo terminaron en pruebas, no que ya se usa.
+  // Hay dos Lauras: Laura M. es de operaciones y Laura P. es de sistemas. Si el mensaje no aclara cuál, no la nombres.
+  // El resumen diario de la mesa de ayuda no es un riesgo por sí solo. Propón uno solo si menciona una entrega o una fecha.
 }

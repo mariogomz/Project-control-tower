@@ -104,6 +104,36 @@ const pet = uno(abrir().peticiones).find(x => x.estado !== 'cerrada'); if (pet) 
   m.pasar(6); ok(abrir().mensajes[g.id].estado === 'olvidado', 'no se vuelve a leer');
   ok(api('olvidar', { id: 'nada', quien: 'Ana' }).error && api('olvidar', { id: g.id }, 'mala').tipo === 'enlace', 'olvidar pide mensaje y enlace');
 }
+// --- instalar: cada archivo en su lugar, por su nombre
+{ const f = m.archivos || m.e.archivos, P = f['Pagina.html'], T = f['Tarjetas.html'], con = (o, hacer) => { Object.assign(f, o); const r = hacer(); f['Pagina.html'] = P; f['Tarjetas.html'] = T; return r; }, prepara = () => menu('menuPreparar'), abre = p => web('doGet', [{ parameter: p }]).contenido;
+  t = con({ 'Tarjetas.html': P }, prepara); ok(/En «Tarjetas» está pegado el texto de «Pagina»/.test(t) && !/Lista/.test(t), 'preparar: Tarjetas con el texto de Pagina', t);
+  t = con({ 'Pagina.html': T }, prepara); ok(/En «Pagina» está pegado el texto de «Tarjetas»/.test(t), 'preparar: Pagina con el texto de Tarjetas', t);
+  t = con({ 'Tarjetas.html': f['Fuentes.gs'] || leer()['Fuentes.gs'] }, prepara); ok(/En «Tarjetas» está pegado el texto de «Fuentes»/.test(t), 'preparar: Tarjetas con el texto de Fuentes', t);
+  t = con({ 'Pagina.html': P + P }, prepara); ok(/«Pagina» el texto está pegado 2 veces/.test(t), 'preparar: Pagina pegada dos veces', t);
+  t = con({ 'Tarjetas.html': T + T }, prepara); ok(/«Tarjetas» el texto está pegado 2 veces/.test(t), 'preparar: Tarjetas pegada dos veces', t);
+  delete f['Tarjetas.html']; f['tarjetas.html'] = T; t = prepara(); delete f['tarjetas.html']; f['Tarjetas.html'] = T; ok(/«tarjetas» se tiene que llamar «Tarjetas»/.test(t) && /Cambiar nombre/.test(t), 'preparar: nombre distinto', t);
+  delete f['Tarjetas.html']; t = prepara(); f['Tarjetas.html'] = T; ok(/Falta el archivo «Tarjetas»/.test(t), 'preparar: falta un archivo', t);
+  ok(/Lista/.test(prepara()), 'preparar: con todo en su lugar');
+  // publicada con un archivo mal: la página lo dice, no se queda «Abriendo los datos…»
+  f['Tarjetas.html'] = P; m.implementar(); t = abre({ k: k() }); f['Tarjetas.html'] = T; ok(t.includes('En «Tarjetas» está pegado el texto de «Pagina»') && t.length < P.length * 1.5, 'la página sigue y dice qué archivo está mal', t.length);
+  f['Pagina.html'] = T; m.implementar(); t = abre({ k: k() }); f['Pagina.html'] = P; ok(/Un archivo no quedó en su lugar/.test(t), 'Pagina equivocada: cartel', t.slice(0, 300)); m.implementar();
+  t = abre({}); ok(/Este navegador todavía no tiene tu enlace/.test(t) && /enlace del equipo/.test(t) && !t.includes(k()), 'sin clave: dice qué hacer', t.slice(0, 300));
+  t = menu('menuEnlaces', m.url()); ok((t.match(/>Copiar</g) || []).length >= 4 && t.includes('+torre@') && t.indexOf('+torre@') < t.indexOf(m.e.props.CLAVE_ENTRADA), 'enlaces: un botón Copiar por dirección', (t.match(/>Copiar</g) || []).length);
+}
+// --- lo que se le pide a la IA, con las indicaciones del equipo
+{ r = api('verPedido'); ok(r.ok !== false && /TIPOS PERMITIDOS/.test(r.texto) && r.de && !r.propias && !/INDICACIONES DEL EQUIPO/.test(r.texto), 'ver el pedido', [r.de, r.error]); ok(api('verPedido', {}, 'mala').tipo === 'enlace', 'ver el pedido pide enlace');
+  const f = m.archivos || m.e.archivos, F = Object.keys(f).find(n => /^Fuentes/.test(n)), real = f[F], cuerpo = s => real.replace(/function instruccionesPropias_\(\) \{[^]*?\n\}/, `function instruccionesPropias_() { ${s} }`); let pedido = '';
+  contesta = x => { pedido = x; return '[]'; };
+  f[F] = cuerpo("return 'SAC quiere decir Servicio al cliente.'"); m.implementar(); r = api('verPedido'); ok(/INDICACIONES DEL EQUIPO[^]*SAC quiere decir/.test(r.texto) && r.propias > 10, 'el pedido lleva tus indicaciones', r.propias);
+  m.llega({ de: 'x@x.mx', asunto: 'Con indicaciones', texto: 'SAC pidió mover la reunión.' }); m.pasar(6); ok(/SAC quiere decir/.test(pedido), 'la lectura las usa', pedido.slice(0, 200));
+  f[F] = cuerpo("return siglas.otra"); m.implementar(); pedido = ''; m.llega({ de: 'x@x.mx', asunto: 'Con error', texto: 'Todo sigue igual que ayer.' }); m.pasar(6);
+  ok(/TIPOS PERMITIDOS/.test(pedido) && uno(abrir().mensajes).find(x => x.asunto === 'Con error').estado === 'sin_nada', 'indicaciones con error no detienen la lectura', uno(abrir().mensajes).find(x => x.asunto === 'Con error')); f[F] = real; m.implementar(); }
+// --- un dato con fuente que alguien cambia a mano en la hoja
+{ const libro = Object.values(m.e.libros).find(l => l.hojas.some(x => x.nombre === 'indicadores')), h = libro.hojas.find(x => x.nombre === 'mediciones').celdas, c = n => h[0].indexOf(n), x = uno(abrir().mediciones)[0];
+  r = api('guardar', { ops: [{ tipo: 'guardar', col: 'mediciones', id: x.id, version: x._v, obj: { ...x, fuente: 'Correo de Eva, 20 ene', cita: 'vamos en cuarenta' }, quien: 'Ana', accion: 'Aprobó' }] }); ok(r.ok && abrir().mediciones[x.id].cita === 'vamos en cuarenta', 'la medición guarda su cita', [r.error, abrir().mediciones[x.id]]);
+  const fila = h.find(z => z[c('id')] === x.id); fila[c('valor')] = Number(x.valor) + 1; m.pasar(6); const y = abrir().mediciones[x.id];
+  ok(y.valor === Number(x.valor) + 1 && !y.cita && /^Cambiado a mano en la hoja; ya no coincide con su fuente: Correo de Eva/.test(y.fuente), 'cambiado a mano: pierde la cita y queda marcado', y);
+  fila[c('valor')] = Number(x.valor) + 2; m.pasar(6); ok((abrir().mediciones[x.id].fuente.match(/Cambiado a mano/g) || []).length === 1, 'otro cambio no repite la marca', abrir().mediciones[x.id]); }
 m.pasar(60);
 contesta = () => '{"ok":true}'; console.log('  revisar:', menu('menuRevisar')); r = api('conexiones'); ok(r.estado?.lista?.length > 5, 'conexiones', r); console.log('  ' + r.estado.lista.map(x => `${x.id}:${x.encendida ? 'sí' : 'no'}${x.bien === false ? '(' + x.error + ')' : ''}`).join(' ')); ok(!/llave-de-practica|token-12345678|xoxb-1234/.test(JSON.stringify(r) + JSON.stringify(api('abrir'))), 'ninguna llave llega a la página');
 t = menu('menuCambiarEnlaces', 'x', 'x'); ok(k() !== clave1, 'claves nuevas', t); ok(api('abrir', {}, clave1).tipo === 'enlace', 'el enlace viejo muere'); ok(abrir().ficha.proyecto, 'el nuevo sirve');

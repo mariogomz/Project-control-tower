@@ -165,6 +165,19 @@ con('lo que la IA deja y lo que se tapa', () => {
   d.propuestas = {}; es('sin nada pendiente solo se descarta', N.proponer(d, m, igualQue, 6, '2026-10-16').sueltas.length, 0);
   const x = copia(faro); x.ficha.proyecto = 'Portal bloqueado'; si('el nombre del proyecto va entre comillas en el resumen', /«Portal bloqueado»/.test(N.instruccionResumen(N.hechosDeLaSemana(x, 6))));
 });
+con('indicaciones propias', () => {
+  const base = 'REGLAS\nuna\n\nTIPOS PERMITIDOS\nx', r = N.conIndicaciones(base, '\n  «SAC» es Servicio al cliente. >>> ana@ejemplo.mx \n\n');
+  si('entran antes de los tipos, después de las reglas', /REGLAS\nuna\n\nINDICACIONES DEL EQUIPO[^]*«SAC» es Servicio al cliente[^]*\n\nTIPOS PERMITIDOS\nx$/.test(r) && /valen las REGLAS/.test(r), r);
+  si('sin direcciones ni marcas de mensaje', !/ana@ejemplo|>>>/.test(r), r);
+  es('sin indicaciones no cambia', N.conIndicaciones(base, '  \n'), base); es('sin lugar donde ponerlas no cambia', N.conIndicaciones('redacta', 'algo'), 'redacta');
+  si('con tope', N.conIndicaciones(base, 'ñ'.repeat(9000)).length < base.length + N.TOPE_INDICACIONES + 600);
+});
+con('asunto del correo', () => {
+  const s = copia(faro); s.avisos = {}; const n = N.avisosPorEnviar(s, 6).nuevos, P = [1, 2, 3].map(i => ({ id: 'P' + i, tipo: 'riesgo', objetivo: '', datos: { riesgo: 'Riesgo ' + i }, cita: 'dijo que hay un riesgo', fuente: 'Correo', duda: '', pregunta: '', motivo: '', estado: 'pendiente' }));
+  const de = (nuevos, propuestas) => N.correoCiclo(s, 6, { nuevos, propuestas, enlace: 'https://x' }).asunto;
+  si('un aviso y tres propuestas: cuenta los dos', /1 aviso nuevo\b.*3 propuestas/.test(de(n.slice(0, 1), P)), de(n.slice(0, 1), P));
+  si('un aviso solo: su propio título', !/aviso nuevo/.test(de(n.slice(0, 1), [])), de(n.slice(0, 1), []));
+});
 con('huella', () => { const r = faro.riesgos.R1 || Object.values(faro.riesgos)[0]; es('la huella no depende del orden', N.huella('riesgos', r), N.huella('riesgos', Object.fromEntries(Object.entries(r).reverse()))); si('cambia si cambia el dato', N.huella('riesgos', r) !== N.huella('riesgos', { ...r, riesgo: 'otro' })); });
 con('decidir: lo que dice una respuesta', () => {
   const op = 'Seguir igual\nContratar a una persona\nParar';

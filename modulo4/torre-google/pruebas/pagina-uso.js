@@ -66,4 +66,6 @@ module.exports = async ({ que, f, g, op, abrir, foto, jefe, equipo, p, menu, cie
   await op('implementar', { acceso: 'todos' }); await g.reload(); que('un error de escritura en Tarjetas se dice y la torre sigue', await espera(/Tarjetas\.html/) && /¿Vamos bien\?/.test(await texto()), await texto()); await foto(g, '11c-tarjetas-roto');
   await op('pasar', { minutos: 6 }); await ve('Mensajes'); que('la fuente propia entra sola', await espera(/Notas de la junta/, main, 25000));
   await ve('Conexiones'); que('y sale en Conexiones', await espera(/propia: Notas|Notas/)); await foto(g, '12-conexiones');
+  await main.getByRole('button', { name: 'Ver lo que se le pide a la IA' }).click(); que('enseña el pedido a la IA', await espera(/TIPOS PERMITIDOS/) && /No lleva indicaciones tuyas/.test(await texto()), await texto()); await foto(g, '13-pedido');
+  await main.locator('.tarjeta', { has: f.locator('pre.carta') }).getByRole('button', { name: 'Cerrar' }).click(); que('y se cierra', !/TIPOS PERMITIDOS/.test(await texto()));
 };
