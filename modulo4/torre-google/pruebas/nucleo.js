@@ -64,6 +64,42 @@ con('tablas', () => {
   es('una tabla rara no se adivina', N.reconocerTabla(N.leerTabla('Foo,Bar\n1,2')), null);
   es('punto y coma', N.leerTabla('a;b\n1,5;2').length, 2); es('fecha en día/mes', N.fechaIso('18/01/2027'), '2027-01-18');
 });
+con('tablas como salen de Planner, Excel o Power Automate', () => {
+  const vacia = () => { const v = Object.fromEntries(N.COLS.map(c => [c, {}])); v.ficha = { id: 'principal', inicio: '2026-12-07', semanas: 20 }; return v; }, tabla = t => N.reconocerTabla(N.leerTabla(t)), mete = (d, i) => { for (const o of i.ordenes) d[o.col][o.id] = o.obj; return d; };
+  // fechas
+  for (const [x, y] of [['15-ene-27', '2027-01-15'], ['15/ene/2027', '2027-01-15'], ['15 de enero de 2027', '2027-01-15'], ['viernes, 15 de enero de 2027', '2027-01-15'], ['46070', '2026-02-17'], ['12/31/26', '2026-12-31'], ['15/01/27', '2027-01-15'], ['Jan 15, 2027', '2027-01-15'], ['1/18/2027', '2027-01-18'], ['febrero', ''], ['31/02/2027', ''], ['05/02', ''], ['12', '']]) es('fecha ' + x, N.fechaIso(x), y);
+  es('una fecha sin año se entiende con el inicio del proyecto', [N.fechaIso('05/02', '2026-12-07'), N.fechaIso('15-dic', '2026-12-07'), N.fechaIso('30/11', '2026-12-07')], ['2027-02-05', '2026-12-15', '2026-11-30']);
+  es('una columna con 01/18/2027 es toda de mes/día', tabla('Tarea\tEstado\tFecha\nA\tHecho\t01/18/2027\nB\tHecho\t01/05/2027').filas.map(f => N.fechaIso(f.fecha)), ['2027-01-18', '2027-01-05']);
+  // porcentajes
+  es('0.45 en una columna de % es 45 %', tabla('Tarea\t% completado\nA\t0.45\nB\t1\nC\t0').filas.map(f => f.avance), ['45%', '100%', '0%']);
+  es('45 y 45% se quedan igual', tabla('Tarea\t% completado\nA\t45\nB\t45%\nC\t1').filas.map(f => f.avance), ['45', '45%', '1']);
+  es('«Progreso» con números es avance', tabla('Tarea\tProgreso\nA\t40%').filas, [{ hito: 'A', avance: '40%' }]);
+  // estados y avances que no se entienden
+  const r = N.importar(vacia(), tabla('Tarea\tEstado\t% completado\tSemana\nA\tPerdida\t100\t2\nB\tNegociación\t\t2\nC\tEn curso\t150%\t2\nD\tCancelada\t20\t2\nE\tCasi terminado\t\t2'), 3), av = Object.fromEntries(r.ordenes.filter(o => o.col === 'avance').map(o => [o.obj.hito, [o.obj.estado, o.obj.avance]]));
+  es('lo que no se entiende nunca vuelve hecha a una tarea', av, { H3: ['en_curso', 0], H4: ['en_curso', 20], H5: ['en_curso', 0] });
+  si('y se dice cuáles estados', /No entendí estos estados: «Perdida», «Negociación», «Cancelada»/.test(r.dudas.join('\n')), r.dudas.join('\n')); si('y el 150 %', /«C» dice 150% de avance/.test(r.dudas.join('\n')), r.dudas.join('\n'));
+  si('una fecha que no se entiende se dice', N.importar(vacia(), tabla('Tarea\tEstado\tFecha\nA\tPendiente\tfebrero'), 3).dudas.includes('No entendí la fecha «febrero» de «A». Escríbela como 15/01/2027.'));
+  // Planner: Id, nombre que cambia, terminada antes de tiempo, tareas que faltan
+  const d = mete(vacia(), N.importar(vacia(), tabla('Id. de tarea\tNombre de la tarea\tProgreso\tFecha de vencimiento\tFecha de finalización\nX1\tComprar GPS\tNo iniciado\t08/01/2027\t\nX2\tFirmar contrato\tCompletado\t18/12/2026\t17/12/2026\nX3\tCapacitar\tNo iniciado\t15/01/2027\t'), 3));
+  es('la fecha de finalización dice en qué semana terminó', d.avance['3-H2'].semana_pronostico, 2); es('y no se ve tarde', M.calcular(d, 3).hitos.find(h => h.id === 'H2').atraso, 0);
+  const i2 = N.importar(d, tabla('Id. de tarea\tNombre de la tarea\tProgreso\nX1\tInstalar GPS (fase 1)\tEn curso'), 4);
+  es('el Id manda sobre el nombre', [i2.ordenes.filter(o => o.nuevo && o.col === 'hitos').length, i2.cambios.map(c => [c.antes, c.despues])], [0, [['Comprar GPS', 'Instalar GPS (fase 1)']]]);
+  si('dice qué tareas del plan no vienen', /2 tareas de tu plan no vienen en la tabla: «Firmar contrato», «Capacitar»/.test(i2.dudas.join('\n')), i2.dudas.join('\n'));
+  // encabezados más abajo
+  const baja = tabla('Plan de trabajo\t\t\n\t\t\nTarea\tEstado\tCompromiso\nComprar GPS\tEn curso\t29/01'); es('encuentra los encabezados debajo de un título', [baja?.tipo, baja?.filas.length], ['entregas', 1]);
+  // tabla viva: fecha que se mueve, tabla parcial, columnas que sobran
+  const c0 = N.compararTabla(d, baja, null, 4), c1 = N.compararTabla(d, tabla('Tarea\tEstado\tCompromiso\nComprar GPS\tEn curso\t05/02'), c0.memoria, 4);
+  es('mover la fecha en la hoja propone otra semana', c1.propuestas.map(x => x.p.datos.semana_pronostico), [9]); es('y pasa la revisión', M.revisarPropuesta(c1.propuestas[0].p, d, c1.propuestas[0].texto, 4), []);
+  const p1 = N.compararTabla(d, tabla('Tarea\tEstado\nCapacitar\tBloqueada'), { filas: { 'comprar gps': 'Tarea: Comprar GPS' } }, 4, { parcial: true });
+  es('una tabla parcial no quita las demás', [p1.propuestas.map(x => x.p.datos.hito), Object.keys(p1.memoria.filas)], [['H3'], ['comprar gps', 'capacitar']]);
+  const c3 = N.compararTabla(d, tabla('Tarea\tEstado\nCapacitar\tAplazada\nOtra cosa\tEn curso'), null, 4); es('las que no están en el plan salen por nombre', c3.sueltas, ['Otra cosa']); si('y el estado que no se entendió', /«Aplazada»/.test(c3.avisos.join()), c3.avisos.join());
+  // la puerta
+  const como = x => N.leerEntrada(JSON.stringify(x)).tabla; es('la puerta acepta una lista de listas', como({ filas: [['Tarea', 'Estado'], ['Piloto', 'Hecho']] })?.filas, [{ hito: 'Piloto', estado: 'Hecho' }]); es('y una lista de objetos', como({ filas: [{ Tarea: 'Piloto', Estado: 'Hecho' }] })?.filas, [{ hito: 'Piloto', estado: 'Hecho' }]); es('y el nombre de quien la manda', N.leerEntrada('{"fuente":"Planner","filas":[["Tarea","Estado"],["P","Hecho"]]}').de, 'Planner');
+  // dinero y supuestos
+  const g = N.importar(vacia(), tabla('Semana\tPlaneado\tGastado\n1\t$1,000\t900\n2\t$2,500\t'), 2); es('el dinero se pega por semana', g.ordenes.map(o => [o.col, o.id, o.obj.planeado, o.obj.gastado]), [['gasto', '1', 1000, 900], ['gasto', '2', 2500, undefined]]); si('y recuerda que es acumulado', /acumulado/.test(g.dudas.join()), g.dudas.join());
+  es('o se acumula si viene semana por semana', N.importar(vacia(), tabla('Semana,Presupuesto\n1,1000\n2,500'), 2, { porSemana: true }).ordenes.map(o => o.obj.planeado), [1000, 1500]);
+  es('supuestos', N.importar(vacia(), tabla('Supuesto\tSi falla\tPrueba\tResponsable\tSemana\nHay señal en ruta\tNo se ve el camión\tViaje de prueba\tAna\t2'), 1).ordenes.map(o => [o.col, o.obj.supuesto, o.obj.semana_prueba, o.obj.estado]), [['supuestos', 'Hay señal en ruta', 2, 'sin_probar']]);
+});
 con('conectores', () => {
   const j = N.Conector.jira.pedir({ sitio: 'equipo.atlassian.net', correo: 'a@b.c', llave: 't', proyecto: 'POS' }); si('Jira: https y clave en cabecera', /^https:\/\/equipo\.atlassian\.net\//.test(j.url) && /^Basic /.test(j.cabeceras.Authorization), JSON.stringify(j));
   es('Jira: clave bien codificada', Buffer.from(j.cabeceras.Authorization.slice(6), 'base64').toString(), 'a@b.c:t');
