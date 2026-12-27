@@ -19,7 +19,7 @@ const Nucleo = (() => {
     hitos: { id: T, hito: T, semana_plan: N, peso: N, dueno: T, criterio: T, prioridad: T, clave_externa: T },
     avance: { id: T, semana: N, hito: T, avance: N, estado: T, semana_pronostico: N },
     gasto: { id: T, semana: N, planeado: N, gastado: N },
-    senales: { id: T, semana: N, refs: R, texto: T, fuente: T },
+    senales: { id: T, semana: N, refs: R, texto: T, fuente: T, sentido: T },
     cambios: { id: T, semana: N, solicitud: T, quien_pide: T, impacto_alcance: T, impacto_tiempo: T, impacto_costo: T, impacto_riesgo: T, impacto_valor: T, estado: T, decide: T, semana_decision: N, por_que: T, acta: T },
     peticiones: { id: T, semana: N, pido: T, a_quien: T, opciones: T, recomendacion: T, para_cuando: N, refs: R, dato: J, estado: T, decision: T, respuesta: T, semana_cierre: N, enviada: T, confirmada: T, si_no: T, vistas: J, confirmado: J, pasada: J },
     propuestas: { id: T, estado: T, semana: N, tipo: T, objetivo: T, cita: T, motivo: T, pregunta: T, duda: T, fuente: T, datos: J, mensaje: T, cuando: T, quien: T, por_que: T, cerrada: T, grupo: T },
@@ -241,6 +241,14 @@ const Nucleo = (() => {
     return puntos[0].n >= 2 && puntos[0].n > (puntos[1]?.n || 0) ? { peticion: puntos[0].p.id } : null;
   }
   const fuenteDe = m => limpio(({ correo: 'Correo', slack: 'Slack', teams: 'Teams', tabla: 'Tabla de trabajo', envio: 'Tabla recibida', jira: 'Jira', pegado: 'Mensaje', web: 'Conexión' }[m.canal] || m.canal) + (m.de ? ` de ${m.de}` : '') + (m.cuando ? `, ${String(m.cuando).slice(0, 10)}` : ''));
+
+  // De qué registro habla un mensaje, por las palabras de su nombre: solo si uno gana claro. Es una sugerencia para el formulario; la persona elige.
+  function sobreQuienHabla(d, texto) {
+    const raices = t => new Set(llano(t).split(/[^a-z0-9]+/).filter(x => x.length > 3 && !COMUNES.has(x)).map(x => x.slice(0, 7))), t = raices(texto);
+    const xs = ['hitos', 'riesgos', 'supuestos', 'indicadores'].flatMap((c, i) => lista(d[c]).map(x => { const q = [...raices(x.hito || x.riesgo || x.supuesto || x.nombre)], n = q.filter(z => t.has(z)).length; return { id: x.id, i, n, parte: q.length ? n / q.length : 0 }; }))
+      .filter(x => x.n >= 3 || (x.n >= 2 && x.parte >= 0.5) || (x.n === 1 && x.parte === 1)).sort((a, b) => b.n - a.n || b.parte - a.parte || a.i - b.i);
+    const [a, b] = xs; return a && !(b && b.n === a.n && b.parte === a.parte && b.i === a.i) ? a.id : '';
+  }
 
   // Revisa lo que propuso la IA. Lo que no pasa se devuelve con su razón, para que nada desaparezca en silencio.
   function proponer(d, mensaje, propuestas, w, ahora) {
@@ -764,5 +772,5 @@ ${conComillas(enTexto(h), h.proyecto)}`;
   const conAcuse = (d, p) => { const mias = respuestasDe(d, p).filter(m => remiteDe(m) === 'pedida'), u = mias.filter(m => String(m.cuando) >= String(p.enviada || '')).at(-1), t = tardias(d, p).at(-1); const { vistas, confirmado, ...q } = p; return { ...q, ...(p.estado === 'abierta' && u && { recibida: u.cuando }), ...(t && { disputa: remiteDe(t) === 'pedida' ? limpio(t.texto).slice(0, 300) || 'Llegó otra respuesta.' : 'Llegó otro correo sobre esta decisión. El equipo lo está revisando.' }) }; };
   const paraEnlacePatrocinador = d => ({ ...d, peticiones: Object.fromEntries(Object.entries(d.peticiones || {}).map(([k, p]) => [k, conAcuse(d, p)])), decisiones: Object.fromEntries(Object.entries(d.decisiones || {}).map(([k, { cita_correo, ...x }]) => [k, x])), mensajes: {}, propuestas: {}, historial: {}, avisos: {}, permisos: {} });
 
-  return { correoConfirmacion, correoCorreccion, loConfirmado, seCorrigio, condicionTexto, fechaLarga, REGLA_CORREO, letraDe, fechaEn, condicionDe, otrasPeticiones, respuestasDe, tardias, remiteDe, citaDe, conIndicaciones, TOPE_INDICACIONES, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, SIN_ENCABEZADOS, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, mensajesPropios, datosQueFaltan, hechosDeLaSemana, hechosParaPatrocinio, queCambio, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, renglonPropuesta, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
+  return { sobreQuienHabla, correoConfirmacion, correoCorreccion, loConfirmado, seCorrigio, condicionTexto, fechaLarga, REGLA_CORREO, letraDe, fechaEn, condicionDe, otrasPeticiones, respuestasDe, tardias, remiteDe, citaDe, conIndicaciones, TOPE_INDICACIONES, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, SIN_ENCABEZADOS, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, mensajesPropios, datosQueFaltan, hechosDeLaSemana, hechosParaPatrocinio, queCambio, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, renglonPropuesta, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
 })();

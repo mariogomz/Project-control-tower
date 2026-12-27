@@ -82,11 +82,19 @@ function conocidos_() {
 const patrocina_ = direccion => !!direccion && correosDe_(prop_('CORREO_PATROCINADOR') || '').map(x => x.toLowerCase()).includes(direccion);
 // ¿Escribió la persona a quien se le preguntó, otra conocida o una dirección que nadie registró?
 const remite_ = (p, m) => { const suyo = correoDe_(p.a_quien); return (suyo ? [suyo.toLowerCase()] : correosDe_(prop_('CORREO_PATROCINADOR') || '').map(x => x.toLowerCase())).includes(m.direccion) ? 'pedida' : m.ojo ? 'desconocida' : 'otra'; };
+// Un mensaje con datos de salud de alguien: qué se guarda en lugar de su texto. Se decide cuando llega, antes de escribirlo en la hoja. null si no trae.
+function sinSalud_(d, m, nota = '') {
+  if (!Motor.salud(`${m.asunto || ''}\n${m.de || ''}\n${m.texto}`, d)) return null;
+  const r = Nucleo.esRespuesta(d, { ...m, patrocina: patrocina_(m.direccion) }), remite = r && r.peticion ? remite_(d.peticiones[r.peticion], m) : '';
+  const aviso = `Parece traer datos de salud de una persona. La torre no guardó el texto ni lo mandó a la IA.${m.canal === 'correo' ? ' Ábrelo en el correo de la torre.' : ''}`;
+  return { texto: '', asunto: 'Asunto oculto', ...(Motor.salud(m.de || '', d) && { de: '' }), ...(r ? { estado: 'respuesta', peticion: r.peticion, ...(remite && { remite }) } : { estado: 'detenido' }), detalle: `${nota}${r ? comoRespuesta_(r) + ' ' : ''}${aviso}` };
+}
+const comoRespuesta_ = r => r.peticion ? 'Contesta algo que le pediste. Regístralo en «¿Quién decide?».' : 'Es de quien patrocina. Léelo: la torre no supo a qué petición contesta.';
 function guardarMensajes_(lista) {
   if (!lista.length) return 0;
   return conCandado_(() => {
     const vistos = new Set(interno_('vistos', [])), hay = tabla_('mensajes', { fresca: true }).filas, d = { ficha: datosDe_('ficha') };
-    const nuevos = [], conocidos = conocidos_();
+    const nuevos = [], conocidos = conocidos_(); let todo;
     for (const m of lista) {
       const l = Nucleo.limpiarCorreo({ asunto: m.asunto, de: m.de, cuerpo: m.texto, conocidos });
       const texto = Nucleo.tapar(l.texto);
@@ -96,6 +104,12 @@ function guardarMensajes_(lista) {
       if (vistos.has(id) || hay[id] || nuevos.some(x => x.id === id)) continue;
       nuevos.push({ id, cuando, canal: m.canal, de: l.de, direccion: l.direccion, ojo: l.ojo, asunto: Nucleo.tapar(l.asunto), texto, semana: Nucleo.semanaDeFecha(d, hoy_(new Date(cuando)), hoy_()), estado: 'nuevo', propuestas: 0, intentos: 0, detalle: [m.nota, l.cortado ? 'Era muy largo: la torre leyó la primera parte.' : ''].filter(Boolean).join(' ') });
     }
+    for (const m of nuevos) {
+      if (!Motor.salud(`${m.asunto}\n${m.de}\n${m.texto}`, d)) continue;
+      todo = todo || { ...d, ...Object.fromEntries(['indicadores', 'hitos', 'riesgos', 'peticiones'].map(c => [c, datosDe_(c)])) };      // con los nombres del proyecto se sabe si «hospital» es su tema
+      const x = sinSalud_(todo, m, m.detalle ? m.detalle + ' ' : ''); if (!x) continue;
+      Object.assign(m, x); if (x.estado === 'detenido') MEM.detuvo = (MEM.detuvo || 0) + 1;
+    }
     if (!nuevos.length) return 0;
     guardar_(nuevos.map(obj => ({ tipo: 'crear', col: 'mensajes', id: obj.id, obj })));
     ponerInterno_('vistos', [...vistos, ...nuevos.map(m => m.id)].slice(-600));
@@ -103,7 +117,12 @@ function guardarMensajes_(lista) {
   });
 }
 const datosDe_ = col => { const t = tabla_(col); return col === 'ficha' ? (t.filas.principal ? t.filas.principal.obj : {}) : Object.fromEntries(t.orden.filter(id => t.filas[id]).map(id => [id, t.filas[id].obj])); };
-const llegaron_ = n => n ? `${n === 1 ? 'Llegó 1 mensaje' : `Llegaron ${n} mensajes`}.` : '';
+const detuvo_ = n => n ? `Detuvo ${n === 1 ? '1 mensaje' : `${n} mensajes`} con posibles datos de salud y no mandó ninguno a la IA.` : '';
+function llegaron_(n) {
+  const k = MEM.detuvo || 0; MEM.detuvo = 0;
+  if (k) { MEM.cuenta = { leidos: 0, detenidos: 0, propuestas: 0, ...MEM.cuenta }; MEM.cuenta.detenidos += k; }
+  return [n ? `${n === 1 ? 'Llegó 1 mensaje' : `Llegaron ${n} mensajes`}.` : '', detuvo_(k)].filter(Boolean).join(' ');
+}
 
 function recogerCorreo_() {
   const yo = cuenta_().toLowerCase(), alias = alias_(), vistos = interno_('hilos', {}), lista = [];
@@ -193,12 +212,11 @@ function leerMensaje_(id, { forzar = false, quien = '' } = {}) {
     guardar_([{ tipo: 'guardar', col: 'mensajes', id, version: m._v || 0, obj: { ...m, ...(sinGuardar ? { texto: '' } : {}), ...mas } }, ...props.map(p => ({ tipo: 'crear', col: 'propuestas', obj: { ...p, quien: 'Torre' } }))]);
   const nota = (m.detalle && /^(Trae|Era muy)/.test(m.detalle) ? `${m.detalle.match(/^(Trae[^.]*\.|)\s*(Era muy[^.]*\.|)/)[0].trim()} ` : '') + (forzar && m.estado === 'detenido' ? `${quien || 'Alguien'} pidió leerlo aunque trae datos de salud. ` : '');
   if (!forzar) {
-    // lo primero es que el texto con datos de salud no se quede guardado ni salga de aquí
-    const salud = Motor.salud(`${m.asunto || ''}\n${m.de || ''}\n${m.texto}`, d), r = Nucleo.esRespuesta(d, { ...m, patrocina: patrocina_(m.direccion) });
-    const tapado = salud ? { texto: '', asunto: 'Asunto oculto', ...(Motor.salud(m.de || '', d) && { de: '' }) } : {}, aviso = salud ? `Parece traer datos de salud de una persona. La torre no guardó el texto ni lo mandó a la IA.${m.canal === 'correo' ? ' Ábrelo en el correo de la torre.' : ''}` : '';
+    // se revisa al llegar; aquí otra vez, por los que ya estaban guardados
+    const oculto = sinSalud_(d, m, nota), r = Nucleo.esRespuesta(d, { ...m, patrocina: patrocina_(m.direccion) });
+    if (oculto) { cierra(oculto); return { estado: oculto.estado, propuestas: 0 }; }
     const remite = r && r.peticion ? remite_(d.peticiones[r.peticion], m) : '';
-    if (r) { cierra({ estado: 'respuesta', peticion: r.peticion, ...(remite && { remite }), ...tapado, detalle: `${nota}${r.peticion ? 'Contesta algo que le pediste. Regístralo en «¿Quién decide?».' : 'Es de quien patrocina. Léelo: la torre no supo a qué petición contesta.'} ${aviso}`.trim() }); return { estado: 'respuesta', propuestas: 0 }; }
-    if (salud) { cierra({ estado: 'detenido', ...tapado, detalle: `${nota}${aviso}` }); return { estado: 'detenido', propuestas: 0 }; }
+    if (r) { cierra({ estado: 'respuesta', peticion: r.peticion, ...(remite && { remite }), detalle: `${nota}${comoRespuesta_(r)}`.trim() }); return { estado: 'respuesta', propuestas: 0 }; }
   } else if (!m.texto) {
     // se pidió leer uno detenido: se trae otra vez del correo, solo para esta lectura
     const c = m.canal === 'correo' && GmailApp.getMessageById(id.replace(/^correo-/, ''));
@@ -233,7 +251,7 @@ function leerPendientes_(ini) {
     catch (e) { if (e.sinLlave || e.limite || e.llave) throw e; if (!e.suave && e.tipo !== 'conflicto') throw e; }
   }
   const c = MEM.cuenta = { leidos: 0, detenidos: 0, propuestas: 0, ...MEM.cuenta }; c.leidos += hechos; c.detenidos += detenidos; c.propuestas += props;
-  return [hechos && `Leyó ${hechos === 1 ? '1 mensaje' : `${hechos} mensajes`} y propuso ${props === 1 ? '1 cambio' : `${props} cambios`}.`, detenidos && `Detuvo ${detenidos === 1 ? '1 mensaje' : `${detenidos} mensajes`} con posibles datos de salud y no mandó ninguno a la IA.`].filter(Boolean).join(' ');
+  return [hechos && `Leyó ${hechos === 1 ? '1 mensaje' : `${hechos} mensajes`} y propuso ${props === 1 ? '1 cambio' : `${props} cambios`}.`, detuvo_(detenidos)].filter(Boolean).join(' ');
 }
 
 // ---------- avisar

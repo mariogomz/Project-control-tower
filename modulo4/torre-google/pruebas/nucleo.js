@@ -196,6 +196,11 @@ con('decidir: lo que dice una respuesta', () => {
   for (const f of ['De acuerdo, siempre que no suba el costo.', 'Autorizado, sujeto a que legal lo revise.', 'Sí, con la condición de que Ana lo lleve.']) si('condición: ' + f, N.condicionDe(f, '2027-01-20T10:00:00Z'));
   si('sin condición', !N.condicionDe('Elijo B, adelante.', '2027-01-20T10:00:00Z'));
 });
+con('señales: de qué registro habla un mensaje', () => {
+  const d = copia(faro); d.hitos = { H1: { id: 'H1', hito: 'Renovación Imprenta Dalia' }, H2: { id: 'H2', hito: 'Renovación Hotelera Caracol' } }; d.riesgos = { R1: { id: 'R1', riesgo: 'Un cliente grande no renueva' } }; d.supuestos = {}; d.indicadores = {};
+  es('por quien escribe', N.sobreQuienHabla(d, 'Ya no vamos a renovar, cambiamos de proveedor. oficina@imprenta-dalia.example'), 'H1');
+  es('si hablan de dos, no adivina', N.sobreQuienHabla(d, 'Renovación: juntamos a Imprenta Dalia y a Hotelera Caracol'), ''); es('si no habla de nadie, tampoco', N.sobreQuienHabla(d, 'Buen fin de semana a todos'), '');
+});
 con('decidir: lo que llega después', () => {
   const d = copia(faro); d.peticiones = { Q1: { id: 'Q1', semana: 7, pido: '¿Contratamos a una persona más?', a_quien: 'Director', opciones: 'No\nSí', estado: 'decidida', decision: 'D1', respuesta: 'B', semana_cierre: 8, enviada: '2027-03-01T10:00:00Z', confirmada: '2027-03-02T10:00:00Z' }, Q2: { id: 'Q2', semana: 8, pido: '¿Movemos la fecha del piloto con cuentas grandes?', a_quien: 'Director', opciones: 'No\nSí', estado: 'abierta', enviada: '2027-03-01T10:00:00Z' } };
   d.decisiones = { D1: { id: 'D1', semana: 8, decision: 'Contratar a una persona más', decide: 'Director' } };
