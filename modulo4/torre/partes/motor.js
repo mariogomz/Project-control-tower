@@ -119,7 +119,7 @@ const Motor = (() => {
     for (const x of [...avisos.filter(a => !a.senales), ...avisos.filter(a => a.senales)]) {
       const ya = salen.find(a => a.refs[0] === x.refs[0]);
       if (!ya) { salen.push({ ...x, refs: [...x.refs] }); continue; }
-      const [manda, otro] = peso[x.sev] > peso[ya.sev] ? [x, ya] : [ya, x];
+      const [manda, otro] = (x.corte && !ya.corte) || (peso[x.sev] > peso[ya.sev] && !ya.corte) ? [x, ya] : [ya, x];
       Object.assign(ya, { ...manda, refs: ya.refs, corte: !!(ya.corte || x.corte), detalle: limpio(`${manda.detalle} Además: ${otroTitulo(manda.titulo, otro.titulo)}${otro.detalle}`) });
       if (!ya.corte) delete ya.corte;
       if (!x.senales) delete ya.senales; else ya.mezcla = true;
@@ -185,7 +185,7 @@ const Motor = (() => {
       const lim = c => formato(hoy[c], ind.unidad) + (hoy.parcial && c === 'meta' ? ` para la semana ${ult?.semana ?? w} (al final, ${formato(ind.meta, ind.unidad)})` : '');
       if (color === 'rojo') alerta('critica', 'Pasó el límite rojo', `${ind.nombre}: ${formato(ult.valor, ind.unidad)}`, `Límite rojo ${lim('rojo')}, meta ${lim('meta')}. Responde: ${ind.dueno || 'por confirmar'}.`, [ind.id], 'indicadores');
       if (color === 'ambar') alerta('atencion', 'Pasó el límite ámbar', `${ind.nombre}: ${formato(ult.valor, ind.unidad)}`, `Límite ámbar ${lim('ambar')}, meta ${lim('meta')}. Responde: ${ind.dueno || 'por confirmar'}.`, [ind.id], 'indicadores');
-      if (tarde) alerta('atencion', 'Dato atrasado', `${ind.nombre}: sin dato reciente`, `${ult ? 'Último dato: semana ' + ult.semana : 'Nunca se ha medido'}. Se mide cada ${plural(cad, 'semana', 'semanas')} en: ${ind.fuente || 'fuente por confirmar'}.`, [ind.id], 'indicadores');
+      if (tarde) alerta('atencion', 'Dato atrasado', `${ind.nombre}: sin dato reciente`, `${ult ? 'Último dato: semana ' + ult.semana : 'Nunca se ha medido'}. Se mide cada ${cad === 1 ? 'semana' : plural(cad, 'semana', 'semanas')} en: ${ind.fuente || 'fuente por confirmar'}.`, [ind.id], 'indicadores');
       return { ...ind, serie, valor: ult?.valor ?? null, semana_dato: ult?.semana ?? null, color, tarde, hoy, tendencia: tendencia(ind, serie) };
     });
 
@@ -268,7 +268,7 @@ const Motor = (() => {
       const cumple = c.si === '<' ? ind.valor < c.valor : ind.valor > c.valor;
       // empieza con el primer dato seguido que la cumple: solo la atiende lo que se decidió de ahí en adelante
       const cumpleCon = v => c.si === '<' ? v < c.valor : v > c.valor, fuera = ind.serie.map(m => cumpleCon(m.valor)).lastIndexOf(false), empezo = Math.max(c.semana || 0, ind.serie[fuera + 1]?.semana || 0);
-      if (cumple && !decs.some(x => (x.refs || []).includes(ind.id) && x.semana >= empezo)) alerta('critica', 'Condición de corte', 'Se cumplió una condición de corte', `El acta dice: ${String(c.texto || '').replace(/[.]+$/, '')}. ${ind.nombre} está en ${formato(ind.valor, ind.unidad)}. El acta obliga a decidir si el proyecto sigue. Decide: ${f.decide || 'por confirmar'}.`, [ind.id], 'indicadores', { corte: true });
+      if (cumple && !decs.some(x => (x.refs || []).includes(ind.id) && x.semana >= empezo)) alerta('critica', 'Condición de corte', `${ind.nombre}: ${formato(ind.valor, ind.unidad)}. Se cumplió una condición de corte`, `El acta dice: ${String(c.texto || '').replace(/[.]+$/, '')}. El acta obliga a decidir si el proyecto sigue. Decide: ${f.decide || 'por confirmar'}.`, [ind.id], 'indicadores', { corte: true });
     });
 
     // primero la condición de corte: es la única que el acta obliga a decidir
@@ -706,6 +706,7 @@ ${texto}
     const casa = x => ({ ficha: { proyecto: 'X', semanas: 10, presupuesto: 100000, decide: 'Ana', condiciones_corte: [{ indicador: 'I1', si: '<', valor: 50, semana: 4, texto: 'Si en la semana 4 va abajo de 50% se decide si sigue' }] }, indicadores: { I1: { id: 'I1', nombre: 'Uso', unidad: '%', sentido: 'sube', meta: 90, ambar: 80, rojo: 60 } }, mediciones: Object.fromEntries([[1, 85], [2, 85], [3, 55], [4, 45]].map(([s, v]) => [`${s}-I1`, { semana: s, indicador: 'I1', valor: v }])), hitos: {}, avance: {}, gasto: {}, riesgos: {}, supuestos: {}, cambios: {}, decisiones: {}, peticiones: {}, senales: {}, ...x });
     const corteDe = x => conHistoria(casa(x), 4).alertas.find(a => a.corte), toma = x => ({ decisiones: { D1: { id: 'D1', decision: 'Algo', ...x } } });
     igual('La condición de corte va primero y pide decidir', [conHistoria(casa(), 4).alertas[0].corte, !!corteDe().decision], [true, false]);
+    igual('El asunto se llama como la condición, no como el indicador en rojo', corteDe().titulo.endsWith('Se cumplió una condición de corte'), true);
     igual('Una decisión anterior no calla la condición de corte', !!corteDe(toma({ semana: 3, refs: ['I1'] }))?.decision, false);
     igual('Aprobar otra cosa tampoco la calla', !!corteDe(toma({ semana: 4, refs: ['C1'], indicador: 'I1' }))?.decision, false);
     igual('La que se tomó para ella sí la atiende', (a => !a || !!a.decision)(corteDe(toma({ semana: 4, refs: ['I1'] }))), true);

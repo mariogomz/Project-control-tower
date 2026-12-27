@@ -74,6 +74,11 @@ ok(JSON.parse(web('doPost', [{ parameter: { k: 'no' }, postData: { contents: '{}
 // 7. resumen, datos, petición
 contesta = () => 'El proyecto avanza con un riesgo abierto que requiere decisión.'; const n2 = m.e.enviados.length; t = menu('menuResumen'); ok(m.e.enviados.length === n2 + 1, 'resumen', t); console.log('  resumen:', m.e.enviados.at(-1).asunto, '|', m.e.enviados.at(-1).texto.slice(0, 200).replace(/\n/g, ' / '));
 r = api('resumen', { para: 'patrocinador', enviar: false }); ok(r.texto, 'resumen patrocinador', r); t = menu('menuDatos'); console.log('  datos:', t);
+{ // el segundo correo de la misma semana no repite el primero, y una decisión registrada entre los dos se cuenta
+  const cuerpo = () => { menu('menuResumen'); return m.e.enviados.at(-1).texto; }, antes = m.e.enviados[n2].texto, otra = cuerpo(); ok(!/No cambió nada/.test(antes) && /No cambió nada en la torre desde el correo anterior/.test(otra), 'otro resumen sin novedades lo dice', otra.slice(0, 700));
+  const w = (otra.match(/semana (\d+)/i) || [])[1]; api('guardar', { ops: [{ tipo: 'crear', col: 'decisiones', id: 'D77', obj: { semana: +w, decision: 'Mover la salida dos semanas', decide: 'Dirección', refs: [] }, quien: 'Ana', accion: 'registró' }] });
+  contesta = () => 'Esta semana no hubo decisiones.'; const con = cuerpo(); ok(/Mover la salida dos semanas/.test(con) && !/no hubo decisiones/i.test(con), 'el correo no niega una decisión registrada', con.slice(0, 900));
+}
 const pet = uno(abrir().peticiones).find(x => x.estado !== 'cerrada'); if (pet) { r = api('enviarPeticion', { id: pet.id, quien: 'Ana' }); console.log('  petición:', r.hecho || r.error); }
 // 8. relojes semanales, revisar, conexiones, cambiar enlaces
 // --- segunda ronda: lo que no cabe, las órdenes, olvidar y dos personas a la vez

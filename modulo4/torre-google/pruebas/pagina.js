@@ -36,6 +36,7 @@ let bien = 0, mal = 0; const que = (n, v, d = '') => { v ? bien++ : mal++; if (!
     const abrir = async (dir, ancho = 1280) => { const c = await b.newContext({ viewport: { width: ancho, height: 850 }, deviceScaleFactor: fotos ? 2 : 1 }), g = await c.newPage(); g.setDefaultTimeout(8000); paginas.push(g); g.on('pageerror', e => errores.push('torre: ' + e.message)); g.on('console', m => m.type() === 'error' && !/favicon|404/.test(m.text()) && errores.push('consola: ' + m.text())); await g.goto(dir.replace(/^https?:\/\/[^/]+.*?(?=\/exec)/, base)); return [g, g.frameLocator('#f')]; };
     const [g, f] = await abrir(equipo); await f.locator('h1,h2').first().waitFor(); await foto(g, '4-vacia');
     await require('./pagina-uso.js')({ que, f, g, op, abrir, foto, jefe, equipo, errores, p, menu, cierra, d });
+    await require('./pagina-inicio.js')({ que, g, f, base, op, equipo });
   } catch (e) { que('la prueba llegó al final', false, e.message); await foto(p, 'falla'); if (paginas[0]) await foto(paginas[0], 'falla-torre'); }
   que('sin errores en la página', !errores.filter(x => !/Unexpected identifier 'pintar'/.test(x)).length, errores.join(' | '));
   await b.close(); s.kill(); fs.rmSync(estado, { force: true }); console.log(`${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);
