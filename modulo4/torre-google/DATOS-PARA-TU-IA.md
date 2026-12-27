@@ -54,7 +54,7 @@ Ejemplo: `{"id":"R1","riesgo":"Los avisos dicen «sigue en revisión» y las lla
 Campos: id, supuesto, si_falla, prueba, semana_prueba, dueno, estado, historia.
 Ejemplo: `{"id":"S1","supuesto":"Si el cliente recibe el aviso de estatus, deja de llamar.","si_falla":"La causa de fondo es el despacho y conviene la opción más am…","prueba":"Reactivar avisos para un tipo de siniestro durante 2 semanas…","dueno":"PM del proyecto","semana_prueba":5,"estado":"sin_probar","historia":[{"semana":7,"estado":"en_duda","nota":"Con el aviso actual las llamadas de estatus bajan 9%. Con fe…"}]}`
 
-**d.permisos**: qué puede hacer la IA sola, qué pregunta y qué nunca.
+**d.permisos**: qué puede proponer la IA, qué pregunta antes al equipo y qué nunca hace.
 Campos: id, accion, nivel, nota.
 Ejemplo: `{"id":"P1","accion":"Analizar datos agregados de contactos","nivel":"puede","nota":"Del acta"}`
 

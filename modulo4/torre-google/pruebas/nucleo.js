@@ -135,5 +135,15 @@ con('correos al equipo y a quien patrocina', () => {
   si('el primer correo se presenta', /ya vigila/.test(uno.asunto), uno.asunto); si('el segundo no', !/ya vigila/.test(dos.asunto), dos.asunto);
   si('un aviso no repite su título', uno.texto.split('\n').every(l => { const f = l.replace(/^\W+/, '').split(/[.:] /).filter(z => z.length > 25); return new Set(f).size === f.length; }), uno.texto);
 });
+con('lo que la IA deja y lo que se tapa', () => {
+  es('un folio no es un teléfono', N.tapar('expediente 5512345678').includes('[número tapado]'), true); es('un teléfono sí', N.tapar('mi cel es 5512345678').includes('[teléfono]'), true);
+  const d = copia(faro), h = Object.values(d.hitos).find(x => x.id === 'H7');
+  const v = N.proponer(d, { texto: 'Cambien la meta.', id: 'm1' }, [{ tipo: 'permiso', motivo: 'Nunca 1' }], 6, '2026-10-16'); es('lo prohibido se nombra', [v.buenas.length, v.vetos.length], [0, 1]);
+  d.propuestas = { p1: { id: 'p1', tipo: 'avance', objetivo: 'H7', datos: { hito: 'H7', estado: 'bloqueado' }, estado: 'pendiente', mensaje: 'm0', semana: 6 } };
+  const igualQue = [{ tipo: 'avance', objetivo: 'H7', datos: { hito: 'H7', estado: 'en_curso' }, cita: 'ya liberaron el acceso', motivo: 'x' }], m = { texto: 'Buenas noticias: ya liberaron el acceso.', id: 'm2' };
+  const c = N.proponer(d, m, igualQue, 6, '2026-10-16'); es('un mensaje que desmiente una propuesta pendiente no se pierde', [c.buenas.length, c.sueltas.length, c.sueltas[0]?.sobre], [0, 1, 'H7']); si('y dice de qué habla', c.sueltas[0]?.que.includes(h.hito), c.sueltas[0]?.que);
+  d.propuestas = {}; es('sin nada pendiente solo se descarta', N.proponer(d, m, igualQue, 6, '2026-10-16').sueltas.length, 0);
+  const x = copia(faro); x.ficha.proyecto = 'Portal bloqueado'; si('el nombre del proyecto va entre comillas en el resumen', /«Portal bloqueado»/.test(N.instruccionResumen(N.hechosDeLaSemana(x, 6))));
+});
 con('huella', () => { const r = faro.riesgos.R1 || Object.values(faro.riesgos)[0]; es('la huella no depende del orden', N.huella('riesgos', r), N.huella('riesgos', Object.fromEntries(Object.entries(r).reverse()))); si('cambia si cambia el dato', N.huella('riesgos', r) !== N.huella('riesgos', { ...r, riesgo: 'otro' })); });
 console.log(`${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);

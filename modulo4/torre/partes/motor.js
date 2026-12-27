@@ -667,6 +667,10 @@ ${texto}
     igual('La semana tiene que estar en la cita', aj('avance', { hito: 'H1', estado: 'bloqueado', semana_pronostico: 6 }, 'sigue bloqueado el acceso').datos.semana_pronostico, undefined);
     igual('Pedir algo que el acta dejó fuera se avisa', /queda fuera/.test(aj('cambio_nuevo', { solicitud: 'Agregar un chatbot a la app' }, 'queremos un chatbot en la app').duda), true);
     igual('Un gasto se suma a lo ya gastado', aplicarPropuesta({ tipo: 'gasto', datos: { monto: '45 mil' } }, { gasto: { 1: { semana: 1, gastado: 100000 } } }, 2).despues.gastado, 145000);
+    igual('Una letra pegada al monto no llega al concepto', aj('gasto', { monto: '4500', concepto: 'Boletos G4,500' }, 'pagamos 4,500 de boletos').datos.concepto, 'Boletos 4,500');
+    igual('La pregunta usa nombres y no repite lo que ya se sabe', aj('riesgo_nuevo', { riesgo: 'Se cae H1', dueno: 'Nora' }, 'se cae H1, lo ve Nora', { pregunta: '¿Quién es el responsable? ¿Esto frena H1?' }).pregunta.trim(), '¿Esto frena «x»?');
+    igual('Un dato preliminar queda en duda', /preliminar/.test(aj('medicion', { indicador: 'I1', valor: '16.9' }, 'el abandono bajó a 16.9%, dato preliminar').duda), true);
+    igual('Lo que un permiso prohíbe se reconoce por su número', ['Nunca 1', 'Nunca 9'].map(motivo => permisoNunca({ permisos: { P1: { id: 'P1', nivel: 'nunca', accion: 'Cambiar metas' } } }, { motivo }) || ''), ['Cambiar metas', '']);
     igual('CURP y tarjeta se detectan', [delicados('GOMA850101HDFRRL09').length, delicados('4152 3136 1234 5678').length], [1, 1]);
     igual('Cita inventada no pasa', revisarPropuesta({ ...pro, cita: '58% de avisos recibidos' }, sano, msg, 2).length > 0, true);
     igual('Número inventado no pasa', revisarPropuesta({ ...pro, datos: { indicador: 'I1', valor: '72' } }, sano, msg, 2).length > 0, true);

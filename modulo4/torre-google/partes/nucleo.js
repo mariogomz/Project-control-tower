@@ -209,7 +209,10 @@ const Nucleo = (() => {
       if (typeof p.datos !== 'object' || !p.datos) p.datos = {};
       if (typeof p.datos.refs === 'string') p.datos.refs = p.datos.refs.split(/[,;\s]+/).filter(Boolean);
       let porque; try { p = Motor.ajustarPropuesta(p, d, mensaje.texto); porque = Motor.revisarPropuesta(p, d, mensaje.texto, w, [...ya, ...buenas]); } catch { porque = ['La propuesta llegó mal formada.']; }
-      if (porque.length) malas.push({ tipo: Motor.TIPOS_IA[p.tipo]?.nombre || 'Propuesta', por: porque.join(' ') });
+      // coincide con lo que hay, pero desmiente una propuesta que sigue esperando: que quien la apruebe lo sepa
+      const sobre = p.objetivo || p.datos.hito || '', choca = porque.length === 1 && /ya tiene: no cambiaría nada/.test(porque[0]) && sobre && ya.find(o => o.estado === 'pendiente' && o.tipo === p.tipo && o.mensaje !== mensaje.id && (o.objetivo || o.datos?.hito) === sobre && JSON.stringify(o.datos) !== JSON.stringify(p.datos));
+      if (choca) sueltas.push({ que: `Contradice una propuesta que sigue por decidir, sobre «${Motor.nombresDe(d)[sobre] || sobre}». Según este mensaje, la torre ya está al día.`, cita: limpio(p.cita || '').slice(0, 300), sobre });
+      else if (porque.length) malas.push({ tipo: Motor.TIPOS_IA[p.tipo]?.nombre || 'Propuesta', por: porque.join(' ') });
       else buenas.push({ tipo: p.tipo, objetivo: String(p.objetivo || ''), datos: p.datos, cita: String(p.cita), motivo: String(p.motivo || ''), pregunta: String(p.pregunta || ''), duda: String(p.duda || ''), fuente: mensaje.fuente || fuenteDe(mensaje), semana: w, estado: 'pendiente', cuando: ahora, ...(mensaje.id ? { mensaje: mensaje.id } : {}) });
     }
     const ordenes = Motor.traeOrdenes(mensaje.texto || '');
