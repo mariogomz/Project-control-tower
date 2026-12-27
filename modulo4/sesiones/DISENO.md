@@ -11,7 +11,7 @@ Las dos se enseñan juntas: la pregunta del día da la razón para usar el hábi
 
 ## La decisión que ordena todo: la torre completa nace en la primera sesión
 
-El equipo contesta la entrevista, abre una sesión nueva y lanza una sola construcción. En nuestras pruebas la construcción completa tardó entre 13 y 17 minutos (ver `../pruebas/RESULTADOS.md`). En la sesión 1 hay 33 minutos entre lanzar y abrir: los ocupan el invitado, la pausa y un tema. Nadie mira una barra de progreso.
+El equipo contesta la entrevista, abre una sesión nueva y lanza una sola construcción. En nuestras pruebas la construcción completa tardó entre 13 y 18 minutos (ver `../pruebas/RESULTADOS.md`). En la sesión 1 hay 33 minutos entre lanzar y abrir: los ocupan el invitado, la pausa y un tema. Nadie mira una barra de progreso.
 
 Las sesiones 2 a 6 no «construyen lo que falta»: usan la torre con datos del equipo, encuentran qué no sirve, la corrigen y le agregan lo suyo.
 

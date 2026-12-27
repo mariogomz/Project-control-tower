@@ -2,20 +2,27 @@
 
 Agentes sin contexto hicieron de equipo: recibieron la carpeta inicial, contestaron la entrevista de un proyecto inventado (una red de clínicas) y pidieron la torre. Cada página pasó después por `revisar.js`, que la usa en un navegador.
 
-## Con el contrato de la torre
+## Con la carpeta que se entrega
 
-La carpeta cambió después de simular la clase con siete participantes, y `revisar.js` pasó de 24 a 40 comprobaciones (41 si se le da el bloque POS del equipo).
+`revisar.js` hace 45 comprobaciones (46 si se le da el bloque POS del equipo). Dos equipos inventados, una constructora y una red de clínicas, construyeron su torre desde cero, los dos a la vez en la misma máquina.
 
-| Qué recibió Claude | Minutos | Comprobaciones |
+| Corrida | Constructora | Clínicas |
 |---|---|---|
-| Carpeta nueva y un bloque POS, con navegador | 17.3 | 41 de 41 |
+| Primera | 16.3 min · 43 de 45 | 17.0 min · 44 de 45 |
+| Con la carpeta corregida | 17.3 min · 46 de 46 | 17.5 min · 45 de 45 |
 
-- Es una sola corrida, con otras tareas ocupando la máquina. Queda apenas arriba de la meta de 13 a 17 minutos.
-- La torre no se tocó. En la primera pasada salieron 35 de 41 y las seis fallas eran de `revisar.js`; corregido, dio 41 de 41 dos veces seguidas.
-- Una torre hecha con la carpeta anterior da hoy 25 de 40: no conocía el contrato.
-- `../rescate/` lleva esa torre sin el color ni la tarjeta propia del equipo de prueba, y con el Faro y el estilo actuales. También da 41 de 41.
-- Después de esa corrida cambiaron en la carpeta el estilo, el caso Faro y la muestra de aspecto, tomados de la torre del curso. No se ha vuelto a construir desde cero con ellos.
-- `revisar.js` es para las torres de los equipos. La del curso está hecha de otra manera y no se mide con él.
+Qué falló en la primera y qué se cambió:
+
+- **Faro salía rojo en la semana 12 en vez de ámbar.** Era nuestro: `referencia/reglas.md` se contradecía sobre las alertas ya decididas. Quedó una sola regla.
+- **Una tabla se salía 18 px en el teléfono.** También era nuestro: una etiqueta del estilo compartido no partía el renglón. Corregido para todas las torres, y `/verificar` ahora mide cada pantalla.
+- **«Las opciones no traen letra».** Falsa alarma de `revisar.js`. También lo era una falla al traer el bloque de la constructora: el programa esperaba el nombre de otro proyecto. En la tabla, esa corrida ya está medida con el programa corregido.
+
+**Una tarjeta propia, de principio a fin.** Los dos equipos pidieron vigilar cuánta gente falta. Claude propuso, enseñó un plan y esperó el sí (13 a 18 segundos cada respuesta). Construirla tardó 2.9 y 3.5 minutos. Después la usamos aparte, en un navegador: se captura, se pone roja, avisa en el inicio y sigue ahí al recargar. Las torres volvieron a pasar todas las comprobaciones.
+
+Lo que esto no prueba: la app de escritorio, la página publicada con su IA y con dos cuentas, ni personas reales. Eso es el ensayo de `../sesiones/ENSAYO.md`.
+
+- `../rescate/` da 46 de 46.
+- `revisar.js` es para las torres de los equipos. La del curso está hecha de otra manera; la mide `contrato-curso.js` (90 de 90) y `mismas-reglas.js` compara las dos (47 de 47).
 
 Todo lo que sigue es anterior a ese cambio y usó las 24 comprobaciones de entonces.
 

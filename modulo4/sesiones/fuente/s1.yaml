@@ -16,7 +16,7 @@ notas: |
   Hábito del día: que Claude te entreviste, escriba la especificación y construya en una sesión nueva. Lo recomiendan Thariq Shihipar, del equipo de Claude Code (https://x.com/trq212/status/2005315275026260309), y las buenas prácticas de Claude Code (https://code.claude.com/docs/en/best-practices).
   Pedirle que use lo que construyó antes de decir que terminó: Boris Cherny, creador de Claude Code (https://x.com/bcherny/status/2135821781680509089).
   Marco: seguimiento y control de siempre, con las tolerancias de PRINCE2. No es un método nuevo.
-  Tiempos de construcción: ../pruebas/RESULTADOS.md. La torre completa tardó entre 13 y 17 minutos en nuestras pruebas, una sola corrida por caso y fuera de la app que usan los estudiantes.
+  Tiempos de construcción: ../pruebas/RESULTADOS.md. La torre completa tardó entre 13 y 18 minutos en nuestras pruebas, una sola corrida por caso y fuera de la app que usan los estudiantes.
   Preparación: está en «preparar». Lo que no puede faltar es el ensayo de la entrevista, el enlace de la carpeta de rescate y el nombre del modo de permisos que deja trabajar a Claude sin detenerse.
   Los números de Faro son de un caso inventado y se comprobaron en la torre terminada.
 preparar:
@@ -563,7 +563,7 @@ laminas:
       - No está esperando que apruebes algo.
       - La computadora está conectada a la corriente y no se va a dormir.
       - Nadie le escribe mientras trabaja.
-    cierre: "**Claude construye, ustedes escuchan.** En nuestras pruebas tardó entre 13 y 17 minutos."
+    cierre: "**Claude construye, ustedes escuchan.** En nuestras pruebas tardó entre 13 y 18 minutos."
     operacion: "Revisa tu tabla: cada equipo está «lanzado» o tiene la carpeta de rescate dicha por nombre. A las 20:21 deja lista a la persona invitada, con micrófono y cámara probados."
     guion: |
       Revisen estos cuatro puntos, todos con la pantalla de Piloto a la vista.
@@ -572,7 +572,7 @@ laminas:
 
       Si pide permiso para algo dentro de su carpeta, acepten. Si pide otra cosa y no están seguros, pidan ayuda con una captura.
 
-      Conecten la computadora. Y suéltenla. No hay barra de progreso que valga la pena ver. En nuestras pruebas tardó entre 13 y 17 minutos. Hoy puede tardar más, y también tenemos plan para eso.
+      Conecten la computadora. Y suéltenla. No hay barra de progreso que valga la pena ver. En nuestras pruebas tardó entre 13 y 18 minutos. Hoy puede tardar más, y también tenemos plan para eso.
 
       [Minuto 52, son las 20:22. Todos los equipos palomeados, o con su plan B dicho por nombre. No esperes a uno solo: escríbele por privado y sigue.]
 

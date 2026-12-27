@@ -434,7 +434,7 @@ Primero va a decir en cuatro líneas qué van a poder hacer con la torre y qué 
 
 Si pide permiso para algo dentro de su carpeta, acepten. Si pide otra cosa y no están seguros, pidan ayuda con una captura.
 
-Conecten la computadora. Y suéltenla. No hay barra de progreso que valga la pena ver. En nuestras pruebas tardó entre 13 y 17 minutos. Hoy puede tardar más, y también tenemos plan para eso.
+Conecten la computadora. Y suéltenla. No hay barra de progreso que valga la pena ver. En nuestras pruebas tardó entre 13 y 18 minutos. Hoy puede tardar más, y también tenemos plan para eso.
 
 [Minuto 52, son las 20:22. Todos los equipos palomeados, o con su plan B dicho por nombre. No esperes a uno solo: escríbele por privado y sigue.]
 
