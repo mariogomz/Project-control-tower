@@ -220,4 +220,22 @@ con('decidir: lo que llega después', () => {
   si('con cambios, sí', N.seCorrigio(d, p)); const k = N.correoCorreccion(d, p, 'https://x'); si('dice el antes y el ahora', /Se corrigió/.test(k.asunto) && /Antes decía: «Contratar a una persona más»/.test(k.texto) && /Ahora dice: «No contratar»/.test(k.texto) && /Le toca a Ana/.test(k.texto) && /19 de marzo de 2027/.test(k.texto), k.texto);
   const q = N.correoPeticion(d, { ...d.peticiones.Q2, refs: ['dinero'] }, 'https://x'); si('si se pide por dinero, cita el dinero', /Techo: /.test(q.texto), q.texto);
 });
+con('correos que dicen lo mismo que la página', () => {
+  const base = { ficha: { proyecto: 'X', inicio: '2026-12-28', semanas: 10, presupuesto: 100000, decide: 'Ana Ruiz', patrocinador: 'Ana Ruiz', condiciones_corte: [{ indicador: 'I1', si: '<', valor: 50, semana: 4, texto: 'Si en la semana 4 va abajo de 50%' }] }, indicadores: { I1: { id: 'I1', nombre: 'Uso', unidad: '%', sentido: 'sube', meta: 90, ambar: 80, rojo: 60 } }, mediciones: {}, hitos: {}, avance: {}, riesgos: {}, supuestos: {}, senales: {}, cambios: {}, decisiones: {}, peticiones: {}, permisos: {}, gasto: {}, avisos: {}, mensajes: {}, propuestas: {}, historial: {} };
+  const d = copia(base); for (const [s, v] of [[1, 85], [2, 85], [3, 55], [4, 45]]) d.mediciones[`${s}-I1`] = { semana: s, indicador: 'I1', valor: v };
+  const guarda = (w, xs) => { for (const a of xs) d.avisos[a.clave] = { clave: a.clave, sev: a.sev, titulo: a.titulo, detalle: String(a.detalle || '').slice(0, 300), semana: w, estado: 'activo' }; };
+  const a3 = N.avisosPorEnviar(d, 3).nuevos; guarda(3, a3); si('el rojo de la semana 3 se avisa', a3.some(a => a.refs.includes('I1')));
+  const a4 = N.avisosPorEnviar(d, 4).nuevos; es('la condición de corte se avisa aunque el indicador ya estuviera en rojo', a4.filter(a => a.corte).length, 1); guarda(4, a4); es('y no se repite', N.avisosPorEnviar(d, 4).nuevos.length, 0);
+  const q = { id: 'Q1', pido: '¿Contratamos?', opciones: 'A. Sí\nB. No', a_quien: 'Clara Soto', semana: 4, estado: 'abierta', pasada: [{ de: 'Ernesto Vidal', a: 'Clara Soto', semana: 4, hasta: 'Hasta 60,000 MXN' }] };
+  si('a quien le pasan una petición se le dice quién y hasta cuánto', /Ernesto Vidal te pasó esta decisión\. Puedes decidir hasta 60,000 MXN\./.test(N.correoPeticion(d, q, 'https://x').texto), N.correoPeticion(d, q, 'https://x').texto); si('si nadie la pasó, no se inventa', !/te pasó/.test(N.correoPeticion(d, { ...q, pasada: undefined }, 'https://x').texto));
+  const carta = (y, w) => { const h = N.hechosParaPatrocinio(y, w); return N.correoResumen(h, N.entradaFija(h), 'https://x').texto; }, regla = t => /nada queda registrado hasta que una persona lo anota/.test(t);
+  si('con algo crítico sin petición no se dice que no se necesita nada', /El equipo prepara qué pedirte/.test(carta(d, 4)) && !/no necesitamos nada/.test(carta(d, 4)), carta(d, 4));
+  const uno = copia(d); uno.peticiones.Q1 = { ...q, a_quien: 'Ana Ruiz', pasada: undefined }; const dos = copia(uno); dos.peticiones.Q2 = { ...uno.peticiones.Q1, id: 'Q2', pido: '¿Seguimos?' };
+  si('todos los resúmenes dicen la misma regla para contestar', [d, uno, dos].every(y => regla(carta(y, 4)))); si('con dos preguntas se pide decir cuál', /a cuál decisión te refieres/.test(carta(dos, 4)) && !/a cuál decisión/.test(carta(uno, 4)));
+  d.gasto = { 1: { semana: 1, planeado: 100, gastado: 40000 }, 2: { semana: 2, planeado: 100, gastado: 30000 } };
+  si('el dinero lleva la semana de su dato', /Dinero hasta la semana 2: van \$30,000/.test(N.enTexto(N.hechosDeLaSemana(d, 4))), N.enTexto(N.hechosDeLaSemana(d, 4))); si('y al pedir una decisión también', /El dinero en la semana 2/.test(N.correoPeticion(d, { ...q, refs: ['dinero'] }, 'https://x').texto));
+  si('si el gasto acumulado bajó, se dice', N.queCambio(d, 2).some(x => /bajó de \$40,000 a \$30,000/.test(x)), N.queCambio(d, 2));
+  es('la fuente dice la fecha como se lee', N.fuenteDe({ canal: 'correo', de: 'pm', cuando: '2027-01-11T10:00:00Z' }), 'Correo de pm, 11 ene 2027');
+  d.decisiones.D1 = { id: 'D1', decision: 'A', rastro: [{ cuando: 'x', quien: 'Ana', antes: { cita_correo: 'privado' } }] }; si('quien patrocina no recibe el rastro', !/privado|rastro/.test(JSON.stringify(N.paraEnlacePatrocinador(d))));
+});
 console.log(`${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);

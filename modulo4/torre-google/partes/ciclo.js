@@ -290,7 +290,7 @@ function confirmar_({ aunqueSeaNoche = false } = {}) {
     const para = correoDe_(p.a_quien) || prop_('CORREO_PATROCINADOR'); if (!para) continue;
     const { _v, ...limpia } = p, corrige = !!p.confirmada;
     mandarCorreo_(para, Nucleo[corrige ? 'correoCorreccion' : 'correoConfirmacion'](d, p, enlace_('CLAVE_PATROCINADOR')));
-    guardar_([{ tipo: 'guardar', col: 'peticiones', id: p.id, version: _v || 0, quien: 'La torre', accion: corrige ? 'Avisó por correo que la decisión se corrigió' : 'Confirmó por correo la decisión', obj: { ...limpia, confirmada: ahora_(), confirmado: Nucleo.loConfirmado(d, p) } }]); (corrige ? b : a).push(p.a_quien || 'quien patrocina');
+    guardar_([{ tipo: 'guardar', col: 'peticiones', id: p.id, version: _v || 0, quien: 'La torre', accion: corrige ? 'Avisó por correo que la decisión se corrigió' : 'Confirmó por correo la decisión', obj: { ...limpia, confirmada: ahora_(), confirmado: { ...Nucleo.loConfirmado(d, p), ...(corrige && { previas: [...(p.confirmado?.previas || []), p.confirmada] }) } } }]); (corrige ? b : a).push(p.a_quien || 'quien patrocina');
   }
   return [a.length && `Confirmó por correo lo que quedó registrado a ${a.join(', ')}.`, b.length && `Avisó por correo una corrección a ${b.join(', ')}.`].filter(Boolean).join(' ');
 }

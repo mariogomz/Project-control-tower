@@ -141,6 +141,20 @@ const Motor = (() => {
     const todos = [...(antes?.limites_movidos || []), ...movio];
     return todos.length ? { ...despues, limites_movidos: todos } : despues;
   }
+  // Cada decisión carga su rastro: quién la registró y cuándo, y cómo estaba antes de cada corrección. Corregir nunca borra la prueba anterior.
+  const LO_DECIDIDO = ['decision', 'decide', 'por_que', 'condicion', 'condicion_quien', 'condicion_fecha', 'cita_correo'];
+  const loDecidido = x => Object.fromEntries(LO_DECIDIDO.filter(k => !vacio(x?.[k])).map(k => [k, x[k]]));
+  function conRastro(antes, despues, quien, cuando = new Date().toISOString()) {
+    if (!antes) return { ...despues, rastro: [{ cuando, quien: quien || '' }] };
+    const era = loDecidido(antes);
+    return JSON.stringify(era) === JSON.stringify(loDecidido(despues)) ? despues : { ...despues, rastro: [...(antes.rastro || []), { cuando, quien: quien || '', antes: era }] };
+  }
+  // Lo que trae la decisión más lo que solo quedó en el historial (una celda corregida en la hoja, algo que se deshizo)
+  function rastroDe(d, x) {
+    const suyo = x.rastro || [], clave = y => JSON.stringify(y.antes || null);
+    const visto = lista(d.historial).filter(y => y.coleccion === 'decisiones' && y.objetivo === x.id && y.despues).sort((a, b) => String(a.cuando).localeCompare(String(b.cuando))).reduce((r, y) => conRastro(y.antes ? { ...y.antes, rastro: r } : null, { ...y.despues, rastro: r }, y.quien, y.cuando).rastro, []);
+    return [...suyo, ...visto.filter(y => !suyo.some(z => clave(z) === clave(y)))].sort((a, b) => String(a.cuando).localeCompare(String(b.cuando)));
+  }
   // Una decisión respalda el movimiento solo si nombra al indicador y habla del límite o la meta. Otra decisión de esa semana no cuenta.
   const HABLA_DE_LIMITES = /\b(limites?|metas?|umbral(es)?|tolerancias?|ambar|rojo)\b/;
   // Lo que se movió esa semana, con la decisión que lo respalda o la falta de ella. Si volvió a su lugar, no se cuenta.
@@ -654,6 +668,20 @@ ${texto}
     return d;
   }
 
+  // Una decisión que mueve el techo no lo cambia sola: hace falta un cambio al acta. La delata su texto, la pregunta que contestó o que atienda el dinero.
+  const PIDE_TECHO = /\b(sub|aument|ampli|elev|increment|autoriz|mov|muev|nuev|baj|reduc)\w*\s+(\w+\s+){0,3}(techo|presupuesto)\b/, DINERO_ESCRITO = '(?:\\$\\s?\\d|\\d[\\d.,]*\\s*(?:mil\\b|mxn|usd|pesos|dolares)|\\d{1,3}(?:,\\d{3})+)', CON_DINERO = new RegExp(DINERO_ESCRITO);
+  const CRECE = new RegExp(`\\b(?:sub(?!contrat)|aument|ampli|elev|increment|agreg)\\w*\\s+(?:[^\\s.;]+\\s+){0,3}?${DINERO_ESCRITO}`);
+  function mueveTecho(d, x, w) {
+    const t = llano(x.decision), ps = lista(d.peticiones).filter(p => p.decision === x.id), refs = [x, ...ps].flatMap(y => y.refs || []);
+    if (/^(rechazar|posponer)\b|\b(no|sin)\s+(sub|aument|ampli|elev|increment|autoriz|mov|muev|baj|reduc)/.test(t) || refs.some(k => d.cambios?.[k])) return false;
+    if ((d.ficha.versiones || []).some(v => v.semana >= x.semana && v.semana <= w && !vacio(v.techo))) return false;
+    if (PIDE_TECHO.test(t) && /\d/.test(t)) return true;
+    if (/^(seguir|sigan|sigamos|mantener|dejar|esperar|no)\b/.test(t)) return false;
+    const pide = ps.some(p => PIDE_TECHO.test(llano(p.pido)));
+    if (CRECE.test(t) && (pide || refs.includes('dinero'))) return true;
+    return pide && (CON_DINERO.test(t) ? /\b(si|autoriz\w*|aprob\w*|aprueb\w*|hasta|dar|mas)\b/.test(t) : /^(si\b|sub(?!contrat)|ampli|aument|elev|increment|autoriz|aprob)/.test(t) && ps.some(p => CON_DINERO.test(llano(p.pido))));
+  }
+
   // ---------- autoprueba: casos con respuesta conocida. Se ven en Datos → Comprobar las cuentas.
   function autoprueba(ejemplo) {
     const r = [], igual = (que, sale, espera) => r.push({ que, sale: String(sale), espera: String(espera), bien: JSON.stringify(sale) === JSON.stringify(espera) });
@@ -684,6 +712,17 @@ ${texto}
     igual('Riesgo sin evaluar no se inventa', nivelRiesgo(exposicion({ probabilidad: 4 })), 'sin evaluar');
     igual('La semana 3 cierra el viernes correcto', cierreSemana('2027-01-04', 3), '2027-01-22');
     const sano = { ficha: { presupuesto: 100 }, indicadores: { I1: { id: 'I1', ...sube } }, mediciones: { a: { semana: 1, indicador: 'I1', valor: 90 } }, hitos: { H1: { id: 'H1', hito: 'x', semana_plan: 5, peso: 100 } } };
+    const techo = (decision, pido, refs = [], mas = {}) => mueveTecho({ ficha: {}, cambios: {}, peticiones: { Q1: { id: 'Q1', pido, decision: 'D1', refs } }, ...mas }, { id: 'D1', semana: 3, decision }, 3);
+    igual('Ampliar 40,000 en respuesta a «¿Ampliamos el techo?» mueve el techo', techo('Ampliar 40,000 MXN y dejar fuera al agente telefónico', '¿Ampliamos el techo del proyecto?'), true);
+    igual('Ampliar 40,000 para atender el dinero mueve el techo', techo('Ampliar 40,000 MXN', '¿Qué hacemos con el dinero?', ['dinero']), true);
+    igual('«Sí» a «¿subimos el techo a 420,000?» mueve el techo', techo('Sí', '¿Subimos el techo a 420,000 MXN?'), true);
+    igual('«Seguir con 400,000» no mueve el techo', techo('Seguir con 400,000 MXN y recortar el alcance', '¿Ampliamos el techo del proyecto?', ['dinero']), false);
+    igual('«Ampliar el plazo 2 semanas» no mueve el techo', techo('Ampliar el plazo 2 semanas', '¿Ampliamos el techo o el plazo?', ['dinero']), false);
+    igual('Con el techo nuevo ya en el acta no falta nada', techo('Ampliar 40,000 MXN', '¿Ampliamos el techo?', [], { ficha: { versiones: [{ version: 2, semana: 3, techo: 440000 }] } }), false);
+    const d1 = conRastro(null, { id: 'D1', decision: 'B', condicion: 'con flujo', cita_correo: 'La B.' }, 'Ana', 't1'), d2 = conRastro(d1, { ...d1, decision: 'A', condicion: null, cita_correo: 'Mejor la A.' }, 'Luis', 't2');
+    igual('Corregir una decisión guarda cómo estaba y quién la corrigió', d2.rastro, [{ cuando: 't1', quien: 'Ana' }, { cuando: 't2', quien: 'Luis', antes: { decision: 'B', condicion: 'con flujo', cita_correo: 'La B.' } }]);
+    igual('Anotar si sirvió no es corregir', conRastro(d2, { ...d2, sirvio: 'si' }, 'Ana').rastro.length, 2);
+    igual('Lo corregido en la hoja también queda en el rastro', rastroDe({ historial: { h1: { id: 'h1', cuando: 't1', quien: 'Ana', coleccion: 'decisiones', objetivo: 'D1', antes: null, despues: d1 }, h2: { id: 'h2', cuando: 't3', quien: 'Hoja', coleccion: 'decisiones', objetivo: 'D1', antes: d2, despues: { ...d2, decision: 'C' } } } }, d2).map(y => y.quien), ['Ana', 'Luis', 'Hoja']);
     igual('Un proyecto sano sale verde', calcular(sano, 1).estado, 'verde');
     igual('Sin datos no sale verde', calcular({ indicadores: sano.indicadores }, 1).estado, 'sin_datos');
     igual('Si los límites aún no cuentan, el estado es gris', calcular({ ...sano, indicadores: { I1: { id: 'I1', ...sube, desde_semana: 4 } }, mediciones: { a: { semana: 1, indicador: 'I1', valor: 10 } } }, 1).estado, 'sin_datos');
@@ -793,5 +832,5 @@ ${texto}
     }
     return r;
   }
-  return { vacio, limpio, llano, lista, numero, parte, numerosEn, formato, plural, cierreSemana, semanaDe, diaDe, semanaCerrada, mismaPersona, fechaCorta, colorIndicador, metasEn, GRISES, razonGris, exposicion, nivelRiesgo, estadoEn, ultimaSemana, gastoReal, huellaPlan, semanasEn, faltaCapturar, calcular, conHistoria, techoEn, versionEn, peticionesEn, ultimoDato, datoDePeticion, opcionesDe, esPregunta, porDecidir, paraPatrocinador, sinDecir, anotarLimites, limitesMovidos, delicados, salud, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, ajustarPropuesta, ojoDinero, traeOrdenes, permisoNunca, revisarPropuesta, instruccionIA, fueraDeAlcance, leerRespuestaIA, desdeBloque, autoprueba };
+  return { vacio, limpio, llano, lista, numero, parte, numerosEn, formato, plural, cierreSemana, semanaDe, diaDe, semanaCerrada, mismaPersona, fechaCorta, colorIndicador, metasEn, GRISES, razonGris, exposicion, nivelRiesgo, estadoEn, ultimaSemana, gastoReal, huellaPlan, semanasEn, faltaCapturar, calcular, conHistoria, techoEn, versionEn, peticionesEn, ultimoDato, datoDePeticion, mueveTecho, conRastro, rastroDe, opcionesDe, esPregunta, porDecidir, paraPatrocinador, sinDecir, anotarLimites, limitesMovidos, delicados, salud, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, ajustarPropuesta, ojoDinero, traeOrdenes, permisoNunca, revisarPropuesta, instruccionIA, fueraDeAlcance, leerRespuestaIA, desdeBloque, autoprueba };
 })();

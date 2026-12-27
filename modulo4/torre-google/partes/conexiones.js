@@ -159,7 +159,7 @@ ENTORNO.sinSuVoz = p => { const xs = contestaciones(p); return xs.length > 0 && 
 ENTORNO.tardias = p => Nucleo.tardias(d, p);
 ENTORNO.respuestas = p => Nucleo.respuestasDe(d, p);
 ENTORNO.reenviar = async id => (await Servidor.pedir('enviarPeticion', { id, quien: S.nombre })).hecho;
-const yaPaso = p => { const f = !d.ficha.ejemplo && d.ficha.inicio && !M.vacio(p.para_cuando) && M.cierreSemana(d.ficha.inicio, +p.para_cuando); return f && f < (Almacen.extra.hoy || hoyMismo()) ? f : ''; };
+const yaPaso = p => { const f = d.ficha.inicio && !M.vacio(p.para_cuando) && M.cierreSemana(d.ficha.inicio, +p.para_cuando); return f && f < (Almacen.extra.hoy || hoyMismo()) ? f : ''; };
 ENTORNO.juntoA = p => [p.abierta === false ? null : [yaPaso(p) ? h('p', { class: 'nota ojo no-imprime' }, `Pide respuesta para la ${semanaConFecha(p.para_cuando)} y esa fecha ya pasó. `, boton('Cambiar la fecha', () => editar('peticiones', p.id), 'chico')) : null, h('p', { class: 'fila no-imprime' }, marca(p.enviada ? 'verde' : 'no_aplica', p.enviada ? `Enviada ${hace(p.enviada)}` : 'Sin enviar'), boton(pidiendo('enviarPeticion' + p.id) ? 'Enviando…' : p.enviada ? 'Enviar otra vez' : yaPaso(p) ? 'Enviar de todos modos' : 'Enviar por correo', () => conNombre(() => alServidor('enviarPeticion', { id: p.id, quien: S.nombre }, r => r.hecho)), 'chico', { disabled: !!Enchufes.ocupado, 'aria-label': `Enviar ${p.id} por correo` }))]].concat(contestaciones(p).map(m => {
   // un clic solo cuando contestó a quien se le preguntó
   const L = fuePedida(m) && letraDeCorreo(p, m), o = L && M.opcionesDe(p.opciones).find(x => x.letra === L);
