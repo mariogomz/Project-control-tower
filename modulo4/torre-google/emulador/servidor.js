@@ -24,7 +24,7 @@ const evento = u => ({ parameter: Object.fromEntries(u.searchParams), parameters
 const negado = t => `<!DOCTYPE html><meta charset="utf-8"><body style="font:16px Arial;margin:3rem"><h1 style="font-size:22px">${t}</h1><p>Google de práctica.</p>`;
 const errorHoja = x => ({ dialogos: [{ tipo: 'alert', titulo: 'Error de Apps Script', texto: x.message }] });
 const OPS = {
-  estado: () => { const l = m.e.libros[m.e.activo]; return { ahora: m.e.ahora, cuenta: m.e.cuenta, menu: m.e.menu || null, autorizado: !!m.e.autorizado, version: m.e.versiones.length, acceso: m.e.acceso || '', url: m.e.versiones.length ? m.url() : '', cuota: m.e.cuota, relojes: m.e.relojes.map(r => r.fn), fallas: m.e.bitacora.slice(-5), publicado: red.publicado.slice(-20),
+  estado: () => { const l = m.e.libros[m.e.activo]; return { ahora: m.e.ahora, cuenta: m.e.cuenta, menu: m.e.menu || null, autorizado: !!m.e.autorizado, version: m.e.versiones.length, acceso: m.e.acceso || '', url: m.e.versiones.length ? m.url() : '', cuota: m.e.cuota, relojes: m.e.relojes.map(r => r.fn), fallas: m.e.bitacora.slice(-5), publicado: red.publicado.slice(-20), jira: red.jira, slack: red.slack.slice(0, 20),
     archivos: Object.keys(m.e.archivos).map(n => ({ n, largo: m.e.archivos[n].length })), libros: Object.values(m.e.libros).map(l => ({ id: l.id, nombre: l.nombre, hojas: l.hojas.map(h => ({ gid: h.gid, nombre: h.nombre, oculta: h.oculta })) })),
     recibidos: m.e.hilos.map(h => ({ id: h.id, etiquetas: h.etiquetas, mensajes: h.mensajes })), enviados: m.e.enviados.map(({ html, htmlBody, ...x }) => x) }; },
   enviado: o => { const x = m.e.enviados[o.n]; return { html: x.html || x.htmlBody || '' }; },
