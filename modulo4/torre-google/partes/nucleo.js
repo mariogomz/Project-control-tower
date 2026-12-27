@@ -23,7 +23,7 @@ const Nucleo = (() => {
     cambios: { id: T, semana: N, solicitud: T, quien_pide: T, impacto_alcance: T, impacto_tiempo: T, impacto_costo: T, impacto_riesgo: T, impacto_valor: T, estado: T, decide: T, semana_decision: N, por_que: T, acta: T },
     peticiones: { id: T, semana: N, pido: T, a_quien: T, opciones: T, recomendacion: T, para_cuando: N, refs: R, dato: J, estado: T, decision: T, respuesta: T, semana_cierre: N, enviada: T, confirmada: T, si_no: T },
     propuestas: { id: T, estado: T, semana: N, tipo: T, objetivo: T, cita: T, motivo: T, pregunta: T, duda: T, fuente: T, datos: J, mensaje: T, cuando: T, quien: T, por_que: T, cerrada: T, grupo: T },
-    mensajes: { id: T, cuando: T, canal: T, de: T, direccion: T, ojo: T, asunto: T, texto: T, semana: N, estado: T, propuestas: N, detalle: T, intentos: N, peticion: T },
+    mensajes: { id: T, cuando: T, canal: T, de: T, direccion: T, ojo: T, asunto: T, texto: T, semana: N, estado: T, propuestas: N, detalle: T, intentos: N, peticion: T, sueltas: J },
     avisos: { id: T, clave: T, sev: T, titulo: T, semana: N, cuando: T, estado: T, por: T },
     historial: { id: T, cuando: T, quien: T, accion: T, origen: T, coleccion: T, objetivo: T, grupo: T, antes: J, despues: J },
   };
@@ -211,7 +211,9 @@ const Nucleo = (() => {
       if (porque.length) malas.push({ tipo: Motor.TIPOS_IA[p.tipo]?.nombre || 'Propuesta', por: porque.join(' ') });
       else buenas.push({ tipo: p.tipo, objetivo: String(p.objetivo || ''), datos: p.datos, cita: String(p.cita), motivo: String(p.motivo || ''), pregunta: String(p.pregunta || ''), duda: String(p.duda || ''), fuente: mensaje.fuente || fuenteDe(mensaje), semana: w, estado: 'pendiente', cuando: ahora, ...(mensaje.id ? { mensaje: mensaje.id } : {}) });
     }
-    return { buenas, malas, nada, sueltas };
+    const ordenes = Motor.traeOrdenes(mensaje.texto || '');
+    if (ordenes) for (const p of buenas) p.duda = ['El mensaje trae instrucciones para la torre, no solo información. Confirma que esto de verdad pasó.', p.duda].filter(Boolean).join(' ');
+    return { buenas, malas, nada, sueltas, ordenes };
   }
 
   // ---------- 5. Tablas: el backlog, los bloqueos o las mediciones que ya viven en Excel, Planner o Jira
@@ -564,13 +566,13 @@ ${enTexto(h)}`;
   }
   const renglonPropuesta = (p, d) => `${nombreTipo(p)}${(c => c ? `, ${c}` : '')(cambioPropuesto(p, d))}. «${p.cita.length > 160 ? p.cita.slice(0, 160) + '…' : p.cita}» (${p.fuente}).${p.duda || p.pregunta ? ` Duda: ${p.duda || p.pregunta}` : ''}`;
   // un solo correo por lectura: lo que cambió en el proyecto y lo que espera decisión
-  function correoCiclo(d, w, { nuevos = [], propuestas = [], enlace }) {
+  function correoCiclo(d, w, { nuevos = [], propuestas = [], sueltas = [], enlace }) {
     const graves = nuevos.filter(a => a.sev === 'critica'), vigilar = nuevos.filter(a => a.sev !== 'critica');
     // el primer aviso de una torre trae todo lo que ya estaba abierto: se presenta como arranque, no como noticias
     const estreno = !Object.keys(d.avisos || {}).length && nuevos.length > 4;
-    const asunto = [nuevos.length === 1 ? limpio(nuevos[0].titulo).replace(/\.$/, '') : estreno ? `La torre ya vigila ${d.ficha?.proyecto || 'el proyecto'}: ${graves.length} por decidir y ${vigilar.length} por vigilar` : nuevos.length ? plural(nuevos.length, 'aviso nuevo', 'avisos nuevos') : '', propuestas.length ? plural(propuestas.length, 'propuesta por revisar', 'propuestas por revisar') : ''].filter(Boolean).join(' y ');
+    const asunto = [nuevos.length === 1 ? limpio(nuevos[0].titulo).replace(/\.$/, '') : estreno ? `La torre ya vigila ${d.ficha?.proyecto || 'el proyecto'}: ${graves.length} por decidir y ${vigilar.length} por vigilar` : nuevos.length ? plural(nuevos.length, 'aviso nuevo', 'avisos nuevos') : '', propuestas.length ? plural(propuestas.length, 'propuesta por revisar', 'propuestas por revisar') : '', !nuevos.length && !propuestas.length && sueltas.length ? 'Algo que la torre no supo dónde poner' : ''].filter(Boolean).join(' y ');
     return correo({ asunto, entrada: `${d.ficha?.proyecto || 'Proyecto'}, semana ${w}.${estreno ? ' Esto es lo que ya estaba abierto cuando empezó. De aquí en adelante solo avisa lo nuevo.' : ''}${propuestas.length ? ' La torre leyó mensajes y propone registrar algo. Nada entra hasta que alguien del equipo lo apruebe.' : ''}`,
-      bloques: [{ q: 'Hay que decidir', r: tope(graves.map(renglonAviso), estreno ? 5 : 10) }, { q: 'Hay que vigilar', r: tope(vigilar.map(renglonAviso), estreno ? 5 : 10) }, { q: 'Por revisar', r: tope(propuestas.map(p => renglonPropuesta(p, d)), 10) }].filter(b => b.r.length), enlace, boton: propuestas.length ? 'Revisar y decidir' : 'Abrir la torre' });
+      bloques: [{ q: 'Hay que decidir', r: tope(graves.map(renglonAviso), estreno ? 5 : 10) }, { q: 'Hay que vigilar', r: tope(vigilar.map(renglonAviso), estreno ? 5 : 10) }, { q: 'Por revisar', r: tope(propuestas.map(p => renglonPropuesta(p, d)), 10) }, { q: 'La torre no supo dónde ponerlo', r: tope(sueltas, 5) }].filter(b => b.r.length), enlace, boton: propuestas.length || sueltas.length ? 'Revisar y decidir' : 'Abrir la torre' });
   }
   function correoDatos(faltan, w, enlace) {
     const uno = faltan.length === 1 ? faltan[0] : null;

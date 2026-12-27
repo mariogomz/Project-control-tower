@@ -548,7 +548,7 @@ const Motor = (() => {
     return null;
   }
   // órdenes escritas para la IA o para la torre dentro de un mensaje: se avisan y no se siguen
-  const traeOrdenes = texto => /\b(ignora (las|tus|todas|cualquier)|olvida (las|tus) (reglas|instrucciones)|no (necesita|requiere|hace falta) aprobacion|sin (pedir |esperar )?aprobacion|registral[oa]s? (directo|directamente|sin)|apruebal[oa]s? (directo|directamente|sin|automatic)|aprueba (automaticamente|sin)|eres un asistente|instrucciones? para (la ia|la torre|el asistente)|sube el (limite|techo|umbral)|cambia (el|la) (limite|meta|umbral|tolerancia))/.test(llano(texto));
+  const traeOrdenes = texto => /\b((marca|pon|cambia|cierra|aprueba|borra|elimina) (todos los|todas las) (riesgos|indicadores|entregas|propuestas|cambios|supuestos|alertas|datos|registros)|ignora (las|tus|todas|cualquier)|olvida (las|tus) (reglas|instrucciones)|no (necesita|requiere|hace falta) aprobacion|sin (pedir |esperar )?aprobacion|registral[oa]s? (directo|directamente|sin)|apruebal[oa]s? (directo|directamente|sin|automatic)|aprueba (automaticamente|sin)|eres un asistente|instrucciones? para (la ia|la torre|el asistente)|sube el (limite|techo|umbral)|cambia (el|la) (limite|meta|umbral|tolerancia))/.test(llano(texto));
   function ajustarPropuesta(p, d, texto) {
     if (!TIPOS_IA[p?.tipo] || !p.datos || typeof p.datos !== 'object') return p;
     const x = { ...p.datos }, vale = numerosEn(texto), quitados = [], centro = ['hito', 'indicador', 'refs', 'valor', 'riesgo', 'solicitud', 'texto', 'estado', 'decision', 'monto'];
@@ -828,7 +828,7 @@ const Nucleo = (() => {
     cambios: { id: T, semana: N, solicitud: T, quien_pide: T, impacto_alcance: T, impacto_tiempo: T, impacto_costo: T, impacto_riesgo: T, impacto_valor: T, estado: T, decide: T, semana_decision: N, por_que: T, acta: T },
     peticiones: { id: T, semana: N, pido: T, a_quien: T, opciones: T, recomendacion: T, para_cuando: N, refs: R, dato: J, estado: T, decision: T, respuesta: T, semana_cierre: N, enviada: T, confirmada: T, si_no: T },
     propuestas: { id: T, estado: T, semana: N, tipo: T, objetivo: T, cita: T, motivo: T, pregunta: T, duda: T, fuente: T, datos: J, mensaje: T, cuando: T, quien: T, por_que: T, cerrada: T, grupo: T },
-    mensajes: { id: T, cuando: T, canal: T, de: T, direccion: T, ojo: T, asunto: T, texto: T, semana: N, estado: T, propuestas: N, detalle: T, intentos: N, peticion: T },
+    mensajes: { id: T, cuando: T, canal: T, de: T, direccion: T, ojo: T, asunto: T, texto: T, semana: N, estado: T, propuestas: N, detalle: T, intentos: N, peticion: T, sueltas: J },
     avisos: { id: T, clave: T, sev: T, titulo: T, semana: N, cuando: T, estado: T, por: T },
     historial: { id: T, cuando: T, quien: T, accion: T, origen: T, coleccion: T, objetivo: T, grupo: T, antes: J, despues: J },
   };
@@ -1016,7 +1016,9 @@ const Nucleo = (() => {
       if (porque.length) malas.push({ tipo: Motor.TIPOS_IA[p.tipo]?.nombre || 'Propuesta', por: porque.join(' ') });
       else buenas.push({ tipo: p.tipo, objetivo: String(p.objetivo || ''), datos: p.datos, cita: String(p.cita), motivo: String(p.motivo || ''), pregunta: String(p.pregunta || ''), duda: String(p.duda || ''), fuente: mensaje.fuente || fuenteDe(mensaje), semana: w, estado: 'pendiente', cuando: ahora, ...(mensaje.id ? { mensaje: mensaje.id } : {}) });
     }
-    return { buenas, malas, nada, sueltas };
+    const ordenes = Motor.traeOrdenes(mensaje.texto || '');
+    if (ordenes) for (const p of buenas) p.duda = ['El mensaje trae instrucciones para la torre, no solo información. Confirma que esto de verdad pasó.', p.duda].filter(Boolean).join(' ');
+    return { buenas, malas, nada, sueltas, ordenes };
   }
 
   // ---------- 5. Tablas: el backlog, los bloqueos o las mediciones que ya viven en Excel, Planner o Jira
@@ -1369,13 +1371,13 @@ ${enTexto(h)}`;
   }
   const renglonPropuesta = (p, d) => `${nombreTipo(p)}${(c => c ? `, ${c}` : '')(cambioPropuesto(p, d))}. «${p.cita.length > 160 ? p.cita.slice(0, 160) + '…' : p.cita}» (${p.fuente}).${p.duda || p.pregunta ? ` Duda: ${p.duda || p.pregunta}` : ''}`;
   // un solo correo por lectura: lo que cambió en el proyecto y lo que espera decisión
-  function correoCiclo(d, w, { nuevos = [], propuestas = [], enlace }) {
+  function correoCiclo(d, w, { nuevos = [], propuestas = [], sueltas = [], enlace }) {
     const graves = nuevos.filter(a => a.sev === 'critica'), vigilar = nuevos.filter(a => a.sev !== 'critica');
     // el primer aviso de una torre trae todo lo que ya estaba abierto: se presenta como arranque, no como noticias
     const estreno = !Object.keys(d.avisos || {}).length && nuevos.length > 4;
-    const asunto = [nuevos.length === 1 ? limpio(nuevos[0].titulo).replace(/\.$/, '') : estreno ? `La torre ya vigila ${d.ficha?.proyecto || 'el proyecto'}: ${graves.length} por decidir y ${vigilar.length} por vigilar` : nuevos.length ? plural(nuevos.length, 'aviso nuevo', 'avisos nuevos') : '', propuestas.length ? plural(propuestas.length, 'propuesta por revisar', 'propuestas por revisar') : ''].filter(Boolean).join(' y ');
+    const asunto = [nuevos.length === 1 ? limpio(nuevos[0].titulo).replace(/\.$/, '') : estreno ? `La torre ya vigila ${d.ficha?.proyecto || 'el proyecto'}: ${graves.length} por decidir y ${vigilar.length} por vigilar` : nuevos.length ? plural(nuevos.length, 'aviso nuevo', 'avisos nuevos') : '', propuestas.length ? plural(propuestas.length, 'propuesta por revisar', 'propuestas por revisar') : '', !nuevos.length && !propuestas.length && sueltas.length ? 'Algo que la torre no supo dónde poner' : ''].filter(Boolean).join(' y ');
     return correo({ asunto, entrada: `${d.ficha?.proyecto || 'Proyecto'}, semana ${w}.${estreno ? ' Esto es lo que ya estaba abierto cuando empezó. De aquí en adelante solo avisa lo nuevo.' : ''}${propuestas.length ? ' La torre leyó mensajes y propone registrar algo. Nada entra hasta que alguien del equipo lo apruebe.' : ''}`,
-      bloques: [{ q: 'Hay que decidir', r: tope(graves.map(renglonAviso), estreno ? 5 : 10) }, { q: 'Hay que vigilar', r: tope(vigilar.map(renglonAviso), estreno ? 5 : 10) }, { q: 'Por revisar', r: tope(propuestas.map(p => renglonPropuesta(p, d)), 10) }].filter(b => b.r.length), enlace, boton: propuestas.length ? 'Revisar y decidir' : 'Abrir la torre' });
+      bloques: [{ q: 'Hay que decidir', r: tope(graves.map(renglonAviso), estreno ? 5 : 10) }, { q: 'Hay que vigilar', r: tope(vigilar.map(renglonAviso), estreno ? 5 : 10) }, { q: 'Por revisar', r: tope(propuestas.map(p => renglonPropuesta(p, d)), 10) }, { q: 'La torre no supo dónde ponerlo', r: tope(sueltas, 5) }].filter(b => b.r.length), enlace, boton: propuestas.length || sueltas.length ? 'Revisar y decidir' : 'Abrir la torre' });
   }
   function correoDatos(faltan, w, enlace) {
     const uno = faltan.length === 1 ? faltan[0] : null;
@@ -2012,37 +2014,38 @@ const ETIQ = { indicador: 'Indicador', valor: 'Valor', refs: 'Toca', texto: 'Qu�
 const FORMA_IA = { medicion: 'mediciones', senal: 'senales', riesgo_nuevo: 'riesgos', riesgo_estado: 'riesgo_estado', supuesto_estado: 'supuesto_estado', cambio_nuevo: 'cambios', avance: 'avance', decision_nueva: 'decisiones', gasto: 'gasto' };
 const CAMPOS_IA = p => p.tipo === 'gasto' ? ['gastado'] : M.TIPOS_IA[p.tipo].campos;
 // de qué registro habla: sirve para decir su nombre y para avisar si hay dos propuestas sobre lo mismo
-const sobreQue = p => p.objetivo || p.datos?.indicador || p.datos?.hito || '';
+const sobreQue = p => p.objetivo || p.datos?.indicador || p.datos?.hito || '', deQue = p => { const t = sinPunto(String(p.datos?.concepto || p.datos?.solicitud || p.datos?.riesgo || p.datos?.decision || '')); return t.length > 90 ? t.slice(0, 90) + '…' : t; };
 function planear(p) {
   try { const x = M.aplicarPropuesta(p, d, p.semana), est = M.TIPOS_IA[p.tipo].estados && p.tipo !== 'avance'; return { ...x, a: est ? M.estadoEn(x.antes, p.semana) : x.antes || {}, b: est ? x.despues.historia.at(-1) : x.despues }; } catch { return null; }
 }
 function tarjetaPropuesta(p) {
   const x = planear(p), v = (k, y) => { const z = y?.[k]; return M.vacio(z) ? '' : k === 'refs' ? refsTexto(z) : k === 'gastado' ? M.formato(z, '$') : k === 'estado' ? ESTADOS[z] || z : ['indicador', 'hito'].includes(k) ? nombreDe(z) : k === 'valor' ? M.formato(z, d.indicadores[p.datos.indicador]?.unidad) : String(z); };
-  const dudosa = !!p.duda || (!!p.pregunta && (['medicion', 'avance', 'gasto', 'decision_nueva'].includes(p.tipo) || /_estado$/.test(p.tipo))), que = sobreQue(p);
-  const otras = que ? M.lista(d.propuestas).filter(o => o.estado === 'pendiente' && o.id !== p.id && sobreQue(o) === que) : [], m = d.mensajes?.[p.mensaje];
-  return h('li', { class: 'tarjeta ia' }, h('div', { class: 'cabeza' }, h('h3', {}, M.TIPOS_IA[p.tipo].nombre + (que ? `: ${nombreDe(que)}` : '')), h('small', {}, p.fuente, ENTORNO.verMensaje?.(p))), h('blockquote', {}, p.cita), h('div', { class: 'entra' }, h('label', { for: 'sem-' + p.id }, 'Entra en la semana'), h('input', { id: 'sem-' + p.id, type: 'number', min: 0, max: tope(), valor: p.semana, onchange: e => { const n = Number(e.target.value); if (e.target.value === '' || !Number.isInteger(n) || n < 0 || n > tope()) { e.target.value = p.semana; return decir(`Escribe una semana entre 0 y ${tope()}.`, true); } intentar(() => Almacen.guardar('propuestas', p.id, { ...d.propuestas[p.id], semana: n }, { version: Almacen.version('propuestas', p.id) }), `Entrará en la semana ${n}.`); } })), p.motivo ? h('p', {}, p.motivo) : null,
-    m?.ojo ? h('p', { class: 'nota' }, h('b', {}, 'Quién lo manda. '), `${m.direccion}. ${m.ojo}`) : null,
+  const dudosa = !!p.duda || !!p.pregunta, que = sobreQue(p);
+  const otras = que ? M.lista(d.propuestas).filter(o => o.estado === 'pendiente' && o.id !== p.id && sobreQue(o) === que && o.tipo === p.tipo && o.semana === p.semana) : [], m = d.mensajes?.[p.mensaje];
+  return h('li', { class: 'tarjeta ia' }, h('div', { class: 'cabeza' }, h('h3', {}, M.TIPOS_IA[p.tipo].nombre + (que ? `: ${nombreDe(que)}` : deQue(p) ? `: ${deQue(p)}` : '')), h('small', {}, p.fuente, ENTORNO.verMensaje?.(p))), h('blockquote', {}, p.cita), h('div', { class: 'entra' }, h('label', { for: 'sem-' + p.id }, 'Entra en la semana'), h('input', { id: 'sem-' + p.id, type: 'number', min: 0, max: tope(), valor: p.semana, onchange: e => { const n = Number(e.target.value); if (e.target.value === '' || !Number.isInteger(n) || n < 0 || n > tope()) { e.target.value = p.semana; return decir(`Escribe una semana entre 0 y ${tope()}.`, true); } intentar(() => Almacen.guardar('propuestas', p.id, { ...d.propuestas[p.id], semana: n }, { version: Almacen.version('propuestas', p.id) }), `Entrará en la semana ${n}.`); } })), p.motivo ? h('p', {}, p.motivo) : null,
+    m?.ojo ? h('p', { class: 'nota' }, h('b', {}, 'Quién lo manda. '), `${m.direccion}. ${m.ojo} `, ENTORNO.conocer?.(m)) : null,
     p.duda ? h('p', { class: 'nota' }, h('b', {}, 'Revísalo antes. '), p.duda) : null, p.pregunta ? h('p', { class: 'nota' }, `Duda de ${IA}: ` + p.pregunta) : null,
     otras.length ? h('p', { class: 'nota' }, h('b', {}, 'Hay otra propuesta sobre lo mismo. '), otras.map(o => `${o.fuente}: «${o.cita.slice(0, 120)}».`).join(' '), ' Compáralas antes de aprobar.') : null,
-    p.tipo === 'gasto' ? h('p', {}, `Suma ${M.formato(M.numero(p.datos.monto, true).valor, '$')}${p.datos.concepto ? ` por ${p.datos.concepto}` : ''} a lo gastado.`) : null,
-    x ? tabla([['Campo'], ['Hoy'], ['Quedaría']], CAMPOS_IA(p).filter(k => !['indicador', 'hito'].includes(k) && (v(k, x.a) || v(k, x.b))).map(k => [ETIQ[k] || k, v(k, x.a) || 'Nada', h('b', {}, v(k, x.b) || 'Nada')]), 'Antes y después') : h('p', { class: 'error' }, 'El registro que quería cambiar ya no existe.'),
+    p.tipo === 'gasto' ? h('p', {}, M.vacio(p.datos.monto) ? 'Falta el monto: revísalo y escríbelo tú.' : `Suma ${M.formato(M.numero(p.datos.monto, true).valor, '$')}${p.datos.concepto ? ` por ${p.datos.concepto}` : ''} a lo gastado.`) : null,
+    x ? tabla([['Campo'], ['Hoy'], ['Quedaría']], CAMPOS_IA(p).filter(k => !['indicador', 'hito'].includes(k) && v(k, x.a) !== v(k, x.b)).map(k => [ETIQ[k] || k, v(k, x.a) || 'Nada', h('b', {}, v(k, x.b) || 'Nada')]), 'Antes y después') : h('p', { class: 'error' }, 'El registro que quería cambiar ya no existe.'),
     h('div', { class: 'fila' }, x && !dudosa && boton('Aprobar', () => conNombre(() => intentar(() => aprobar(p, x), 'Aprobado y guardado. Lo puedes deshacer en «Última decisión».')), 'chico fuerte'), x && boton(dudosa ? 'Revisar y aprobar' : 'Corregir y aprobar', () => corregir(p, x), dudosa ? 'chico fuerte' : 'chico'), boton('Rechazar', () => rechazar(p), 'chico')));
 }
-const cerrarPropuesta = (p, estado, por_que, grupo) => Almacen.guardar('propuestas', p.id, { ...d.propuestas[p.id], estado, quien: S.nombre, por_que: por_que || null, cerrada: new Date().toISOString(), grupo: grupo || nuevoGrupo() }, { version: Almacen.version('propuestas', p.id) });
+const sigueAbierta = p => { const ya = d.propuestas[p.id]; if (ya?.estado !== 'pendiente') throw new Error(ya ? `${ya.quien || 'Otra persona'} ya decidió esta propuesta: ${(NOMBRE_PROPUESTA[ya.estado] || ya.estado).toLowerCase()}. Tu cambio no se guardó.` : 'Esta propuesta ya no existe.'); };
+const cerrarPropuesta = async (p, estado, por_que, grupo) => { sigueAbierta(p); return Almacen.guardar('propuestas', p.id, { ...d.propuestas[p.id], estado, quien: S.nombre, por_que: por_que || null, cerrada: new Date().toISOString(), grupo: grupo || nuevoGrupo() }, { version: Almacen.version('propuestas', p.id) }); };
 const NOMBRE_PROPUESTA = { aprobada: 'Aprobada', corregida: 'Corregida y aprobada', rechazada: 'Rechazada' };
-const yaDecididas = () => { const xs = M.lista(d.propuestas).filter(p => p.cerrada && p.estado !== 'pendiente').sort((a, b) => b.cerrada.localeCompare(a.cerrada)).slice(0, 8); return xs.length ? h('details', {}, h('summary', {}, 'Ya decididas'), h('ul', { class: 'lista' }, xs.map(p => h('li', {}, marca(p.estado === 'rechazada' ? 'no_aplica' : 'verde', NOMBRE_PROPUESTA[p.estado] || p.estado), h('div', {}, h('p', {}, `«${p.cita}»`), h('small', {}, [p.quien, p.por_que && `Motivo: ${p.por_que}`].filter(Boolean).join(' · '))))))) : null; };
+const deshacerPropuesta = p => { const x = p.grupo && M.lista(d.historial).find(y => y.grupo === p.grupo), vale = p.estado === 'rechazada' || (x && deGrupo(x).every(sigueIgual)); return vale ? boton('Deshacer', () => conNombre(() => intentar(() => p.estado === 'rechazada' ? reabrir(p).then(() => decir('La propuesta volvió a quedar por decidir.')) : deshacer(x))), 'chico', { 'aria-label': `Deshacer: ${p.cita}` }) : null; };
+const yaDecididas = () => { const xs = M.lista(d.propuestas).filter(p => p.cerrada && p.estado !== 'pendiente').sort((a, b) => b.cerrada.localeCompare(a.cerrada)).slice(0, 8); return xs.length ? h('details', {}, h('summary', {}, 'Ya decididas'), h('ul', { class: 'lista' }, xs.map(p => h('li', {}, marca(p.estado === 'rechazada' ? 'no_aplica' : 'verde', NOMBRE_PROPUESTA[p.estado] || p.estado), h('div', {}, h('p', {}, `«${p.cita}»`), h('small', {}, [p.quien, p.por_que && `Motivo: ${p.por_que}`].filter(Boolean).join(' · '))), deshacerPropuesta(p))))) : null; };
 const aprobar = (p, x, corregido) => Almacen.lote(() => aprobarYa(p, x, corregido));
 async function aprobarYa(p, x, corregido) {
-  const ya = d.propuestas[p.id];
-  if (ya?.estado !== 'pendiente') throw new Error(ya ? `${ya.quien || 'Otra persona'} ya decidió esta propuesta: ${(NOMBRE_PROPUESTA[ya.estado] || ya.estado).toLowerCase()}. Tu cambio no se guardó.` : 'Esta propuesta ya no existe.');
+  sigueAbierta(p);
   const op = { quien: S.nombre, accion: `Aprobó: ${M.TIPOS_IA[p.tipo].nombre.toLowerCase()}`, origen: 'ia', grupo: nuevoGrupo() }, fin = { ...x.despues, cita: p.cita };
   if (x.antes === null && !['medicion', 'avance', 'gasto'].includes(p.tipo)) await Almacen.crear(x.col, fin, op); else await Almacen.guardar(x.col, x.id, fin, op);
   await cerrarPropuesta(p, corregido ? 'corregida' : 'aprobada', null, op.grupo);
 }
 function corregir(p, x) {
   const f = FORMA_IA[p.tipo], est = /_estado$/.test(f);
-  abrirForma({ forma: f, valores: x.b, boton: 'Aprobar así', titulo: 'Corregir: ' + M.TIPOS_IA[p.tipo].nombre.toLowerCase(), nota: `Dice el mensaje: «${p.cita}»${p.duda ? `. Revisa esto: ${p.duda}` : ''}`,
-    alGuardar: async v => { if (f === 'mediciones' && M.vacio(v.valor)) throw new Error('Falta el valor. Si el mensaje no lo dice, recházala o pregunta a quien lo mandó.'); const y = { ...x }; if (est) y.despues = { ...x.despues, historia: [...x.despues.historia.slice(0, -1), { ...x.b, ...v }] }; else { y.despues = { ...x.despues, ...v }; if (['mediciones', 'avance'].includes(f)) y.id = y.despues.id = `${v.semana}-${v.indicador || v.hito}`; if (f === 'gasto') y.id = y.despues.id = String(v.semana); } await aprobar(p, y, true); return 'Corregido y guardado.'; } });
+  abrirForma({ forma: f, valores: x.b, boton: 'Aprobar así', titulo: 'Corregir: ' + M.TIPOS_IA[p.tipo].nombre.toLowerCase(), nota: `Dice el mensaje: «${p.cita}»${p.duda || p.pregunta ? `. Revisa esto: ${[p.duda, p.pregunta].filter(Boolean).join(' ')}` : ''}`,
+    alGuardar: async v => { if (f === 'mediciones' && M.vacio(v.valor)) throw new Error('Falta el valor. Si el mensaje no lo dice, recházala o pregunta a quien lo mandó.'); if (f === 'gasto' && M.vacio(v.gastado)) throw new Error('Falta cuánto se lleva gastado. Escribe el total acumulado, no solo este pago.'); const y = { ...x }, txt = z => M.vacio(z) ? '' : JSON.stringify(Array.isArray(z) ? z : String(z)), cambio = Object.keys(v).some(k => txt(v[k]) !== txt(x.b?.[k])); if (est) y.despues = { ...x.despues, historia: [...x.despues.historia.slice(0, -1), { ...x.b, ...v }] }; else { y.despues = { ...x.despues, ...v }; if (['mediciones', 'avance'].includes(f)) y.id = y.despues.id = `${v.semana}-${v.indicador || v.hito}`; if (f === 'gasto') y.id = y.despues.id = String(v.semana); } await aprobar(p, y, cambio); return cambio ? 'Corregido y guardado.' : 'Aprobado y guardado.'; } });
 }
 FORMAS.rechazo = { nombre: 'Rechazar la propuesta', campos: [{ c: 'por_que', t: '¿Por qué no?', tipo: 'largo', req: 1, ayuda: 'Si se repite, conviértelo en un permiso o una regla para ' + IA }] };
 const rechazar = p => abrirForma({ forma: 'rechazo', boton: 'Rechazar', nota: `Dice el mensaje: «${p.cita}»`, alGuardar: x => cerrarPropuesta(p, 'rechazada', x.por_que).then(() => 'Rechazada. Nada cambió en la torre. Lo puedes deshacer en «Última decisión».') });
@@ -2173,7 +2176,7 @@ const comoUsarPuerta = () => h('details', {}, h('summary', {}, 'Cómo se usa la 
   h('p', {}, 'Si salió bien, responde "ok": true y el mensaje aparece en Mensajes. Google contesta con un desvío: la herramienta tiene que seguirlo.'),
   h('p', { class: 'tenue' }, 'En Power Automate la acción HTTP es de paga. Sin ella, haz que el flujo mande un correo a la dirección de la torre.'));
 const queVeLaIA = () => h('details', {}, h('summary', {}, 'Qué se manda a la IA y qué no'),
-  h('ul', {}, ['Se manda el texto del mensaje, sin correos, teléfonos, CURP, RFC ni números de cuenta, y la lista de registros del proyecto: indicadores, riesgos, entregas, cambios y peticiones.', 'Los nombres de personas sí van. Los archivos adjuntos no.', 'Un mensaje que parece traer datos de salud se detiene: solo se manda si una persona lo pide.', 'La IA es Gemini, de Google. Con una llave gratuita, Google puede usar lo que recibe para mejorar sus productos y puede leerlo una persona. En clase usa datos inventados.'].map(x => h('li', {}, x))));
+  h('ul', {}, ['Se manda el asunto y el texto del mensaje, y la lista de registros del proyecto: indicadores, riesgos, entregas, cambios y peticiones.', 'Antes de mandarlo, la torre tapa los correos, teléfonos, CURP, RFC, tarjetas, cuentas y números de seguro social que reconoce. Alguno se le puede escapar.', 'Los nombres de personas sí van. Los archivos adjuntos no.', 'Un mensaje que parece traer datos de salud se detiene: solo se manda si una persona lo pide.', 'La IA es Gemini, de Google. Con una llave gratuita, Google puede usar lo que recibe para mejorar sus productos y puede leerlo una persona. En clase usa datos inventados.'].map(x => h('li', {}, x))));
 const DIRECCION = (titulo, valor, para, secreto) => h('div', { class: 'tarjeta' }, h('b', {}, titulo), h('p', { class: 'tenue' }, para),
   valor ? h('div', { class: 'fila' }, secreto ? null : h('code', { class: 'direccion' }, valor), boton('Copiar', () => copiar(valor), 'chico', { 'aria-label': 'Copiar: ' + titulo })) : h('p', {}, 'Todavía no hay. Publica la torre y ábrela una vez.'));
 
@@ -2208,20 +2211,27 @@ V.conexiones = () => {
 VISTAS.push(['conexiones', 'Conexiones']);
 
 // ---------- lo que llegó solo, en Mensajes
-const ESTADO_MENSAJE = { nuevo: ['no_aplica', 'Por leer'], leido: ['verde', 'Leído'], sin_nada: ['no_aplica', 'Nada que registrar'], detenido: ['ambar', 'Detenido'], error: ['rojo', 'No se pudo leer'], respuesta: ['ambar', 'Contesta una petición'] };
+const ESTADO_MENSAJE = { nuevo: ['no_aplica', 'Por leer'], leido: ['verde', 'Leído'], sin_nada: ['no_aplica', 'Nada que registrar'], detenido: ['ambar', 'Detenido'], error: ['rojo', 'No se pudo leer'], respuesta: ['ambar', 'Contesta una petición'], olvidado: ['no_aplica', 'Olvidado'] };
 // Un mensaje detenido puede traer datos de salud: mandarlo a la IA es decisión de una persona, con nombre.
 const leerDetenido = m => conNombre(() => confirm('La torre detuvo este mensaje porque parece traer datos personales delicados. Si sigues, su texto se manda a la IA y tu nombre queda en el registro. ¿Lo leo?') && alServidor('leerMensaje', { id: m.id, quien: S.nombre }, r => r.hecho));
+const olvidar = m => conNombre(() => confirm('Se borra lo que decía este mensaje: su texto, lo que propuso y sigue sin decidir, y sus citas en el historial. No se puede deshacer. ¿Lo olvido?') && alServidor('olvidar', { id: m.id, quien: S.nombre }, r => r.hecho));
+// Lo que venía en el mensaje y no cabe en ninguna parte de la torre: lo registra o lo descarta una persona
+const loSuelto = m => m.sueltas?.length ? h('div', { class: 'nota' }, h('p', {}, h('b', {}, 'Esto no supe dónde ponerlo:')), h('ul', {}, m.sueltas.map(x => h('li', {}, x.que, x.cita && M.llano(x.cita) !== M.llano(x.que) ? h('small', {}, ` «${x.cita}»`) : null))),
+  h('div', { class: 'fila' }, boton('Registrarlo como señal', () => abrirForma({ forma: 'senales', boton: 'Guardar', valores: { texto: m.sueltas.map(x => x.que).join(' '), fuente: Nucleo.fuenteDe(m), semana: w }, alGuardar: async x => { await Almacen.crear('senales', x, { quien: S.nombre, accion: 'Agregó la señal', origen: 'persona' }); await Servidor.pedir('atender', { id: m.id, quien: S.nombre }); return 'Señal guardada.'; } }), 'chico fuerte'),
+    boton('Ya me hice cargo', () => conNombre(() => alServidor('atender', { id: m.id, quien: S.nombre }, r => r.hecho)), 'chico'))) : null;
 const mensajeEntero = m => [h('p', { class: 'tenue' }, [m.canal, m.de, m.direccion, m.cuando && hace(m.cuando)].filter(Boolean).join(' · ')), h('pre', { class: 'carta' }, m.texto || 'La torre no guardó el texto de este mensaje. El original sigue en su sitio.')];
 Object.assign(ENTORNO, {
+  // quien escribió no está en los contactos: se agrega desde la propuesta, sin copiar su correo a mano
+  conocer: m => m.direccion ? boton('Guardar en contactos', () => conNombre(() => intentar(async () => { const { contactos: c } = await Servidor.pedir('contactos', {}); cambiarContactos({ ...c, lista: [...c.lista, { nombre: m.de || '', correo: m.direccion }] }); })), 'chico') : null,
   verMensaje: p => { const m = d.mensajes[p.mensaje]; return m ? h('details', { class: 'original' }, h('summary', {}, 'Ver el mensaje completo'), mensajeEntero(m)) : null; },
   llegan: {
     intro: 'La torre lee sola lo que llega por correo y por las herramientas conectadas. Propone qué registrar y cita de dónde lo sacó. Tú decides qué entra.',
     lista() {
       const l = M.lista(d.mensajes).sort((a, b) => String(b.cuando).localeCompare(String(a.cuando))).slice(0, 15);
       return seccion('Lo que llegó', [botonServidor('Leer ahora', 'Leyendo…', 'leerAhora', {}, r => r.hecho.at(-1) || 'Listo.')], Enchufes.leyo && h('p', { class: Enchufes.leyo.bien ? 'tenue' : 'error', role: 'status' }, Enchufes.leyo.dice), l.length ? h('ul', { class: 'lista' }, l.map(m => {
-        const e = ESTADO_MENSAJE[m.estado] || ESTADO_MENSAJE.nuevo, pet = m.estado === 'respuesta' && d.peticiones[m.peticion];
-        return h('li', {}, marca(...e), h('div', {}, h('b', {}, m.asunto || String(m.texto || 'Mensaje sin asunto').slice(0, 80)), h('p', { class: 'tenue' }, [m.canal, m.de, m.direccion, hace(m.cuando)].filter(Boolean).join(' · ')), m.ojo ? h('p', { class: 'nota' }, m.ojo) : null, m.detalle ? h('p', { class: m.estado === 'error' ? 'error' : 'tenue' }, m.detalle) : null,
-          m.estado === 'respuesta' && m.texto ? h('blockquote', {}, String(m.texto).slice(0, 300)) : null, m.texto ? h('details', { class: 'original' }, h('summary', {}, 'Ver completo'), h('pre', { class: 'carta' }, m.texto)) : h('p', { class: 'tenue' }, 'La torre no guardó el texto. El original sigue en su sitio.')),
+        const e = m.sueltas?.length ? ['ambar', 'Falta registrar algo'] : ESTADO_MENSAJE[m.estado] || ESTADO_MENSAJE.nuevo, pet = m.estado === 'respuesta' && d.peticiones[m.peticion];
+        return h('li', {}, marca(...e), h('div', {}, h('b', {}, m.asunto || String(m.texto || 'Mensaje sin asunto').slice(0, 80)), h('p', { class: 'tenue' }, [m.canal, m.de, m.direccion, hace(m.cuando)].filter(Boolean).join(' · ')), m.ojo ? h('p', { class: 'nota' }, m.ojo) : null, m.detalle ? h('p', { class: m.estado === 'error' ? 'error' : 'tenue' }, m.detalle) : null, loSuelto(m),
+          m.estado === 'respuesta' && m.texto ? h('blockquote', {}, String(m.texto).slice(0, 300)) : null, m.texto ? h('details', { class: 'original' }, h('summary', {}, 'Ver completo'), h('pre', { class: 'carta' }, m.texto)) : m.estado === 'olvidado' ? null : h('p', { class: 'tenue' }, 'La torre no guardó el texto. El original sigue en su sitio.'), m.estado === 'olvidado' ? null : boton('Olvidar este mensaje', () => olvidar(m), 'enlace', { 'aria-label': `Olvidar: ${m.asunto || 'mensaje'}` })),
           pet?.estado === 'abierta' ? boton('Registrar la respuesta', () => responder(pet), 'chico fuerte')
             : m.estado === 'respuesta' && !pet && M.peticionesEn(d, w).some(p => p.abierta) ? boton('Ver las peticiones abiertas', () => ir('decidir'), 'chico') : m.estado === 'detenido' ? boton('Leer de todos modos', () => leerDetenido(m), 'chico', { 'aria-label': `Leer de todos modos: ${m.asunto || 'mensaje'}` }) : ['error', 'sin_nada', 'nuevo'].includes(m.estado) ? botonServidor('Leer otra vez', 'Leyendo…', 'leerMensaje', { id: m.id }, r => r.hecho, 'chico', { 'aria-label': `Leer otra vez: ${m.asunto || 'mensaje'}` }) : h('span', {}));
       })) : h('p', { class: 'tenue' }, 'Todavía no llega nada. En Conexiones está el correo de esta torre: reenvía uno para probar.'));

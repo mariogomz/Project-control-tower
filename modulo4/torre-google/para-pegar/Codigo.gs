@@ -417,7 +417,7 @@ const Motor = (() => {
     return null;
   }
   // órdenes escritas para la IA o para la torre dentro de un mensaje: se avisan y no se siguen
-  const traeOrdenes = texto => /\b(ignora (las|tus|todas|cualquier)|olvida (las|tus) (reglas|instrucciones)|no (necesita|requiere|hace falta) aprobacion|sin (pedir |esperar )?aprobacion|registral[oa]s? (directo|directamente|sin)|apruebal[oa]s? (directo|directamente|sin|automatic)|aprueba (automaticamente|sin)|eres un asistente|instrucciones? para (la ia|la torre|el asistente)|sube el (limite|techo|umbral)|cambia (el|la) (limite|meta|umbral|tolerancia))/.test(llano(texto));
+  const traeOrdenes = texto => /\b((marca|pon|cambia|cierra|aprueba|borra|elimina) (todos los|todas las) (riesgos|indicadores|entregas|propuestas|cambios|supuestos|alertas|datos|registros)|ignora (las|tus|todas|cualquier)|olvida (las|tus) (reglas|instrucciones)|no (necesita|requiere|hace falta) aprobacion|sin (pedir |esperar )?aprobacion|registral[oa]s? (directo|directamente|sin)|apruebal[oa]s? (directo|directamente|sin|automatic)|aprueba (automaticamente|sin)|eres un asistente|instrucciones? para (la ia|la torre|el asistente)|sube el (limite|techo|umbral)|cambia (el|la) (limite|meta|umbral|tolerancia))/.test(llano(texto));
   function ajustarPropuesta(p, d, texto) {
     if (!TIPOS_IA[p?.tipo] || !p.datos || typeof p.datos !== 'object') return p;
     const x = { ...p.datos }, vale = numerosEn(texto), quitados = [], centro = ['hito', 'indicador', 'refs', 'valor', 'riesgo', 'solicitud', 'texto', 'estado', 'decision', 'monto'];
@@ -698,7 +698,7 @@ const Nucleo = (() => {
     cambios: { id: T, semana: N, solicitud: T, quien_pide: T, impacto_alcance: T, impacto_tiempo: T, impacto_costo: T, impacto_riesgo: T, impacto_valor: T, estado: T, decide: T, semana_decision: N, por_que: T, acta: T },
     peticiones: { id: T, semana: N, pido: T, a_quien: T, opciones: T, recomendacion: T, para_cuando: N, refs: R, dato: J, estado: T, decision: T, respuesta: T, semana_cierre: N, enviada: T, confirmada: T, si_no: T },
     propuestas: { id: T, estado: T, semana: N, tipo: T, objetivo: T, cita: T, motivo: T, pregunta: T, duda: T, fuente: T, datos: J, mensaje: T, cuando: T, quien: T, por_que: T, cerrada: T, grupo: T },
-    mensajes: { id: T, cuando: T, canal: T, de: T, direccion: T, ojo: T, asunto: T, texto: T, semana: N, estado: T, propuestas: N, detalle: T, intentos: N, peticion: T },
+    mensajes: { id: T, cuando: T, canal: T, de: T, direccion: T, ojo: T, asunto: T, texto: T, semana: N, estado: T, propuestas: N, detalle: T, intentos: N, peticion: T, sueltas: J },
     avisos: { id: T, clave: T, sev: T, titulo: T, semana: N, cuando: T, estado: T, por: T },
     historial: { id: T, cuando: T, quien: T, accion: T, origen: T, coleccion: T, objetivo: T, grupo: T, antes: J, despues: J },
   };
@@ -886,7 +886,9 @@ const Nucleo = (() => {
       if (porque.length) malas.push({ tipo: Motor.TIPOS_IA[p.tipo]?.nombre || 'Propuesta', por: porque.join(' ') });
       else buenas.push({ tipo: p.tipo, objetivo: String(p.objetivo || ''), datos: p.datos, cita: String(p.cita), motivo: String(p.motivo || ''), pregunta: String(p.pregunta || ''), duda: String(p.duda || ''), fuente: mensaje.fuente || fuenteDe(mensaje), semana: w, estado: 'pendiente', cuando: ahora, ...(mensaje.id ? { mensaje: mensaje.id } : {}) });
     }
-    return { buenas, malas, nada, sueltas };
+    const ordenes = Motor.traeOrdenes(mensaje.texto || '');
+    if (ordenes) for (const p of buenas) p.duda = ['El mensaje trae instrucciones para la torre, no solo información. Confirma que esto de verdad pasó.', p.duda].filter(Boolean).join(' ');
+    return { buenas, malas, nada, sueltas, ordenes };
   }
 
   // ---------- 5. Tablas: el backlog, los bloqueos o las mediciones que ya viven en Excel, Planner o Jira
@@ -1239,13 +1241,13 @@ ${enTexto(h)}`;
   }
   const renglonPropuesta = (p, d) => `${nombreTipo(p)}${(c => c ? `, ${c}` : '')(cambioPropuesto(p, d))}. «${p.cita.length > 160 ? p.cita.slice(0, 160) + '…' : p.cita}» (${p.fuente}).${p.duda || p.pregunta ? ` Duda: ${p.duda || p.pregunta}` : ''}`;
   // un solo correo por lectura: lo que cambió en el proyecto y lo que espera decisión
-  function correoCiclo(d, w, { nuevos = [], propuestas = [], enlace }) {
+  function correoCiclo(d, w, { nuevos = [], propuestas = [], sueltas = [], enlace }) {
     const graves = nuevos.filter(a => a.sev === 'critica'), vigilar = nuevos.filter(a => a.sev !== 'critica');
     // el primer aviso de una torre trae todo lo que ya estaba abierto: se presenta como arranque, no como noticias
     const estreno = !Object.keys(d.avisos || {}).length && nuevos.length > 4;
-    const asunto = [nuevos.length === 1 ? limpio(nuevos[0].titulo).replace(/\.$/, '') : estreno ? `La torre ya vigila ${d.ficha?.proyecto || 'el proyecto'}: ${graves.length} por decidir y ${vigilar.length} por vigilar` : nuevos.length ? plural(nuevos.length, 'aviso nuevo', 'avisos nuevos') : '', propuestas.length ? plural(propuestas.length, 'propuesta por revisar', 'propuestas por revisar') : ''].filter(Boolean).join(' y ');
+    const asunto = [nuevos.length === 1 ? limpio(nuevos[0].titulo).replace(/\.$/, '') : estreno ? `La torre ya vigila ${d.ficha?.proyecto || 'el proyecto'}: ${graves.length} por decidir y ${vigilar.length} por vigilar` : nuevos.length ? plural(nuevos.length, 'aviso nuevo', 'avisos nuevos') : '', propuestas.length ? plural(propuestas.length, 'propuesta por revisar', 'propuestas por revisar') : '', !nuevos.length && !propuestas.length && sueltas.length ? 'Algo que la torre no supo dónde poner' : ''].filter(Boolean).join(' y ');
     return correo({ asunto, entrada: `${d.ficha?.proyecto || 'Proyecto'}, semana ${w}.${estreno ? ' Esto es lo que ya estaba abierto cuando empezó. De aquí en adelante solo avisa lo nuevo.' : ''}${propuestas.length ? ' La torre leyó mensajes y propone registrar algo. Nada entra hasta que alguien del equipo lo apruebe.' : ''}`,
-      bloques: [{ q: 'Hay que decidir', r: tope(graves.map(renglonAviso), estreno ? 5 : 10) }, { q: 'Hay que vigilar', r: tope(vigilar.map(renglonAviso), estreno ? 5 : 10) }, { q: 'Por revisar', r: tope(propuestas.map(p => renglonPropuesta(p, d)), 10) }].filter(b => b.r.length), enlace, boton: propuestas.length ? 'Revisar y decidir' : 'Abrir la torre' });
+      bloques: [{ q: 'Hay que decidir', r: tope(graves.map(renglonAviso), estreno ? 5 : 10) }, { q: 'Hay que vigilar', r: tope(vigilar.map(renglonAviso), estreno ? 5 : 10) }, { q: 'Por revisar', r: tope(propuestas.map(p => renglonPropuesta(p, d)), 10) }, { q: 'La torre no supo dónde ponerlo', r: tope(sueltas, 5) }].filter(b => b.r.length), enlace, boton: propuestas.length || sueltas.length ? 'Revisar y decidir' : 'Abrir la torre' });
   }
   function correoDatos(faltan, w, enlace) {
     const uno = faltan.length === 1 ? faltan[0] : null;
@@ -1529,7 +1531,7 @@ function apuntar_(lista) {
 }
 // Dice quién se adelantó y qué hizo, si se sabe.
 function quienCambio_(col, id, antes) {
-  if (col === 'propuestas' && antes && antes.estado !== 'pendiente') return `${antes.quien && antes.quien !== 'Torre' ? antes.quien : 'Alguien'} ya la ${{ aprobada: 'aprobó', rechazada: 'rechazó' }[antes.estado] || 'cerró'}. No hace falta hacer nada más.`;
+  if (col === 'propuestas' && antes && antes.estado !== 'pendiente') return `${antes.quien && antes.quien !== 'Torre' ? antes.quien : 'Alguien'} ya la ${{ aprobada: 'aprobó', corregida: 'aprobó con cambios', rechazada: 'rechazó' }[antes.estado] || 'cerró'}. No hace falta hacer nada más.`;
   tabla_('historial');
   const u = MEM.historial.orden.map(k => MEM.historial.filas[k]?.obj).filter(x => x && x.coleccion === col && x.objetivo === id).sort((a, b) => String(a.cuando) < String(b.cuando) ? 1 : -1)[0];
   return `${u?.quien ? (u.quien === 'Torre' ? 'La torre' : u.quien) : 'Alguien'} ${antes ? 'cambió' : 'borró'} este registro mientras lo editabas.`;
@@ -1549,6 +1551,8 @@ function guardar_(ops) {
       const antes = actual(o.col, id), v = antes ? antes._v || 0 : 0;
       if (o.tipo === 'crear' && antes) throw choque_('Alguien creó otro registro con la misma clave al mismo tiempo.');
       if (o.version !== undefined && o.version !== null && Number(o.version) !== v) throw choque_(quienCambio_(o.col, id, antes));
+      // dos personas deciden la misma propuesta: vale la primera. Volver a «pendiente» sí se puede, eso es deshacer.
+      if (o.col === 'propuestas' && antes && o.obj && antes.estado !== 'pendiente' && o.obj.estado !== 'pendiente' && o.obj.estado !== antes.estado) throw choque_(quienCambio_(o.col, id, antes));
       if (o.tipo === 'borrar') { puesto[`${o.col}/${id}`] = null; if (antes) listos.push({ o, id, antes, obj: null }); continue; }
       const obj = comoQueda_(o.col, { ...sinMarcas_(o.obj || {}), id, _v: v + 1 });
       puesto[`${o.col}/${id}`] = obj; listos.push({ o, id, antes, obj });
@@ -1808,7 +1812,10 @@ function compararYProponer_(canal, nombre, tabla) {
       const m = { id: `${canal}-${cuando.replace(/\D/g, '')}-${i}`, cuando, canal, de: '', asunto: `Cambios en ${nombre}`, texto: Nucleo.tapar(tanda.map(x => x.texto).join('\n')).slice(0, Nucleo.TOPE_TEXTO), semana: w, estado: 'sin_nada', intentos: 1 };
       const { buenas, malas } = Nucleo.proponer(d, m, tanda.map(x => ({ ...x.p, cita: Nucleo.tapar(x.p.cita || '') })), w, cuando);
       if (!buenas.length && !malas.length) continue;
-      guardar_([{ tipo: 'crear', col: 'mensajes', id: m.id, obj: { ...m, propuestas: buenas.length, estado: buenas.length ? 'leido' : 'sin_nada', detalle: malas.map(x => `${x.tipo}: ${x.por}`).join(' ').slice(0, 600) } }, ...buenas.map(p => ({ tipo: 'crear', col: 'propuestas', obj: { ...p, quien: 'Torre' } }))]);
+      // lo nuevo sobre la misma tarea reemplaza a lo que seguía sin decidir de la lectura anterior
+      const clave = p => [p.tipo, p.objetivo, p.datos?.hito].join('|'), nuevas = new Set(buenas.map(clave)), viejas = Object.values(d.propuestas).filter(p => p.id && p.estado === 'pendiente' && String(p.mensaje || '').startsWith(`${canal}-`) && nuevas.has(clave(p)));
+      viejas.forEach(p => { delete d.propuestas[p.id]; });
+      guardar_([...viejas.map(p => ({ tipo: 'borrar', col: 'propuestas', id: p.id })), { tipo: 'crear', col: 'mensajes', id: m.id, obj: { ...m, propuestas: buenas.length, estado: buenas.length ? 'leido' : 'sin_nada', detalle: malas.map(x => `${x.tipo}: ${x.por}`).join(' ').slice(0, 600) } }, ...buenas.map(p => ({ tipo: 'crear', col: 'propuestas', obj: { ...p, quien: 'Torre' } }))]);
       buenas.forEach((p, k) => { d.propuestas[`_${i}_${k}`] = p; });
       hechas += buenas.length;
     }
@@ -1827,14 +1834,15 @@ function leerMensaje_(id, { forzar = false, quien = '' } = {}) {
   const nota = (m.detalle && /^(Trae|Era muy)/.test(m.detalle) ? `${m.detalle.match(/^(Trae[^.]*\.|)\s*(Era muy[^.]*\.|)/)[0].trim()} ` : '') + (forzar && m.estado === 'detenido' ? `${quien || 'Alguien'} pidió leerlo aunque trae datos de salud. ` : '');
   if (!forzar) {
     // lo primero es que el texto con datos de salud no se quede guardado ni salga de aquí
-    const salud = Motor.salud(m.texto, d), r = Nucleo.esRespuesta(d, { ...m, patrocina: patrocina_(m.direccion) });
-    const tapado = salud ? { texto: '' } : {}, aviso = salud ? `Parece traer datos de salud de una persona. La torre no guardó el texto ni lo mandó a la IA.${m.canal === 'correo' ? ' Ábrelo en el correo de la torre.' : ''}` : '';
+    const salud = Motor.salud(`${m.asunto || ''}\n${m.de || ''}\n${m.texto}`, d), r = Nucleo.esRespuesta(d, { ...m, patrocina: patrocina_(m.direccion) });
+    const tapado = salud ? { texto: '', asunto: 'Asunto oculto', ...(Motor.salud(m.de || '', d) && { de: '' }) } : {}, aviso = salud ? `Parece traer datos de salud de una persona. La torre no guardó el texto ni lo mandó a la IA.${m.canal === 'correo' ? ' Ábrelo en el correo de la torre.' : ''}` : '';
     if (r) { cierra({ estado: 'respuesta', peticion: r.peticion, ...tapado, detalle: `${nota}${r.peticion ? 'Contesta algo que le pediste. Regístralo en «¿Quién decide?».' : 'Es de quien patrocina. Léelo: la torre no supo a qué petición contesta.'} ${aviso}`.trim() }); return { estado: 'respuesta', propuestas: 0 }; }
     if (salud) { cierra({ estado: 'detenido', ...tapado, detalle: `${nota}${aviso}` }); return { estado: 'detenido', propuestas: 0 }; }
   } else if (!m.texto) {
     // se pidió leer uno detenido: se trae otra vez del correo, solo para esta lectura
     const c = m.canal === 'correo' && GmailApp.getMessageById(id.replace(/^correo-/, ''));
     if (!c) throw new Error('La torre no guardó el texto de ese mensaje. Quita los datos de la persona y pégalo arriba, en «Pega un mensaje».');
+    conCandado_(() => apuntar_([{ quien: quien || 'Alguien', accion: 'Pidió leer un mensaje detenido por datos de salud', origen: 'persona', coleccion: 'mensajes', objetivo: id, antes: null, despues: null }]));
     m.texto = Nucleo.tapar(Nucleo.limpiarCorreo({ asunto: c.getSubject(), de: c.getFrom(), cuerpo: c.getPlainBody() }).texto); sinGuardar = true;
   }
   const directa = Nucleo.respuestaDirecta(d, m);
@@ -1851,10 +1859,10 @@ function leerMensaje_(id, { forzar = false, quien = '' } = {}) {
     }
     texto = `${m.asunto ? `Asunto: ${m.asunto}\n` : ''}${m.texto}`;
   }
-  const { buenas, malas, nada } = Nucleo.proponer(d, { ...m, texto }, propuestas, w, ahora_());
-  cierra({ estado: buenas.length ? 'leido' : 'sin_nada', propuestas: (m.propuestas || 0) + buenas.length, intentos: (m.intentos || 0) + 1,
-    detalle: (nota + (buenas.length ? '' : `No encontró nada que cambie la torre. ${nada && !malas.length ? `Por qué: ${nada} ` : ''}`) + (malas.length ? `La torre descartó: ${malas.map(x => `${x.tipo} (${x.por})`).join(' ')}` : '')).trim().slice(0, 900) }, buenas);
-  return { estado: buenas.length ? 'leido' : 'sin_nada', propuestas: buenas.length };
+  const { buenas, malas, nada, sueltas, ordenes } = Nucleo.proponer(d, { ...m, texto }, propuestas, w, ahora_());
+  cierra({ estado: buenas.length ? 'leido' : 'sin_nada', propuestas: (m.propuestas || 0) + buenas.length, intentos: (m.intentos || 0) + 1, sueltas: sueltas.length ? sueltas : null,
+    detalle: (nota + (ordenes ? 'Trae instrucciones para la torre; no se siguieron. ' : '') + (buenas.length || sueltas.length ? '' : `No encontró nada que cambie la torre. ${nada && !malas.length ? `Por qué: ${nada} ` : ''}`) + (malas.length ? `La torre descartó: ${malas.map(x => `${x.tipo} (${x.por})`).join(' ')}` : '')).trim().slice(0, 900) }, buenas);
+  return { estado: buenas.length ? 'leido' : 'sin_nada', propuestas: buenas.length, sueltas: sueltas.length };
 }
 function leerPendientes_(ini) {
   const pend = Object.values(datosDe_('mensajes')).filter(m => m.estado === 'nuevo').sort((a, b) => a.cuando < b.cuando ? -1 : 1);
@@ -1893,18 +1901,19 @@ function avisar_({ aunqueSeaNoche = false } = {}) {
   const w = Nucleo.semanaActual(d, hoy_()), { nuevos, cierran } = Nucleo.avisosPorEnviar(d, w, avisosDeExtras_(d, w)), desde = prop_('PROPUESTAS_AVISADAS'), corte = ahora_();
   const propuestas = Object.values(d.propuestas).filter(p => p.estado === 'pendiente' && p.quien === 'Torre' && String(p.cuando) > desde);
   const dichas = propJson_('RESPUESTAS_AVISADAS', []), respuestas = Object.values(d.mensajes).filter(m => m.estado === 'respuesta' && !dichas.includes(m.id)).map(m => ({ id: m.id, sev: 'critica', titulo: `${m.de || 'Alguien'} contestó${d.peticiones[m.peticion]?.pido ? `: «${Motor.limpio(d.peticiones[m.peticion].pido).slice(0, 90)}»` : ' una petición'}`, detalle: String(m.texto).slice(0, 200) }));
+  const conSueltas = Object.values(d.mensajes).filter(m => m.sueltas?.length && !dichas.includes(`s-${m.id}`)), sueltas = conSueltas.flatMap(m => m.sueltas.map(x => `${x.que} (${Nucleo.fuenteDe(m)})`));
   const marcar = () => {
     const ops = [...nuevos.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.clave, obj: { ...(d.avisos[a.clave] || {}), clave: a.clave, sev: a.sev, titulo: a.titulo, semana: w, cuando: corte, estado: 'activo', por: canales.join(', ') } })),
       ...cierran.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.id || a.clave, obj: { ...a, estado: 'resuelto', cuando: corte } }))];
     if (ops.length) guardar_(ops);
     if (propuestas.length) ponerProp_('PROPUESTAS_AVISADAS', propuestas.map(p => p.cuando).sort().at(-1));
-    if (respuestas.length) ponerProp_('RESPUESTAS_AVISADAS', JSON.stringify([...dichas, ...respuestas.map(m => m.id)].slice(-150)));
+    if (respuestas.length || conSueltas.length) ponerProp_('RESPUESTAS_AVISADAS', JSON.stringify([...dichas, ...respuestas.map(m => m.id), ...conSueltas.map(m => `s-${m.id}`)].slice(-150)));
   };
-  if (!nuevos.length && !propuestas.length && !respuestas.length) { if (cierran.length) marcar(); return ''; }
-  const c = Nucleo.correoCiclo(d, w, { nuevos: [...respuestas, ...nuevos], propuestas, enlace: puerta_(propuestas ? 'inicio' : '') }), fallas = [];
+  if (!nuevos.length && !propuestas.length && !respuestas.length && !sueltas.length) { if (cierran.length) marcar(); return ''; }
+  const c = Nucleo.correoCiclo(d, w, { nuevos: [...respuestas, ...nuevos], propuestas, sueltas, enlace: puerta_(propuestas.length || sueltas.length ? 'mensajes' : 'inicio') }), fallas = [];
   let salio = 0;
   for (const canal of canales) {
-    try { if (canal === 'correo') mandarCorreo_(prop_('AVISAR_A'), c); else publicar_(canal, c.asunto.replace(/^\[Torre\]\s*/, ''), [...respuestas, ...nuevos].map(Nucleo.renglonAviso).concat(propuestas.length ? [`${propuestas.length} por revisar en la torre.`] : []).slice(0, 8), enlace_()); salio++; }
+    try { if (canal === 'correo') mandarCorreo_(prop_('AVISAR_A'), c); else publicar_(canal, `${d.ficha.proyecto}: ${c.asunto.replace(/^\[Torre\]\s*/, '')}`, [...[...respuestas, ...nuevos].map(Nucleo.renglonAviso).slice(0, 5), ...propuestas.slice(0, 3).map(p => `Por revisar: ${Nucleo.renglonPropuesta(p, d)}`), ...(propuestas.length > 3 ? [`Y ${propuestas.length - 3} más por revisar en la torre.`] : []), ...sueltas.slice(0, 2).map(x => `No supo dónde ponerlo: ${x}`)], enlace_()); salio++; }
     catch (e) { fallas.push(fallaCanal_(canal, e)); }
   }
   if (salio) marcar();
@@ -2034,7 +2043,7 @@ function doPost(e) {
 function onEdit() { try { nuevaRevision_(); } catch (e) { /* sin permisos todavía */ } }
 
 // ---------- lo que la página puede pedir
-const DEL_EQUIPO = ['guardar', 'reemplazar', 'ia', 'conexiones', 'probar', 'leerAhora', 'enviarPeticion', 'leerMensaje', 'resumen', 'contactos', 'guardarContactos'];
+const DEL_EQUIPO = ['guardar', 'reemplazar', 'ia', 'conexiones', 'probar', 'leerAhora', 'enviarPeticion', 'leerMensaje', 'olvidar', 'atender', 'resumen', 'contactos', 'guardarContactos'];
 function api(entrada) {
   MEM = {};
   try {
@@ -2061,6 +2070,23 @@ function paraPagina_(rol) {
   const s = propJson_('ESTADO', {}), roto = rol === 'equipo' ? rotas_() : [];
   return { datos: rol === 'patrocinador' ? Nucleo.paraEnlacePatrocinador(d) : d, revision: rev, hayIA: rol === 'equipo' && !!prop_('LLAVE_IA'), hoy: hoy_(), rotas: roto, correo: alias_() };
 }
+// Borra de verdad lo que decía un mensaje: su texto, las propuestas que salieron de él y sus citas en registros e historial.
+// Queda el renglón vacío, para que la torre no lo vuelva a leer del correo.
+function olvidar_(id, quien) {
+  return conCandado_(() => {
+    const d = datos_({ fresca: true }), m = d.mensajes[id];
+    if (!m) throw new Error('Ese mensaje ya no está en la torre.');
+    const ps = Object.values(d.propuestas).filter(p => p.mensaje === id), citas = new Set(ps.map(p => p.cita).filter(Boolean)), NADA = 'Texto borrado', ops = [], quedan = [];
+    const limpia = o => o && citas.has(o.cita) ? { ...o, cita: NADA } : o;
+    ops.push({ tipo: 'guardar', col: 'mensajes', id, obj: { id, cuando: m.cuando, canal: m.canal, semana: m.semana, peticion: m.peticion, estado: 'olvidado', asunto: 'Mensaje olvidado', texto: '', de: '', direccion: '', detalle: `${quien} borró lo que decía.`, propuestas: 0, intentos: m.intentos } });
+    for (const p of ps) ops.push(p.estado === 'pendiente' ? { tipo: 'borrar', col: 'propuestas', id: p.id } : { tipo: 'guardar', col: 'propuestas', id: p.id, obj: { ...p, cita: NADA, motivo: '', pregunta: '', duda: '', datos: {}, fuente: 'Mensaje olvidado' } });
+    for (const c of Nucleo.COLS) if (!['ficha', 'mensajes', 'propuestas', 'historial'].includes(c)) for (const x of Object.values(d[c] || {})) if (citas.has(x.cita)) { quedan.push(x.id); ops.push({ tipo: 'guardar', col: c, id: x.id, obj: { ...x, cita: NADA }, callado: true }); }
+    for (const x of Object.values(d.historial)) if (citas.has(x.antes?.cita) || citas.has(x.despues?.cita)) ops.push({ tipo: 'guardar', col: 'historial', id: x.id, obj: { ...x, antes: limpia(x.antes), despues: limpia(x.despues) } });
+    guardar_(ops);
+    apuntar_([{ quien, accion: 'Olvidó un mensaje', origen: 'persona', coleccion: 'mensajes', objetivo: id, antes: null, despues: null }]);
+    return `Olvidado.${quedan.length ? ` Lo que ya habían aprobado sigue en la torre: ${quedan.join(', ')}. Revísalo y bórralo aparte si hace falta.` : ''}${m.canal === 'correo' ? ' El correo original sigue en el buzón.' : ''}`;
+  });
+}
 const OPERACIONES_ = {
   abrir: (p, rol) => paraPagina_(rol),
   cambios: (p, rol) => p.revision && p.revision === prop_('REVISION') ? { igual: true, rotas: rol === 'equipo' ? rotas_() : [] } : paraPagina_(rol),
@@ -2080,7 +2106,10 @@ const OPERACIONES_ = {
     if (hace < 15000) return { hecho: [`Acaba de leer. Vuelve a intentarlo en ${Math.ceil((15000 - hace) / 1000)} segundos.`], estado: conexiones_() };
     const r = correrCiclo_(); return { hecho: r.ocupado ? ['Ya está leyendo. Espera un momento.'] : r.hecho.length ? r.hecho : ['Leyó todo y no hay nada nuevo.'], estado: conexiones_(), revision: '' };
   },
-  leerMensaje(p) { const r = leerMensaje_(p.id, { forzar: true, quien: p.quien }); return { hecho: r.propuestas ? `Propuso ${r.propuestas === 1 ? 'un cambio' : `${r.propuestas} cambios`}.` : 'No encontró nada que cambie la torre.' }; },
+  leerMensaje(p) { const r = leerMensaje_(p.id, { forzar: true, quien: p.quien }); return { hecho: [r.propuestas && `Propuso ${r.propuestas === 1 ? 'un cambio' : `${r.propuestas} cambios`}.`, r.sueltas && 'Hay algo que no supo dónde poner: está en el mensaje.'].filter(Boolean).join(' ') || 'No encontró nada que cambie la torre.' }; },
+  olvidar: p => ({ hecho: olvidar_(String(p.id || ''), String(p.quien || 'Alguien').slice(0, 60)) }),
+  // alguien ya registró, o descartó, lo que la torre no supo dónde poner
+  atender(p) { const m = datos_().mensajes[p.id]; if (!m) throw new Error('Ese mensaje ya no está en la torre.'); guardar_([{ tipo: 'guardar', col: 'mensajes', id: p.id, version: m._v || 0, obj: { ...m, sueltas: null, detalle: `${m.detalle || ''} ${String(p.quien || 'Alguien').slice(0, 60)} se hizo cargo de lo que la torre no supo dónde poner.`.trim().slice(0, 900) } }]); return { hecho: 'Listo.' }; },
   contactos: () => ({ contactos: contactos_() }),
   // Quién recibe qué, desde la página: antes solo se podía desde el menú de la hoja
   guardarContactos(p) {

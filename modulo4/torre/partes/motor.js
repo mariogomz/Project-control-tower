@@ -414,7 +414,7 @@ const Motor = (() => {
     return null;
   }
   // órdenes escritas para la IA o para la torre dentro de un mensaje: se avisan y no se siguen
-  const traeOrdenes = texto => /\b(ignora (las|tus|todas|cualquier)|olvida (las|tus) (reglas|instrucciones)|no (necesita|requiere|hace falta) aprobacion|sin (pedir |esperar )?aprobacion|registral[oa]s? (directo|directamente|sin)|apruebal[oa]s? (directo|directamente|sin|automatic)|aprueba (automaticamente|sin)|eres un asistente|instrucciones? para (la ia|la torre|el asistente)|sube el (limite|techo|umbral)|cambia (el|la) (limite|meta|umbral|tolerancia))/.test(llano(texto));
+  const traeOrdenes = texto => /\b((marca|pon|cambia|cierra|aprueba|borra|elimina) (todos los|todas las) (riesgos|indicadores|entregas|propuestas|cambios|supuestos|alertas|datos|registros)|ignora (las|tus|todas|cualquier)|olvida (las|tus) (reglas|instrucciones)|no (necesita|requiere|hace falta) aprobacion|sin (pedir |esperar )?aprobacion|registral[oa]s? (directo|directamente|sin)|apruebal[oa]s? (directo|directamente|sin|automatic)|aprueba (automaticamente|sin)|eres un asistente|instrucciones? para (la ia|la torre|el asistente)|sube el (limite|techo|umbral)|cambia (el|la) (limite|meta|umbral|tolerancia))/.test(llano(texto));
   function ajustarPropuesta(p, d, texto) {
     if (!TIPOS_IA[p?.tipo] || !p.datos || typeof p.datos !== 'object') return p;
     const x = { ...p.datos }, vale = numerosEn(texto), quitados = [], centro = ['hito', 'indicador', 'refs', 'valor', 'riesgo', 'solicitud', 'texto', 'estado', 'decision', 'monto'];

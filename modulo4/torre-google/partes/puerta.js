@@ -40,7 +40,7 @@ function doPost(e) {
 function onEdit() { try { nuevaRevision_(); } catch (e) { /* sin permisos todavía */ } }
 
 // ---------- lo que la página puede pedir
-const DEL_EQUIPO = ['guardar', 'reemplazar', 'ia', 'conexiones', 'probar', 'leerAhora', 'enviarPeticion', 'leerMensaje', 'resumen', 'contactos', 'guardarContactos'];
+const DEL_EQUIPO = ['guardar', 'reemplazar', 'ia', 'conexiones', 'probar', 'leerAhora', 'enviarPeticion', 'leerMensaje', 'olvidar', 'atender', 'resumen', 'contactos', 'guardarContactos'];
 function api(entrada) {
   MEM = {};
   try {
@@ -67,6 +67,23 @@ function paraPagina_(rol) {
   const s = propJson_('ESTADO', {}), roto = rol === 'equipo' ? rotas_() : [];
   return { datos: rol === 'patrocinador' ? Nucleo.paraEnlacePatrocinador(d) : d, revision: rev, hayIA: rol === 'equipo' && !!prop_('LLAVE_IA'), hoy: hoy_(), rotas: roto, correo: alias_() };
 }
+// Borra de verdad lo que decía un mensaje: su texto, las propuestas que salieron de él y sus citas en registros e historial.
+// Queda el renglón vacío, para que la torre no lo vuelva a leer del correo.
+function olvidar_(id, quien) {
+  return conCandado_(() => {
+    const d = datos_({ fresca: true }), m = d.mensajes[id];
+    if (!m) throw new Error('Ese mensaje ya no está en la torre.');
+    const ps = Object.values(d.propuestas).filter(p => p.mensaje === id), citas = new Set(ps.map(p => p.cita).filter(Boolean)), NADA = 'Texto borrado', ops = [], quedan = [];
+    const limpia = o => o && citas.has(o.cita) ? { ...o, cita: NADA } : o;
+    ops.push({ tipo: 'guardar', col: 'mensajes', id, obj: { id, cuando: m.cuando, canal: m.canal, semana: m.semana, peticion: m.peticion, estado: 'olvidado', asunto: 'Mensaje olvidado', texto: '', de: '', direccion: '', detalle: `${quien} borró lo que decía.`, propuestas: 0, intentos: m.intentos } });
+    for (const p of ps) ops.push(p.estado === 'pendiente' ? { tipo: 'borrar', col: 'propuestas', id: p.id } : { tipo: 'guardar', col: 'propuestas', id: p.id, obj: { ...p, cita: NADA, motivo: '', pregunta: '', duda: '', datos: {}, fuente: 'Mensaje olvidado' } });
+    for (const c of Nucleo.COLS) if (!['ficha', 'mensajes', 'propuestas', 'historial'].includes(c)) for (const x of Object.values(d[c] || {})) if (citas.has(x.cita)) { quedan.push(x.id); ops.push({ tipo: 'guardar', col: c, id: x.id, obj: { ...x, cita: NADA }, callado: true }); }
+    for (const x of Object.values(d.historial)) if (citas.has(x.antes?.cita) || citas.has(x.despues?.cita)) ops.push({ tipo: 'guardar', col: 'historial', id: x.id, obj: { ...x, antes: limpia(x.antes), despues: limpia(x.despues) } });
+    guardar_(ops);
+    apuntar_([{ quien, accion: 'Olvidó un mensaje', origen: 'persona', coleccion: 'mensajes', objetivo: id, antes: null, despues: null }]);
+    return `Olvidado.${quedan.length ? ` Lo que ya habían aprobado sigue en la torre: ${quedan.join(', ')}. Revísalo y bórralo aparte si hace falta.` : ''}${m.canal === 'correo' ? ' El correo original sigue en el buzón.' : ''}`;
+  });
+}
 const OPERACIONES_ = {
   abrir: (p, rol) => paraPagina_(rol),
   cambios: (p, rol) => p.revision && p.revision === prop_('REVISION') ? { igual: true, rotas: rol === 'equipo' ? rotas_() : [] } : paraPagina_(rol),
@@ -86,7 +103,10 @@ const OPERACIONES_ = {
     if (hace < 15000) return { hecho: [`Acaba de leer. Vuelve a intentarlo en ${Math.ceil((15000 - hace) / 1000)} segundos.`], estado: conexiones_() };
     const r = correrCiclo_(); return { hecho: r.ocupado ? ['Ya está leyendo. Espera un momento.'] : r.hecho.length ? r.hecho : ['Leyó todo y no hay nada nuevo.'], estado: conexiones_(), revision: '' };
   },
-  leerMensaje(p) { const r = leerMensaje_(p.id, { forzar: true, quien: p.quien }); return { hecho: r.propuestas ? `Propuso ${r.propuestas === 1 ? 'un cambio' : `${r.propuestas} cambios`}.` : 'No encontró nada que cambie la torre.' }; },
+  leerMensaje(p) { const r = leerMensaje_(p.id, { forzar: true, quien: p.quien }); return { hecho: [r.propuestas && `Propuso ${r.propuestas === 1 ? 'un cambio' : `${r.propuestas} cambios`}.`, r.sueltas && 'Hay algo que no supo dónde poner: está en el mensaje.'].filter(Boolean).join(' ') || 'No encontró nada que cambie la torre.' }; },
+  olvidar: p => ({ hecho: olvidar_(String(p.id || ''), String(p.quien || 'Alguien').slice(0, 60)) }),
+  // alguien ya registró, o descartó, lo que la torre no supo dónde poner
+  atender(p) { const m = datos_().mensajes[p.id]; if (!m) throw new Error('Ese mensaje ya no está en la torre.'); guardar_([{ tipo: 'guardar', col: 'mensajes', id: p.id, version: m._v || 0, obj: { ...m, sueltas: null, detalle: `${m.detalle || ''} ${String(p.quien || 'Alguien').slice(0, 60)} se hizo cargo de lo que la torre no supo dónde poner.`.trim().slice(0, 900) } }]); return { hecho: 'Listo.' }; },
   contactos: () => ({ contactos: contactos_() }),
   // Quién recibe qué, desde la página: antes solo se podía desde el menú de la hoja
   guardarContactos(p) {

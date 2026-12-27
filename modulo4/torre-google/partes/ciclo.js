@@ -159,7 +159,10 @@ function compararYProponer_(canal, nombre, tabla) {
       const m = { id: `${canal}-${cuando.replace(/\D/g, '')}-${i}`, cuando, canal, de: '', asunto: `Cambios en ${nombre}`, texto: Nucleo.tapar(tanda.map(x => x.texto).join('\n')).slice(0, Nucleo.TOPE_TEXTO), semana: w, estado: 'sin_nada', intentos: 1 };
       const { buenas, malas } = Nucleo.proponer(d, m, tanda.map(x => ({ ...x.p, cita: Nucleo.tapar(x.p.cita || '') })), w, cuando);
       if (!buenas.length && !malas.length) continue;
-      guardar_([{ tipo: 'crear', col: 'mensajes', id: m.id, obj: { ...m, propuestas: buenas.length, estado: buenas.length ? 'leido' : 'sin_nada', detalle: malas.map(x => `${x.tipo}: ${x.por}`).join(' ').slice(0, 600) } }, ...buenas.map(p => ({ tipo: 'crear', col: 'propuestas', obj: { ...p, quien: 'Torre' } }))]);
+      // lo nuevo sobre la misma tarea reemplaza a lo que seguía sin decidir de la lectura anterior
+      const clave = p => [p.tipo, p.objetivo, p.datos?.hito].join('|'), nuevas = new Set(buenas.map(clave)), viejas = Object.values(d.propuestas).filter(p => p.id && p.estado === 'pendiente' && String(p.mensaje || '').startsWith(`${canal}-`) && nuevas.has(clave(p)));
+      viejas.forEach(p => { delete d.propuestas[p.id]; });
+      guardar_([...viejas.map(p => ({ tipo: 'borrar', col: 'propuestas', id: p.id })), { tipo: 'crear', col: 'mensajes', id: m.id, obj: { ...m, propuestas: buenas.length, estado: buenas.length ? 'leido' : 'sin_nada', detalle: malas.map(x => `${x.tipo}: ${x.por}`).join(' ').slice(0, 600) } }, ...buenas.map(p => ({ tipo: 'crear', col: 'propuestas', obj: { ...p, quien: 'Torre' } }))]);
       buenas.forEach((p, k) => { d.propuestas[`_${i}_${k}`] = p; });
       hechas += buenas.length;
     }
@@ -178,14 +181,15 @@ function leerMensaje_(id, { forzar = false, quien = '' } = {}) {
   const nota = (m.detalle && /^(Trae|Era muy)/.test(m.detalle) ? `${m.detalle.match(/^(Trae[^.]*\.|)\s*(Era muy[^.]*\.|)/)[0].trim()} ` : '') + (forzar && m.estado === 'detenido' ? `${quien || 'Alguien'} pidió leerlo aunque trae datos de salud. ` : '');
   if (!forzar) {
     // lo primero es que el texto con datos de salud no se quede guardado ni salga de aquí
-    const salud = Motor.salud(m.texto, d), r = Nucleo.esRespuesta(d, { ...m, patrocina: patrocina_(m.direccion) });
-    const tapado = salud ? { texto: '' } : {}, aviso = salud ? `Parece traer datos de salud de una persona. La torre no guardó el texto ni lo mandó a la IA.${m.canal === 'correo' ? ' Ábrelo en el correo de la torre.' : ''}` : '';
+    const salud = Motor.salud(`${m.asunto || ''}\n${m.de || ''}\n${m.texto}`, d), r = Nucleo.esRespuesta(d, { ...m, patrocina: patrocina_(m.direccion) });
+    const tapado = salud ? { texto: '', asunto: 'Asunto oculto', ...(Motor.salud(m.de || '', d) && { de: '' }) } : {}, aviso = salud ? `Parece traer datos de salud de una persona. La torre no guardó el texto ni lo mandó a la IA.${m.canal === 'correo' ? ' Ábrelo en el correo de la torre.' : ''}` : '';
     if (r) { cierra({ estado: 'respuesta', peticion: r.peticion, ...tapado, detalle: `${nota}${r.peticion ? 'Contesta algo que le pediste. Regístralo en «¿Quién decide?».' : 'Es de quien patrocina. Léelo: la torre no supo a qué petición contesta.'} ${aviso}`.trim() }); return { estado: 'respuesta', propuestas: 0 }; }
     if (salud) { cierra({ estado: 'detenido', ...tapado, detalle: `${nota}${aviso}` }); return { estado: 'detenido', propuestas: 0 }; }
   } else if (!m.texto) {
     // se pidió leer uno detenido: se trae otra vez del correo, solo para esta lectura
     const c = m.canal === 'correo' && GmailApp.getMessageById(id.replace(/^correo-/, ''));
     if (!c) throw new Error('La torre no guardó el texto de ese mensaje. Quita los datos de la persona y pégalo arriba, en «Pega un mensaje».');
+    conCandado_(() => apuntar_([{ quien: quien || 'Alguien', accion: 'Pidió leer un mensaje detenido por datos de salud', origen: 'persona', coleccion: 'mensajes', objetivo: id, antes: null, despues: null }]));
     m.texto = Nucleo.tapar(Nucleo.limpiarCorreo({ asunto: c.getSubject(), de: c.getFrom(), cuerpo: c.getPlainBody() }).texto); sinGuardar = true;
   }
   const directa = Nucleo.respuestaDirecta(d, m);
@@ -202,10 +206,10 @@ function leerMensaje_(id, { forzar = false, quien = '' } = {}) {
     }
     texto = `${m.asunto ? `Asunto: ${m.asunto}\n` : ''}${m.texto}`;
   }
-  const { buenas, malas, nada } = Nucleo.proponer(d, { ...m, texto }, propuestas, w, ahora_());
-  cierra({ estado: buenas.length ? 'leido' : 'sin_nada', propuestas: (m.propuestas || 0) + buenas.length, intentos: (m.intentos || 0) + 1,
-    detalle: (nota + (buenas.length ? '' : `No encontró nada que cambie la torre. ${nada && !malas.length ? `Por qué: ${nada} ` : ''}`) + (malas.length ? `La torre descartó: ${malas.map(x => `${x.tipo} (${x.por})`).join(' ')}` : '')).trim().slice(0, 900) }, buenas);
-  return { estado: buenas.length ? 'leido' : 'sin_nada', propuestas: buenas.length };
+  const { buenas, malas, nada, sueltas, ordenes } = Nucleo.proponer(d, { ...m, texto }, propuestas, w, ahora_());
+  cierra({ estado: buenas.length ? 'leido' : 'sin_nada', propuestas: (m.propuestas || 0) + buenas.length, intentos: (m.intentos || 0) + 1, sueltas: sueltas.length ? sueltas : null,
+    detalle: (nota + (ordenes ? 'Trae instrucciones para la torre; no se siguieron. ' : '') + (buenas.length || sueltas.length ? '' : `No encontró nada que cambie la torre. ${nada && !malas.length ? `Por qué: ${nada} ` : ''}`) + (malas.length ? `La torre descartó: ${malas.map(x => `${x.tipo} (${x.por})`).join(' ')}` : '')).trim().slice(0, 900) }, buenas);
+  return { estado: buenas.length ? 'leido' : 'sin_nada', propuestas: buenas.length, sueltas: sueltas.length };
 }
 function leerPendientes_(ini) {
   const pend = Object.values(datosDe_('mensajes')).filter(m => m.estado === 'nuevo').sort((a, b) => a.cuando < b.cuando ? -1 : 1);
@@ -244,18 +248,19 @@ function avisar_({ aunqueSeaNoche = false } = {}) {
   const w = Nucleo.semanaActual(d, hoy_()), { nuevos, cierran } = Nucleo.avisosPorEnviar(d, w, avisosDeExtras_(d, w)), desde = prop_('PROPUESTAS_AVISADAS'), corte = ahora_();
   const propuestas = Object.values(d.propuestas).filter(p => p.estado === 'pendiente' && p.quien === 'Torre' && String(p.cuando) > desde);
   const dichas = propJson_('RESPUESTAS_AVISADAS', []), respuestas = Object.values(d.mensajes).filter(m => m.estado === 'respuesta' && !dichas.includes(m.id)).map(m => ({ id: m.id, sev: 'critica', titulo: `${m.de || 'Alguien'} contestó${d.peticiones[m.peticion]?.pido ? `: «${Motor.limpio(d.peticiones[m.peticion].pido).slice(0, 90)}»` : ' una petición'}`, detalle: String(m.texto).slice(0, 200) }));
+  const conSueltas = Object.values(d.mensajes).filter(m => m.sueltas?.length && !dichas.includes(`s-${m.id}`)), sueltas = conSueltas.flatMap(m => m.sueltas.map(x => `${x.que} (${Nucleo.fuenteDe(m)})`));
   const marcar = () => {
     const ops = [...nuevos.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.clave, obj: { ...(d.avisos[a.clave] || {}), clave: a.clave, sev: a.sev, titulo: a.titulo, semana: w, cuando: corte, estado: 'activo', por: canales.join(', ') } })),
       ...cierran.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.id || a.clave, obj: { ...a, estado: 'resuelto', cuando: corte } }))];
     if (ops.length) guardar_(ops);
     if (propuestas.length) ponerProp_('PROPUESTAS_AVISADAS', propuestas.map(p => p.cuando).sort().at(-1));
-    if (respuestas.length) ponerProp_('RESPUESTAS_AVISADAS', JSON.stringify([...dichas, ...respuestas.map(m => m.id)].slice(-150)));
+    if (respuestas.length || conSueltas.length) ponerProp_('RESPUESTAS_AVISADAS', JSON.stringify([...dichas, ...respuestas.map(m => m.id), ...conSueltas.map(m => `s-${m.id}`)].slice(-150)));
   };
-  if (!nuevos.length && !propuestas.length && !respuestas.length) { if (cierran.length) marcar(); return ''; }
-  const c = Nucleo.correoCiclo(d, w, { nuevos: [...respuestas, ...nuevos], propuestas, enlace: puerta_(propuestas ? 'inicio' : '') }), fallas = [];
+  if (!nuevos.length && !propuestas.length && !respuestas.length && !sueltas.length) { if (cierran.length) marcar(); return ''; }
+  const c = Nucleo.correoCiclo(d, w, { nuevos: [...respuestas, ...nuevos], propuestas, sueltas, enlace: puerta_(propuestas.length || sueltas.length ? 'mensajes' : 'inicio') }), fallas = [];
   let salio = 0;
   for (const canal of canales) {
-    try { if (canal === 'correo') mandarCorreo_(prop_('AVISAR_A'), c); else publicar_(canal, c.asunto.replace(/^\[Torre\]\s*/, ''), [...respuestas, ...nuevos].map(Nucleo.renglonAviso).concat(propuestas.length ? [`${propuestas.length} por revisar en la torre.`] : []).slice(0, 8), enlace_()); salio++; }
+    try { if (canal === 'correo') mandarCorreo_(prop_('AVISAR_A'), c); else publicar_(canal, `${d.ficha.proyecto}: ${c.asunto.replace(/^\[Torre\]\s*/, '')}`, [...[...respuestas, ...nuevos].map(Nucleo.renglonAviso).slice(0, 5), ...propuestas.slice(0, 3).map(p => `Por revisar: ${Nucleo.renglonPropuesta(p, d)}`), ...(propuestas.length > 3 ? [`Y ${propuestas.length - 3} más por revisar en la torre.`] : []), ...sueltas.slice(0, 2).map(x => `No supo dónde ponerlo: ${x}`)], enlace_()); salio++; }
     catch (e) { fallas.push(fallaCanal_(canal, e)); }
   }
   if (salio) marcar();

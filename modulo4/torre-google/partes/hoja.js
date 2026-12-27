@@ -250,7 +250,7 @@ function apuntar_(lista) {
 }
 // Dice quién se adelantó y qué hizo, si se sabe.
 function quienCambio_(col, id, antes) {
-  if (col === 'propuestas' && antes && antes.estado !== 'pendiente') return `${antes.quien && antes.quien !== 'Torre' ? antes.quien : 'Alguien'} ya la ${{ aprobada: 'aprobó', rechazada: 'rechazó' }[antes.estado] || 'cerró'}. No hace falta hacer nada más.`;
+  if (col === 'propuestas' && antes && antes.estado !== 'pendiente') return `${antes.quien && antes.quien !== 'Torre' ? antes.quien : 'Alguien'} ya la ${{ aprobada: 'aprobó', corregida: 'aprobó con cambios', rechazada: 'rechazó' }[antes.estado] || 'cerró'}. No hace falta hacer nada más.`;
   tabla_('historial');
   const u = MEM.historial.orden.map(k => MEM.historial.filas[k]?.obj).filter(x => x && x.coleccion === col && x.objetivo === id).sort((a, b) => String(a.cuando) < String(b.cuando) ? 1 : -1)[0];
   return `${u?.quien ? (u.quien === 'Torre' ? 'La torre' : u.quien) : 'Alguien'} ${antes ? 'cambió' : 'borró'} este registro mientras lo editabas.`;
@@ -270,6 +270,8 @@ function guardar_(ops) {
       const antes = actual(o.col, id), v = antes ? antes._v || 0 : 0;
       if (o.tipo === 'crear' && antes) throw choque_('Alguien creó otro registro con la misma clave al mismo tiempo.');
       if (o.version !== undefined && o.version !== null && Number(o.version) !== v) throw choque_(quienCambio_(o.col, id, antes));
+      // dos personas deciden la misma propuesta: vale la primera. Volver a «pendiente» sí se puede, eso es deshacer.
+      if (o.col === 'propuestas' && antes && o.obj && antes.estado !== 'pendiente' && o.obj.estado !== 'pendiente' && o.obj.estado !== antes.estado) throw choque_(quienCambio_(o.col, id, antes));
       if (o.tipo === 'borrar') { puesto[`${o.col}/${id}`] = null; if (antes) listos.push({ o, id, antes, obj: null }); continue; }
       const obj = comoQueda_(o.col, { ...sinMarcas_(o.obj || {}), id, _v: v + 1 });
       puesto[`${o.col}/${id}`] = obj; listos.push({ o, id, antes, obj });

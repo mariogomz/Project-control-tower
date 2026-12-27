@@ -90,7 +90,7 @@ Ejemplo: `{"id":"Q1","semana":7,"pido":"¿Cambiamos el aviso para que diga la fe
 Campos: id, estado, semana, tipo, objetivo, cita, motivo, pregunta, duda, fuente, datos, mensaje, cuando, quien, por_que, cerrada, grupo.
 
 **d.mensajes**: correos y chats recibidos.
-Campos: id, cuando, canal, de, direccion, ojo, asunto, texto, semana, estado, propuestas, detalle, intentos, peticion.
+Campos: id, cuando, canal, de, direccion, ojo, asunto, texto, semana, estado, propuestas, detalle, intentos, peticion, sueltas.
 
 **d.avisos**: avisos que ya salieron.
 Campos: id, clave, sev, titulo, semana, cuando, estado, por.
