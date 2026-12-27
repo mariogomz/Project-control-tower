@@ -10,7 +10,7 @@ Usar la página, no leer el código. Si puedes abrir un navegador (el del panel,
 3. Con el ejemplo de Faro, recorre cada pantalla en las semanas 1, 7 y 12: gris, rojo y ámbar.
 4. Con los datos del equipo (su respaldo más reciente en `datos/`, o `mi-torre.json`), recorre las mismas pantallas: nombres largos, huecos y su tarjeta propia. No escribas sobre esos archivos.
 5. Por cada formulario nuevo: guárdalo vacío (debe explicar qué falta), guárdalo bien, recarga y comprueba que sigue ahí. Edítalo y bórralo.
-6. Repasa «Queda terminado cuando» de `SPEC.md` y marca cada punto: pasa, falla o todavía no existe. Los que más fallan: gris que salió verde, rechazar sin motivo, «Aprobar» encendido con impactos vacíos y un dato que se movió de semana.
+6. Repasa «Queda terminado cuando» de `SPEC.md` y marca cada punto: pasa, falla o todavía no existe. Los que más fallan: gris que salió verde, rechazar sin motivo, «Aprobar» encendido con impactos vacíos o «por confirmar», «no necesitamos nada de ti» con algo en rojo y un dato que se movió de semana.
 7. Mira la página en 390 px de ancho y que la consola no tenga errores.
 8. Corrige y repite solo lo que falló. Si algo falla dos veces por la misma razón, detente y explica.
 

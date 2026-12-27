@@ -1,18 +1,20 @@
 # Sesión 4: ¿Qué cambia?
 
-Un cambio con impactos y decisión, el acta en versión 2 y la primera tarjeta propia construida.
+Un cambio con impactos y decisión, el acta al día y la primera tarjeta propia construida.
 
 ## Antes de clase
 
 1. Pestaña 1, la torre del curso. Ábrela, en «Ver el ejemplo de Faro», clic en «Semana 8», escribe tu nombre y «Traer».
-2. En esa pestaña, semana 8: ¿Qué cambia?, «Registrar solicitud», y captura la petición del despacho. Los siete textos son los del chat de la lámina «Un cambio de principio a fin». Guarda. Debe decir «1 cambio espera respuesta.». No la resuelvas: eso se hace en vivo.
+2. En esa pestaña, semana 8: ¿Qué cambia?, «Registrar solicitud», y captura la petición del despacho. Los textos son los del chat de la lámina «Un cambio de principio a fin», con una diferencia: en Tiempo escribe «Por confirmar». Guarda. Debe decir «1 cambio espera respuesta.» y «Para aprobar falta revisar: impacto en tiempo.». Así tiene que estar: es la sorpresa de la demo. No la resuelvas.
 3. Tu red de seguridad: en Datos, «Descargar respaldo». Copia la torre a otra carpeta, ábrela ahí, trae ese respaldo y déjala en otra pestaña. Cada carpeta guarda sus propios datos.
 4. Carpeta de demostración: una copia de la carpeta de rescate, con la torre construida y vacía. No le cargues el ejemplo de Faro: en nuestra prueba, la tarjeta nueva no se mostró mientras el ejemplo estaba puesto.
 5. Haz una copia de la carpeta de demostración y corre ahí la demo completa de /tarjeta, hasta que la tarjeta funcione. Esa copia es tu respaldo si en vivo algo falla. Comprueba que /tarjeta aparece en Code, qué permisos pide la app, cómo se adjunta una imagen y si /rewind funciona.
-6. Archivo aparte, solo para ti, con los textos que se pegan en vivo: la decisión del despacho (si gana sí y si gana no), el mensaje de /tarjeta y el sí. Están completos en el guion de las dos demos.
-7. Dos enlaces probados desde otra computadora: la carpeta de rescate de la Sesión 4 y las dos hojas de sala, M4-S4-cambio.png y M4-S4-tarjeta.png. En la carpeta de rescate, comprueba que /tarjeta construye.
-8. Zoom: seis salas con los equipos de siempre. Prueba «Anuncio a todas las salas». En la primera actividad, quien da la clase visita las salas 1 a 3 y operación las 4 a 6. En la segunda se cambian.
-9. Lista de Piloto por equipo: quién recibió la torre el lunes (es Piloto hoy) y un renglón vacío para quien será Piloto el lunes 1 de febrero.
+6. Archivo aparte, solo para ti, con los textos que se pegan en vivo: la decisión del despacho (si gana sí y si gana no), el mensaje de /tarjeta de reserva y el sí. Están completos en el guion de las dos demos.
+7. Papel, plumón grueso y tu propia tarjeta ya dibujada, para enseñarla a la cámara. Prueba antes que se lea.
+8. Documento del grupo con seis espacios, uno por equipo, para la captura de su tarjeta. Es la galería del final; el enlace va en enlaces.yaml, en documento_grupo. En un séptimo espacio deja la captura de la tarjeta de reserva, «Carga por persona».
+9. Dos enlaces probados desde otra computadora: la carpeta de rescate y las dos hojas de sala, M4-S4-cambio.png y M4-S4-tarjeta.png. En la carpeta de rescate, comprueba que /tarjeta construye.
+10. Zoom: seis salas con los equipos de siempre. Prueba «Anuncio a todas las salas» y que se pueda pedir control remoto: en la segunda actividad, a la mitad de cada ronda escribe otra persona. En la primera actividad, quien da la clase visita las salas 1 a 3 y operación las 4 a 6. En la segunda se cambian.
+11. Lista de Piloto por equipo: quién recibió la torre el lunes (es Piloto hoy) y un renglón vacío para quien será Piloto el lunes 1 de febrero.
 
 
 ## Las cuatro preguntas · 5 min
@@ -31,7 +33,7 @@ PEGAR EN EL CHAT:
 Abran tres cosas: su carpeta en la app de Claude, su torre y su tarea (un cambio que alguien ya pidió).
 
 Piloto de hoy, quien recibió la torre el lunes: ¿arriba se ve el nombre de su proyecto?
-· Si no se ve: entra a Datos, clic en «Abrir archivo» y elige el respaldo que te mandaron.
+· Si no se ve: entra a Datos, trae el respaldo que te mandaron. En la carpeta de rescate el botón es «Traer un archivo»; en la tuya puede decir algo parecido.
 · Si no abre: escribe AYUDA y el número de tu equipo.
 
 ### 2. El cambio que se coló
@@ -101,7 +103,7 @@ Tres cosas para hoy.
 
 La primera es de disciplina. Un cambio, uno solo, bien llevado de principio a fin.
 
-La segunda es de autoridad. Hoy Claude va a construir algo que ustedes inventan, así que antes conviene decir hasta dónde llega.
+La segunda es de autoridad. Hoy Claude va a construir algo que inventan ustedes, así que antes conviene decir hasta dónde llega.
 
 Y la tercera es la que van a querer enseñar mañana. Una parte de su torre que no viene en el curso. La idea es de ustedes. No hace falta saber programar: hace falta saber qué decisión quieren tomar mejor.
 
@@ -109,9 +111,9 @@ Y la tercera es la que van a querer enseñar mañana. Una parte de su torre que 
 
 `0:08:30` · 1.5 min
 
-Así va la noche. Yo hablo doce minutos y luego trabajan ustedes. Break a la mitad. Después una demostración corta, y el renglón marcado: su primera tarjeta.
+Así va la noche. Yo hablo doce minutos y luego trabajan ustedes. Break a la mitad, y al volver van a necesitar papel y lápiz. Después el renglón marcado: su primera tarjeta. Cerramos con una galería: las seis, en pantalla.
 
-Antes de empezar, los puestos. Hoy es Piloto quien recibió la torre el lunes: comparte pantalla y le escribe a Claude. Si es su primera vez, mejor. A su lado va quien fue Piloto el lunes, y le va diciendo.
+Antes de empezar, los puestos. Hoy es Piloto quien recibió la torre el lunes: comparte pantalla y le escribe a Claude. Si es su primera vez, mejor. A su lado va quien fue Piloto el lunes, y le va diciendo. En la segunda actividad, a la mitad de cada ronda, escribe otra persona.
 
 Datos tiene el cambio y los números a la mano. Patrocinador hace la pregunta incómoda. Reloj cuida el tiempo y la lista de control. Si son cinco, dos van en Datos.
 
@@ -124,7 +126,7 @@ OPERACIÓN: Compara con tu lista de Piloto. Si falta el Piloto de un equipo, má
 
 ## El acta viva · 12 min · no se corta
 
-### 7. El acta no se corrige encima. Se hace una versión nueva.
+### 7. El acta no se corrige encima
 
 `0:10:00` · 2 min
 
@@ -132,9 +134,9 @@ Piensen en la lista del súper en el refrigerador. El lunes dice leche, pan y hu
 
 Con el acta pasa lo mismo. Si se corrige encima, desaparece lo que habíamos prometido. Entonces ya no se puede saber si vamos bien o mal, porque la vara se movió sin avisar.
 
-La regla es sencilla. Tres cosas para que un cambio entre. Impacto: qué le hace al proyecto. Decisión: quién dijo sí o no, y por qué. Y versión: cómo queda escrita el acta desde hoy. La versión anterior no se borra. Se queda ahí, para comparar.
+La regla es sencilla. Ningún cambio sin decisión: qué le hace al proyecto, quién dijo sí o no, y por qué. Eso va siempre, aunque el cambio sea chico.
 
-¿Y todo cambio llega hasta quien patrocina? No. Si toca lo que promete el acta, versión nueva y firma quien patrocina. Si cabe en su margen, el equipo lo decide y lo anota.
+¿Y todo cambio llega hasta quien patrocina? No. Cada equipo tiene un margen: cuánto tiempo o dinero puede mover sin preguntar. Si cabe ahí, el equipo lo decide, lo anota y el acta sigue igual. Si se sale, decide quien patrocina y el acta estrena versión. La anterior no se borra. Se queda ahí, para comparar.
 
 ¿Y si se rechaza? También se guarda. Dentro de un mes alguien lo va a volver a pedir, y ustedes van a tener la respuesta con su razón.
 
@@ -160,7 +162,7 @@ Ahora les pregunto a ustedes. De estos cinco, ¿cuál es el que más se les olvi
 
 El riesgo se olvida porque incomoda. Y el valor, porque damos por hecho que si alguien lo pidió, sirve.
 
-Una cosa más. «No cambia» es una respuesta. Pero si no saben un impacto, no lo inventen: déjenlo vacío y anoten quién lo sabe. Para rechazar no hace falta tenerlos todos. Para aprobar, sí.
+Una cosa más. «No cambia» es una respuesta. Pero si no saben un impacto, no lo inventen: escriban «Por confirmar» y quién lo sabe. Guarden esa idea, que en dos minutos la torre nos va a dar una sorpresa.
 
 ### 9. Faro, semana 7: el acta va en la versión 2
 
@@ -182,43 +184,53 @@ Ahora llega el siguiente cambio, y este lo deciden ustedes conmigo. Preparen el 
 
 `0:17:00` · 5 min
 
-[Comparte la pestaña 1: torre de Faro, semana 8, pantalla «¿Qué cambia?». La solicitud ya está capturada. Debe decir «1 cambio espera respuesta.».]
+[Comparte la pestaña 1: torre de Faro, semana 8, pantalla «¿Qué cambia?». La solicitud ya está capturada, con Tiempo en «Por confirmar». Debe decir «1 cambio espera respuesta.».]
 
-Semana ocho. El lunes vimos este correo: el despacho de ajustadores pide ampliar su contrato para cubrir fines de semana. Sesenta mil pesos al mes. Van en cuarenta y cuatro por ciento de casos a tiempo según la torre; ellos dicen cuarenta y uno y sigue sin aclararse. La meta es ochenta. ¿Decidirían igual con cualquiera de los dos números? Probablemente sí, y por eso no esperamos.
+Semana ocho. El lunes vimos este correo: el despacho de ajustadores pide ampliar su contrato para cubrir fines de semana. Sesenta mil por un mes, hasta la semana doce. Van en cuarenta y cuatro por ciento de casos a tiempo según la torre; ellos dicen cuarenta y uno, y sigue sin aclararse. La meta es ochenta. Con cualquiera de los dos números decidiríamos lo mismo, y por eso no esperamos.
 
 [Clic en «Datos». Señala la lista «Fuera».]
 
 Antes de opinar, el acta. Aquí, en lo que quedó fuera, dice: «Renegociar el contrato del despacho». Entonces no es un favor. Es un cambio.
 
-[Regresa a «¿Qué cambia?» y recorre la solicitud con el cursor.]
-
-Ya la dejé registrada tal como la pidieron, con sus cinco impactos. La torre dice que un cambio espera respuesta, y lo va a decir cada semana hasta que alguien conteste.
+[Regresa a «¿Qué cambia?».]
 
 Ustedes son la dirección. Uno, aprobamos. Dos, rechazamos. Voten, y pongan por qué en tres palabras.
 
-[espera 40 segundos; lee dos razones, una de cada lado]
+[espera 30 segundos; lee dos razones, una de cada lado]
 
-[Respuesta probable: gana el 2, por el precio o porque perdieron gente. Si hay empate o nadie vota, decide tú: rechazar.]
+[Respuesta probable: dividido, por el precio o porque perdieron gente. Si hay empate o nadie vota, sigue con aprobar: así se ve completo.]
 
-[Clic en «Resolver» y elige lo que ganó.
+Probemos primero con el sí.
 
-Si ganó aprobar. Quién lo decidió: Ensayo de clase, no autorizado. Por qué: Sin fines de semana no se llega a la meta. Cómo queda el acta: El despacho cubre fines de semana. Techo de 580,000 MXN. Nuevo techo: 580 mil. Indicador que debe moverse: Siniestros dentro del SLA de 10 días del despacho. Revisar en la semana 12.
+[Clic en «Resolver». El botón «Aprobar» está apagado. Señálalo y quédate en silencio tres segundos.]
 
-Si ganó rechazar. Quién lo decidió: Ensayo de clase, no autorizado. Por qué: Primero queremos saber cuándo reemplazan a los dos ajustadores.
+No me deja. Lean conmigo lo que dice abajo: «Para aprobar falta: impacto en tiempo». Yo escribí «Por confirmar», y la torre no me lo tomó como respuesta. ¿Cuántas veces dijimos que sí en una junta con un «lo confirmamos luego»?
 
-Clic en «Guardar la decisión».]
+Para rechazar pide menos: una persona y una razón. Para decir que sí hay que saber qué cuesta.
 
-[Aprobado: debe decir «El acta va en la versión 3.». Rechazado: el acta sigue en la versión 2 y el cambio baja a «Ya resueltos».]
+Entonces preguntamos: ¿se mueve alguna entrega? Ninguna.
 
-Escribí que es un ensayo, porque ni ustedes ni yo firmamos por Faro. Si dijimos sí, hay acta nueva. Si dijimos no, el acta no se mueve, pero la respuesta queda guardada.
+[En Tiempo escribe: No cambia. Ese renglón desaparece de lo que falta.]
 
-[Regresa a la semana 7 con la flecha. Debe decir «El acta va en la versión 2.».]
+«No cambia» sí es una respuesta. Alguien lo revisó.
 
-Y la semana siete sigue contando lo que sabíamos entonces. El pasado no se maquilla.
+[Pega lo que ganó.
+
+Si ganó aprobar. ¿Cabe en el margen del equipo?: «No, el acta cambia». Quién lo decidió: Ensayo, no autorizado. Por qué: Sin fines de semana no se llega a la meta. Cómo queda el acta: El despacho cubre fines de semana un mes, hasta la semana 12. Techo de 580,000 MXN. Nuevo techo de presupuesto: 580000. Qué indicador debe moverse: Siniestros dentro del SLA de 10 días del despacho. En qué semana revisamos si sirvió: 12. Debe decir «Está completo.». Clic en «Aprobar».
+
+Si ganó rechazar. Quién lo decidió: Ensayo, no autorizado. Por qué: Primero queremos saber cuándo reemplazan a los dos ajustadores. Clic en «Rechazar».]
+
+Pregunta la torre si cabe en el margen del equipo. Aquí no: sube el techo de gasto. Por eso, si es sí, el acta cambia.
+
+[Aprobado: la frase de arriba termina en «El acta va en la versión 3.». Rechazado: termina en «El acta va en la versión 2.».]
+
+Lean la frase de arriba: en qué versión quedó el acta. Si dijimos sí, estrena versión. Si dijimos no, sigue igual, pero la respuesta queda guardada con su razón. Y escribí «Ensayo», porque ni ustedes ni yo firmamos por Faro.
+
+[Si van con tiempo, regresa a la semana 7 con la flecha: sigue en la versión 2. Di: «El pasado no se maquilla».]
 
 [Si falla: abre la segunda pestaña. Si tampoco, regresa a la lámina anterior y cuenta los pasos sobre la imagen. La votación se hace igual.]
 
-OPERACIÓN: Cuenta los votos en el chat y dile el resultado a quien da la clase. Si la pestaña falla, avísale que abra la segunda, la del respaldo.
+OPERACIÓN: Cuenta los votos en el chat y dile el resultado a quien da la clase. Si la pestaña falla, avísale que abra la segunda, la del respaldo. Si a las 7:51 no ha decidido, avísale: que lea el cierre y siga.
 
 
 ## Actividad: un cambio de principio a fin · 25 min · no se corta
@@ -233,7 +245,9 @@ Son tres rondas. En la primera lo registran, en la segunda lo deciden, en la ter
 
 Una duda que va a salir: «mi patrocinador todavía no lo ha aprobado». Tienen razón, y no vamos a inventar su firma. Quien hoy tiene el puesto de Patrocinador decide para practicar, y en «Quién lo decidió» escriben «Ensayo, no autorizado». De tarea lo deshacen. Si traen un cambio que ya se decidió, usen ese y pongan a la persona verdadera.
 
-Tres rutas, y todas valen; están en el chat. La base es un cambio de ustedes. Si no traen ninguno, usen el del despacho en la carpeta de rescate. Y si terminan pronto, un reto: un segundo cambio, rechazado, con una razón que convenza a quien lo pidió.
+La otra duda: «¿siempre nace una versión nueva del acta?». No. Su torre les pregunta si cabe en el margen del equipo. Si cabe, queda la decisión y el acta sigue igual. Si no cabe, escriben cómo queda y nace la versión que sigue.
+
+Tres rutas, y todas valen; están en el chat. La base es un cambio de ustedes. Si no traen ninguno, usen el del despacho en la carpeta de rescate, con su propio respaldo descargado antes. Y si terminan pronto, un reto: un segundo cambio, rechazado, con una razón que convenza a quien lo pidió.
 
 ¿A alguien le falta en su torre la pantalla de cambios? Su número de equipo en el chat. [espera 10 segundos]
 
@@ -244,17 +258,20 @@ OPERACIÓN: 7:52: pega el mensaje. 7:53:30: manda por el chat el enlace de la ho
 PEGAR EN EL CHAT:
 UN CAMBIO DE PRINCIPIO A FIN · escojan su ruta
 · Base: un cambio de su proyecto, decidido.
-· Si van atrás: registren con los impactos que sepan. Con huecos no se aprueba: queda esperando respuesta, con quién sabe lo que falta.
+· Si van atrás: registren con los impactos que sepan y, en los demás, «Por confirmar» y quién lo sabe. Así no se aprueba: queda esperando respuesta. También vale.
 · Si ya terminaron: un segundo cambio, rechazado, con una razón que convenza a quien lo pidió.
 
 ¿No es decisión real? En «Quién lo decidió» escriban: Ensayo, no autorizado
 
-¿No traen ningún cambio? En la carpeta de rescate, Datos: «Ver el ejemplo de Faro» y «Sí, traerlo»; avancen con la flecha a la semana 8 y registren este:
+Hoja de sala: va adjunta en este chat
+Carpeta de rescate: escribe AYUDA y te la mandamos por mensaje directo
+
+¿No traen ningún cambio? Usen el de Faro, en la carpeta de rescate. Primero, en Datos, «Descargar respaldo»: así guardan lo suyo. Luego «Ver el ejemplo de Faro» y «Sí, reemplazar» (o «Sí, traerlo», si estaba vacía). Avancen con la flecha hasta la Semana 8 y registren este:
 Qué piden: Ampliar el contrato del despacho para cubrir fines de semana
 Quién lo pide: Coordinación, Despacho Ríos
 Alcance: Entra algo que el acta dejó fuera: renegociar el contrato del despacho.
 Tiempo: Ninguna entrega se mueve.
-Costo: 60,000 MXN al mes.
+Costo: 60,000 MXN por un mes, hasta la semana 12.
 Riesgo: Dependemos más del despacho, que perdió a dos ajustadores.
 Valor: Más siniestros a tiempo: van en 44% según la torre (ellos dicen 41) y la meta es 80%.
 
@@ -262,7 +279,9 @@ Valor: Más siniestros a tiempo: van en 44% según la torre (ellos dicen 41) y l
 
 `0:24:00` · 8 min
 
-[Salas abiertas. El anuncio de la ronda ya salió.]
+[Salas abiertas. Operación ya mandó este mensaje: «Ronda 1, hasta las 8:02. Respaldo, registrar la solicitud y cinco impactos. “No cambia” cuenta. “Por confirmar” se guarda, pero no deja aprobar».]
+
+[Anuncio de las 7:58: «Van a la mitad. Ya deberían tener qué piden y quién. Sigan con el costo y el valor». Anuncio de las 8:01: «Un minuto. Guarden aunque falten impactos y anoten quién los sabe».]
 
 [El botón se llama «Registrar solicitud» en la torre del curso y en la de rescate. En la de cada equipo puede decir algo parecido: que busquen el que registra una solicitud.]
 
@@ -270,7 +289,7 @@ Valor: Más siniestros a tiempo: van en 44% según la torre (ellos dicen 41) y l
 
 [Si eligieron algo que no toca el acta: «Eso es una noticia. ¿Hay algo que mueva una entrega, el dinero o el alcance?».]
 
-[Si nadie sabe cuánto cuesta: vacío, y el nombre del puesto que sí lo sabe. Un rango dicho por el equipo se vale si dice «Estimado del equipo».]
+[Si nadie sabe cuánto cuesta: «Por confirmar», y el nombre del puesto que sí lo sabe. Un rango dicho por el equipo se vale si dice «Estimado del equipo».]
 
 [Si un equipo ya terminó: que busque el impacto que más le incomodaría a quien pide el cambio.]
 
@@ -279,32 +298,40 @@ Valor: Más siniestros a tiempo: van en 44% según la torre (ellos dicen 41) y l
 OPERACIÓN: Abre 7:54 · mitad 7:58 · último aviso 8:01. Anuncio a las 7:58: «Van a la mitad. Ya deberían tener qué piden y quién. Sigan con el costo y el valor». Anuncio a las 8:01: «Un minuto. Guarden aunque falten impactos y anoten quién los sabe». Tú visitas las salas 4 a 6; quien da la clase, la 1 a la 3.
 
 ANUNCIO A TODAS LAS SALAS:
-Ronda 1, hasta las 8:02. Respaldo, registrar la solicitud y cinco impactos: alcance, tiempo, costo, riesgo y valor. «No cambia» cuenta. Lo que no sepan se queda vacío. Dos minutos atorados: carpeta de rescate con su respaldo.
+Ronda 1, hasta las 8:02. Respaldo, registrar la solicitud y cinco impactos: alcance, tiempo, costo, riesgo y valor. «No cambia» cuenta. «Por confirmar» se guarda, pero no deja aprobar: anoten quién lo sabe. Dos minutos atorados: carpeta de rescate con su respaldo.
 
 ### 13. Decidan
 
 `0:32:00` · 8 min
 
-[El anuncio de la ronda ya salió. Al visitar una sala, busca esto: que quien decide sea una persona, no «el equipo»; que el porqué se entienda sin contexto; que la frase del acta diga lo que quedó («Entra la sucursal norte desde abril») y no lo que se pidió («piden que entre»). Pregunta: «¿Qué dejan de hacer por decir que sí?».]
+[Operación ya mandó este mensaje: «Ronda 2, hasta las 8:10. Cada quien escribe en papel sí o no antes de hablar. Dos minutos de discusión. Patrocinador decide. ¿“Aprobar” está apagado? No se rompió: abajo dice qué falta». A las 8:06: «Mitad. Dejen de discutir y escriban la decisión». A las 8:09: «Un minuto. Clic en “Aprobar” o “Rechazar”, y lean en voz alta la frase de arriba».]
+
+[Al visitar una sala, busca esto: que quien decide sea una persona, no «el equipo»; que el porqué se entienda sin contexto; que la frase del acta diga lo que quedó («Entra la sucursal norte desde abril») y no lo que se pidió («piden que entre»). Pregunta: «¿Qué dejan de hacer por decir que sí?».]
 
 [Si el porqué dice «porque es importante»: «¿Qué meta no se alcanza si dicen que no?».]
 
-[Si «Aprobar» está apagado: la torre dice qué impacto falta. Si es ensayo, pongan lo que calculan y escriban «Estimado del equipo». Si es real, no se aprueba todavía: anoten quién lo sabe y para cuándo.]
+[Si «Aprobar» está apagado: es la misma sorpresa de la demo. La torre dice qué falta. Si es ensayo, pongan lo que calculan y escriban «Estimado del equipo». Si es real, no se aprueba todavía: anoten quién lo sabe y para cuándo.]
 
-[Si un equipo rechazó su cambio: muy bien. El acta no cambia de versión y la respuesta queda en «Ya resueltos». Si le sobra tiempo, que registre un segundo cambio que sí aprobaría y vea nacer la versión nueva.]
+[Si no saben si cabe en su margen: «¿Quién se enojaría si lo hacen sin avisar?». Si la respuesta es quien patrocina, no cabe.]
 
-[Si se equivocaron al decidir: la última decisión se puede deshacer. El botón se llama «Deshacer» y está en ¿Qué cambia?, junto a la última decisión.]
+[Si un equipo rechazó su cambio: muy bien. El acta no cambia de versión y la respuesta queda en «Ya resueltos». Si le sobra tiempo, que registre un segundo cambio que sí aprobaría y lea en qué versión queda el acta.]
 
-OPERACIÓN: Abre 8:02 · mitad 8:06 · último aviso 8:09. Anuncio a las 8:06: «Mitad. Dejen de discutir y escriban la decisión». Anuncio a las 8:09: «Un minuto. Guarden la decisión y lean en voz alta la frase del acta».
+[Si se equivocaron al decidir: la última decisión se puede deshacer. El botón se llama «Deshacer» y está en ¿Qué cambia?, junto a la última decisión. En la carpeta de rescate está en Inicio, en «Lo último».]
+
+OPERACIÓN: Abre 8:02 · mitad 8:06 · último aviso 8:09. Anuncio a las 8:06: «Mitad. Dejen de discutir y escriban la decisión». Anuncio a las 8:09: «Un minuto. Clic en “Aprobar” o “Rechazar”, y lean en voz alta la frase de arriba».
 
 ANUNCIO A TODAS LAS SALAS:
-Ronda 2, hasta las 8:10. Cada quien escribe en papel sí o no antes de hablar. Dos minutos de discusión. Patrocinador decide. Si no es una decisión real, en «Quién lo decidió» va: Ensayo, no autorizado. ¿El botón de aprobar no se deja usar? La torre dice qué falta.
+Ronda 2, hasta las 8:10. Cada quien escribe en papel sí o no antes de hablar. Dos minutos de discusión. Patrocinador decide. En la carpeta de rescate el camino es «Resolver» y luego «Aprobar» o «Rechazar»; en la suya puede decir algo parecido. ¿No es una decisión real? En «Quién lo decidió» va: Ensayo, no autorizado. ¿«Aprobar» está apagado? No se rompió: abajo dice qué falta.
 
 ### 14. Compruébenlo
 
 `0:40:00` · 5 min
 
-[El anuncio de la ronda ya salió. Al visitar una sala, busca esto: que el respaldo sea de esta noche; que la semana anterior no haya cambiado; que el techo o la fecha vieja no sigan escritos en otra pantalla como si valieran hoy.]
+[Operación ya mandó este mensaje: «Ronda 3, hasta las 8:15. Regresen una semana y vuelvan, recarguen y descarguen el respaldo. ¿Cargaron Faro? Vuelvan a lo suyo: Datos, “Traer un archivo”, su respaldo y “Sí, reemplazar”». A las 8:12:30: «Si no han recargado, háganlo ya». A las 8:14:30: «Treinta segundos. Respaldo y regresan a la sala general».]
+
+[Si un equipo usó Faro, pregúntales antes de irte: «¿Qué nombre dice arriba?». Si dice Faro, todavía no regresan a lo suyo. En la segunda actividad construyen, y tiene que ser sobre su proyecto.]
+
+[Al visitar una sala, busca esto: que el respaldo sea de esta noche; que la semana anterior no haya cambiado; que el techo o la fecha vieja no sigan escritos en otra pantalla como si valieran hoy.]
 
 [Si la semana anterior también cambió: que lo anoten con «Esperaba… y pasó…». El arreglo queda de tarea.]
 
@@ -312,10 +339,14 @@ Ronda 2, hasta las 8:10. Cada quien escribe en papel sí o no antes de hablar. D
 
 [Quien ya terminó: segunda vuelta con otra persona al teclado. Un segundo cambio, rechazado con su razón. Comprueben que la versión del acta no se mueve.]
 
-OPERACIÓN: Abre 8:10 · mitad 8:12:30 · último aviso 8:14:30. Anuncio a la mitad: «Si no han recargado, háganlo ya». Anuncio final: «Treinta segundos. Respaldo y regresan a la sala general». Cierra las salas a las 8:15. Avísale por mensaje al equipo que va a compartir.
+OPERACIÓN: Abre 8:10 · mitad 8:12:30 · último aviso 8:14:30. Anuncio a la mitad: «Si no han recargado, háganlo ya. ¿Cargaron Faro? Vuelvan a su proyecto». Anuncio final: «Treinta segundos. Respaldo y regresan a la sala general». Cierra las salas a las 8:15. Avísale por mensaje al equipo que va a compartir.
 
 ANUNCIO A TODAS LAS SALAS:
-Ronda 3, hasta las 8:15. Regresen una semana y vuelvan, recarguen y descarguen el respaldo. ¿Les sobra tiempo? Segunda vuelta: otra persona maneja y registra un segundo cambio.
+Ronda 3, hasta las 8:15. Regresen una semana y vuelvan (¿están en la 1? sáltenlo), recarguen y descarguen el respaldo.
+
+¿Cargaron el ejemplo de Faro? Vuelvan a lo suyo: Datos, «Traer un archivo», el respaldo que descargaron al principio y «Sí, reemplazar». Arriba debe decir el nombre de su proyecto.
+
+¿Les sobra tiempo? Otra persona maneja y registra un segundo cambio.
 
 ### 15. Antes de compartir, revisen
 
@@ -327,11 +358,11 @@ Bienvenidos de vuelta. Reloj, tú tienes la palabra en tu equipo: revisa estos c
 
 [espera 30 segundos; lee los números en voz alta]
 
-[Respuesta probable: varios 3. El que más falta es el porqué. Si un equipo rechazó, el tercer punto cumple si el acta no se movió. Si nadie escribe, nombra a dos equipos y pregúntales directamente.]
+[Respuesta probable: varios 3. El que más falta es el porqué. Si un equipo rechazó, el tercer punto cumple si el acta no se movió. Si alguien sigue en Faro: Datos, «Traer un archivo», su respaldo y «Sí, reemplazar», durante el break. Si nadie escribe, nombra a dos equipos y pregúntales directamente.]
 
 Si les faltó el porqué, complétenlo en el break. Es lo que más van a agradecer dentro de un mes.
 
-Y una petición sobre los ensayos. Mañana, cuando hablen con la persona que decide de verdad, llévenle esto ya escrito. Qué piden, qué cuesta, qué ganamos. Es una conversación de cinco minutos. El ensayo se borra; la decisión real se registra con su puesto.
+Y una petición sobre los ensayos. Mañana, cuando hablen con la persona que decide de verdad, llévenle esto ya escrito. Qué piden, qué cuesta, qué ganamos. Es una plática de cinco minutos. El ensayo se borra; la decisión real se registra con su puesto.
 
 
 ## Un equipo comparte · 5 min
@@ -356,7 +387,7 @@ Gracias. Ahora la dirección contesta en el chat: uno, habría decidido lo mismo
 
 Miren lo que pasó. Personas inteligentes, con la misma pantalla, no siempre deciden igual. Está bien. La torre no decide por nosotros. Nos obliga a decir el porqué, y ese porqué ya se puede discutir.
 
-Vamos al break. Si tienen un minuto, vayan pensando en esto: ¿qué les gustaría poder mirar cada lunes, que hoy su torre no les enseña?
+Vamos al break. Regresen con papel y algo que pinte grueso. Y vayan pensando en esto: ¿qué les gustaría poder mirar cada lunes, que hoy su torre no les enseña?
 
 OPERACIÓN: Ten listo al segundo equipo por si el primero no puede compartir pantalla. Cuenta los 1 y los 2.
 
@@ -367,159 +398,165 @@ OPERACIÓN: Ten listo al segundo equipo por si el primero no puede compartir pan
 
 `0:52:00` · 5 min
 
-Cinco minutos. Cámara apagada, agua, levántense de la silla. Regresamos puntuales, y empezamos con una votación.
+Cinco minutos. Cámara apagada, agua, levántense de la silla. Regresamos puntuales, y empezamos dibujando: traigan papel y un plumón.
 
-[Mientras tanto: abre la carpeta de demostración en la app de Claude, en una conversación nueva, y ten copiado el mensaje de la demo. Abre también la copia que ya tiene la tarjeta construida.]
+[Mientras tanto: abre la carpeta de demostración en la app de Claude, en una sesión nueva, con «/tarjeta Quiero vigilar» ya escrito y sin enviar. Abre también la copia que ya tiene la tarjeta construida. Ten a la mano tu propio dibujo.]
 
 [Al minuto 4, en voz alta: «Un minuto. Vayan regresando».]
 
 OPERACIÓN: Pon un reloj de cinco minutos, de 8:22 a 8:27. Avisa a los cuatro minutos. Mientras, revisa con tu lista qué equipos van a la carpeta de rescate para la tarjeta.
 
 PEGAR EN EL CHAT:
-Break hasta las 8:27. Al regresar votamos: tengan el chat abierto.
+Break hasta las 8:27. Al regresar dibujamos: papel y un plumón, o la pluma más gruesa que encuentren.
 
 
-## Hasta dónde llega la IA · 8 min
+## Tu tarjeta en papel · 8 min
 
-### 18. Voten: ¿puede, pregunta o nunca?
+### 18. Dibuja tu tarjeta
 
-`0:57:00` · 2.5 min
+`0:57:00` · 4 min
 
-Bienvenidos de vuelta. En un rato Claude va a construir algo que ustedes inventan. Antes, hasta dónde llega. Les leo una acción y ustedes escriben una palabra: puede, pregunta o nunca.
+Bienvenidos de vuelta. No abran nada. Papel y plumón.
 
-La A. Resumir la minuta de ayer, para el equipo. [espera 10 segundos]
+En su coche hay una luz de gasolina. ¿Por qué esa sí? Porque cuando se prende, ustedes hacen algo. No hay una luz que diga cuántas veces abrieron la puerta. Nadie haría nada distinto.
 
-[Respuesta probable: «puede». Di: «Puede. Es interno, lo leemos y se corrige».]
+Hoy le van a poner a su torre una luz que no venía. Arriba escriban una frase: quiero vigilar esto, porque cuando falla decidimos aquello. Y abajo dibújenla dos veces: un lunes tranquilo y un lunes en rojo.
 
-La B. Contestarle al proveedor que aceptamos su precio. [espera 10 segundos]
+[Enseña tu dibujo a la cámara, cinco segundos.]
 
-[Respuesta probable: dividido entre «pregunta» y «nunca». Di: «Las dos se pueden defender. En Faro, cualquier compromiso de gasto se pregunta. Lo que no puede ser es “puede”: ahí hay dinero y una promesa».]
+Así de feo está el mío. Cada quien el suyo, dos minutos, en silencio. En un rato Claude va a construir uno de estos, aquí, delante de todos.
 
-La C. Subir la tolerancia para que el indicador salga verde. [espera 10 segundos]
+[espera 2 minutos en silencio; mira el reloj, no hables]
 
-[Respuesta probable: «nunca». Si nadie contesta, di: «Nunca. Y tampoco nosotros un viernes en la tarde».]
+[Al minuto, di en voz baja: «Si la segunda parte de la frase quedó vacía, cambien la primera».]
 
-Vean que la C es facilísima de hacer. Claude lo haría en segundos si alguien se lo pide. Por eso se escribe. Mover la vara es una decisión del proyecto, y ya saben por dónde entra: por la puerta de los cambios.
+Hojas a la cámara. Quien la tenga apagada, escriba su frase en el chat. [espera 20 segundos y lee dos frases en voz alta]
 
-Si en su equipo no se pusieron de acuerdo con la B, ténganla resuelta antes de que ese correo salga.
+[Respuesta probable: proveedores, gente saturada, áreas que no usan lo que se entregó. Si nadie enseña la suya, lee tu frase: «Quiero vigilar la carga de cada persona, porque cuando alguien pasa de su tiempo decidimos qué entrega se mueve».]
+
+No la tiren. Es lo que van a pedir hoy.
+
+OPERACIÓN: 8:27: lámina puesta y mensaje pegado. A las 8:30, cuando enseñen las hojas, pasa a la vista de galería y apunta dos o tres que se lean bien y tengan varios renglones (proveedores, áreas, personas). Mándale los nombres por mensaje a quien da la clase: uno se construye en vivo a las 8:39.
 
 PEGAR EN EL CHAT:
-Contesta con una palabra por acción: PUEDE (la IA lo hace sola), PREGUNTA (lo prepara y espera tu sí) o NUNCA.
+En papel: «Quiero vigilar __ porque cuando falla decidimos __». Abajo, dos dibujos de la misma tarjeta: un lunes normal y un lunes en rojo. Sin nombres de clientes ni de personas.
 
 ### 19. Puede, pregunta, nunca
 
-`0:59:30` · 3 min
+`1:01:00` · 4 min
+
+Antes de que Claude toque su torre, hasta dónde llega.
 
 Imaginen que una persona llega a su casa a cuidar a sus hijos. Le dicen tres cosas. Puedes abrir el refrigerador. Pregúntame antes de darles medicina. Y nunca dejes entrar a alguien que no conoces. No es que sospechen de ella. Es que cada cosa tiene un costo distinto si sale mal.
 
 Miren cómo quedó en Faro. Puede sola: analizar datos agregados, sin nombres. Pregunta: enviar el resumen al patrocinador. Puede escribirlo, pero alguien lo lee y pone su nombre. Nunca: escribirle a un cliente.
 
-Fíjense en la última columna, porque ahí está el criterio. No pregunten «¿la IA es buena para esto?». Pregunten: si sale mal, ¿lo puedo regresar?
+No pregunten «¿la IA es buena para esto?». Pregunten: si sale mal, ¿lo puedo regresar?
 
-Y una aclaración honesta. Escribir «nunca» en la torre no detiene a nadie. Es el acuerdo del equipo. Quien lo hace cumplir es la persona que lee antes de aprobar.
+Ahora el de ustedes. Un «nunca» de su proyecto, en cinco palabras, al chat. [espera 40 segundos; lee dos]
 
-Todos, en papel: escriban el «nunca» de su proyecto, en cinco palabras. Cuando lo tengan, al chat. [espera 40 segundos; lee dos]
+[Respuesta probable: «mandar correos», «ver datos de clientes», «autorizar pagos». Si nadie contesta, di: «Les dejo uno que sirve en casi cualquier proyecto: mover el límite para que el color mejore».]
 
-[Respuesta probable: «mandar correos», «ver datos de clientes», «autorizar pagos». Si nadie contesta, di: «Les dejo uno que sirve en casi cualquier proyecto: cambiar la meta para que el color mejore».]
+Ese último es el más tentador, para la IA y para nosotros un viernes en la tarde. Y no hay candado que lo impida: cualquiera puede entrar y mover un límite. ¿Qué hace la torre entonces? [espera 8 segundos]
 
-Guárdenlo. En la actividad lo van a dejar escrito en su torre.
+[Respuesta probable: «nada» o «avisa». Si nadie contesta, sigue.]
 
-### 20. Cuatro criterios para delegar
+Lo cuenta. En Inicio, en «Qué cambió esta semana», aparece: «Se movió un límite: rojo de 45 a 20. Sin decisión registrada». No regaña. Lo deja a la vista de quien patrocina.
 
-`1:02:30` · 2.5 min
-
-Estos cuatro ya los conocen. Se multiplican, no se suman. Si uno vale cero, el resultado es cero, aunque los otros tres estén perfectos.
-
-Prueben con el correo al proveedor. ¿Claude sabe escribirlo? Sí. ¿Tiene el contexto? Digamos que sí. ¿Podemos revisarlo? También. ¿Le toca aceptar un precio? No. Cero. No se delega aceptar. Se delega el borrador.
-
-Ahora ustedes. Piensen en una tarea real que le darían a Claude esta semana, y busquen el criterio más débil. Las dos cosas al chat. [espera 40 segundos; lee dos]
-
-[Respuesta probable: «contexto». Pregunta: «¿Qué documento le darías para que deje de valer cero?». Si nadie contesta: «Va la mía. Armar la agenda de la junta. Le falta contexto: no sabe qué quedó pendiente».]
-
-Fíjense: casi nunca falla la capacidad. Falta contexto, o nadie pensó cómo revisar. Esas dos las ponen ustedes. Hoy las van a poner en la tarjeta: qué vigilar y para qué, y un dato de prueba en la mano para saber si dice la verdad.
+Con los permisos es igual: escribir «nunca» no detiene a nadie. Es el acuerdo del equipo, y lo hace cumplir la persona que lee antes de aprobar. Guárdenlo, que en la actividad lo dejan escrito.
 
 PEGAR EN EL CHAT:
-Escribe: la tarea que le darías a Claude esta semana + el criterio que vale cero o el más débil. Ejemplo: «contestar al proveedor, autoridad».
+Escribe el «nunca» de tu proyecto en cinco palabras: algo que la IA no hace, aunque se lo pidan.
 
 
 ## Una tarjeta que cambia una decisión · 10 min · no se corta
 
-### 21. ¿Qué tarjeta cambia una decisión?
+### 20. ¿Tu dibujo cambia una decisión?
 
-`1:05:00` · 3 min
+`1:05:00` · 2 min
 
-Una tarjeta es una parte nueva de su torre. Algo que ustedes quieren mirar y que no venía. Y como hoy construir es fácil, el riesgo es otro: llenarse de cosas que nadie usa.
+Agarren su dibujo y compárenlo con esta tabla. Los tres primeros van: si el dato sale mal, hay una decisión.
 
-Piensen en su coche. Hay una luz de gasolina porque, cuando se prende, ustedes hacen algo. No hay una luz que diga cuántas veces abrieron la puerta. Nadie haría nada distinto.
-
-Miren la tabla. Los tres primeros son buenas tarjetas: si el dato sale mal, hay una decisión. El último, correos enviados. ¿Qué harían si esta semana son cuarenta en vez de sesenta? [espera 8 segundos]
+El último, correos enviados. ¿Qué harían si esta semana son cuarenta en vez de sesenta? [espera 8 segundos]
 
 [Respuesta probable: «nada». Si nadie contesta: «Exacto, ese silencio es la respuesta».]
 
-Nada. Mide actividad, no una decisión.
+Nada. Mide movimiento, no una decisión.
 
-Ahora ustedes, un minuto y en papel. Cada quien su frase: quiero vigilar esto, porque cuando falla decidimos aquello. Es lo que les pregunté en el break. [espera 60 segundos en silencio]
+Hoy construir es fácil. Por eso el riesgo es otro: llenarse de luces que nadie mira. Quince segundos: si el suyo es de los que no cambian nada, táchenlo y escriban otro. Es más barato en papel. [espera 15 segundos]
 
-[Al segundo 40, di en voz baja: «Si la segunda parte quedó vacía, cambien la primera».]
+### 21. ¿Tarjeta nueva o un indicador más?
 
-Guárdenla. En la sala su equipo escoge una.
+`1:07:00` · 1.5 min
 
-### 22. ¿Tarjeta nueva o un indicador más?
-
-`1:08:00` · 1.5 min
-
-Un filtro más. Miren su frase. ¿Es un solo número por semana, o son varios renglones y el promedio engaña? Si cuatro personas van tranquilas y una va ahogada, el promedio sale bien. Uno o dos en el chat. [espera 15 segundos]
+Un filtro más. En su dibujo, ¿hay un solo número por semana, o varios renglones y el promedio engaña? Si cuatro personas van tranquilas y una va ahogada, el promedio sale bien. Uno o dos en el chat. [espera 15 segundos]
 
 [Respuesta probable: más 2 que 1. Si nadie contesta: «La del despacho es un uno: un número por semana».]
 
-Hicimos la prueba. Pedimos una tarjeta para vigilar a un despacho, y Claude contestó: basta un indicador. Si hoy les dice eso, tienen dos salidas. Acéptenlo: les ahorró una pantalla y cuenta igual. O díganle qué esconde el promedio: «Quiero el desglose por proveedor, porque el promedio esconde a quien va mal». Ustedes deciden.
+En nuestra prueba pedimos una tarjeta para vigilar a un despacho, y Claude contestó: basta un indicador. Si hoy les dice eso, tienen dos salidas. Acéptenlo: les ahorró una pantalla y cuenta igual. O díganle qué esconde el promedio. Ustedes deciden.
 
-### 23. En vivo: de una frase a un plan
+### 22. En vivo: de uno de sus dibujos a un plan
 
-`1:09:30` · 5.5 min
+`1:08:30` · 6.5 min
 
-[Comparte la app de Claude, con la carpeta de demostración en una conversación nueva. Pega este mensaje y envía:
+[Comparte la app de Claude: carpeta de demostración, sesión nueva, con «/tarjeta Quiero vigilar» ya escrito. Escoge un dibujo que tenga varios renglones y se entienda de lejos. Di el nombre de la persona.]
 
-/tarjeta Quiero vigilar la carga de cada persona del equipo, porque cuando alguien pasa de su tiempo decidimos qué entrega se mueve o quién ayuda. Contesta ¿Qué viene? El dato: horas comprometidas y horas disponibles de cada persona, por semana; lo captura el PM cada lunes. Ámbar desde 90%, rojo arriba de 110%. Antes de construir, enséñame lo que vas a agregar a SPEC.md y espera mi sí.]
+Este. ¿Nos prestas tu dibujo? Enséñalo otra vez y léenos la frase. Yo escribo; tú me corriges.
 
-Este es un proyecto de práctica. Vean qué trae el mensaje: qué quiero vigilar, qué decido cuando falla, qué dato es y desde qué número me preocupo. No dice «pon una tabla con cuatro columnas». Boris Cherny, creador de Claude Code, recomienda tratarlo como a un colega: decirle la meta y la razón, y dejar que proponga los pasos.
+[Escribe lo que dicte, palabra por palabra. El mensaje queda así:
 
-[En nuestra prueba el plan llegó en menos de medio minuto. Mientras, pregunta al grupo:] ¿Qué escribirían ustedes si no saben el límite? [espera 10 segundos]
+/tarjeta Quiero vigilar [lo que diga], porque cuando falla decidimos [lo que diga]. El dato: [qué número], por semana; lo captura [qué puesto]. Ámbar desde [número] y rojo desde [número]. La torre está vacía: no hay respaldo que guardar.]
 
-[Respuesta probable: «que lo ponga Claude». Di: «Mejor: “no sé, pregúntame”. Un límite inventado pinta colores inventados». Si nadie contesta, dilo igual.]
+¿Desde qué número harías algo distinto? Ese es el ámbar. ¿Y desde cuál pedirías ayuda? Ese es el rojo.
 
-[Cuando llegue el plan, recórrelo despacio con el cursor. Lo que contesta cambia de una vez a otra: señala lo que sí esté. En nuestra prueba traía la cuenta de la carga, qué pasa si falta el dato y dos comprobaciones.]
+[Si no sabe un límite, escribe «No sé, pregúntame» y di: «Mejor eso que un número inventado. Un límite inventado pinta colores inventados».]
 
-No lo lean todo. Busquen tres cosas. Uno: ¿entendió para qué es? Dos: ¿qué hace cuando no hay dato? Tiene que decir «sin dato», no pintar verde. Tres: ¿qué decidió sin preguntarme?
+[Envía. Si la app ya comprobó que acepta imágenes y la persona mandó la foto, arrástrala antes de enviar.]
 
-En nuestra prueba decidió dos cosas solo, y nos avisó. Que una sola persona en rojo pone en rojo todo el proyecto. Y que el patrocinador ve cuántas personas van pasadas, pero no sus nombres. ¿Ustedes estarían de acuerdo? Sí o no en el chat. [espera 15 segundos]
+Vean que no escribí «pon una tabla con cuatro columnas». Boris Cherny, creador de Claude Code, recomienda darle la meta y la razón, y dejar que proponga los pasos. Como a un colega.
 
-[Respuesta probable: dividido con lo primero. Di: «Para eso es el plan: esa conversación se tiene antes de construir». Si nadie contesta: «A mí la segunda me parece muy bien pensada».]
+[En nuestras pruebas el plan llegó en menos de medio minuto. Si Claude pregunta algo, pásale la pregunta a quien dibujó. Si dice «basta un indicador», contesta: «Quiero el desglose, porque el promedio esconde a quien va mal».]
+
+[Cuando llegue el plan, recórrelo despacio con el cursor. Lo que contesta cambia de una vez a otra: señala lo que sí esté.]
+
+Aquí está el plan, y se detuvo: pregunta si la construye así. Todavía no ha tocado nada. No lo lean todo. Busquen tres cosas. Uno: ¿entendió para qué es? Dos: ¿qué hace cuando no hay dato? Tiene que decir «sin dato», no pintar verde. Tres: ¿qué decidió sin preguntarnos?
+
+[espera 20 segundos; pregunta a quien dibujó: «¿Es lo que tenías en tu hoja? ¿Qué le cambiarías?»]
+
+[Respuesta probable: «casi, pero…». Escribe esa corrección en una frase y envíala. Si dice que está bien, sigue.]
+
+Cambiar una frase aquí toma segundos. Cambiar una pantalla ya hecha, no.
 
 [Escribe: «Sí. Constrúyela y pruébala tú antes de avisarme.» y envía.]
 
-Corregir una frase del plan toma segundos. Le digo que sí y la dejo trabajando. La abrimos al final de la clase. Ahora ustedes.
+Le digo que sí y la dejo trabajando. La vemos al cerrar la galería. Y el mensaje completo ya está en el chat: es tuyo. Ahora ustedes.
 
-[Si falla o tarda más de un minuto: abre la copia que ya tiene la tarjeta, enseña el plan guardado en esa conversación y sigue. No esperes en silencio.]
+[Reserva. Si nadie presta su dibujo, usa el tuyo y pega este mensaje:
 
-OPERACIÓN: Toma el tiempo desde que se envía el mensaje. Si al minuto no hay plan, avísale a quien da la clase que abra la copia ya construida. Mientras, ten copiado el enlace de la hoja de sala M4-S4-tarjeta.png. Todavía no lo mandes.
+/tarjeta Quiero vigilar la carga de cada persona del equipo, porque cuando alguien pasa de su tiempo decidimos qué entrega se mueve o quién ayuda. Contesta ¿Qué viene? El dato: horas comprometidas y horas disponibles de cada persona, por semana; lo captura el PM cada lunes. Ámbar desde 90%, rojo arriba de 110%. La torre está vacía: no hay respaldo que guardar.
+
+En nuestra prueba decidió dos cosas por su cuenta y avisó: que una sola persona en rojo pone en rojo el proyecto, y que el patrocinador ve cuántas personas van pasadas, sin nombres.]
+
+[Si falla o a las 8:42 no hay plan: abre la copia que ya tiene la tarjeta de reserva, enseña ahí el plan y sigue. No esperes en silencio.]
+
+OPERACIÓN: Antes de empezar, dile qué dibujos se leen mejor. Copia en el chat, tal cual, el mensaje que se envíe a Claude: quien dibujó se lo lleva. Toma el tiempo: si a las 8:42 no hay plan, avísale que abra la copia ya construida. A las 9:07 pídele a quien da la clase la captura de esta tarjeta: va al final de la galería.
 
 
 ## Actividad: tu primera tarjeta · 32 min · no se corta
 
-### 24. Tu primera tarjeta
+### 23. Tu primera tarjeta
 
 `1:15:00` · 2 min
 
-Les toca. Junten las frases que cada quien escribió en papel. El equipo escoge una: la que cambie la decisión más cara. Tienen un minuto.
+Les toca. Junten los dibujos. El equipo escoge uno: el que cambie la decisión más cara. No el más bonito. Tienen un minuto.
 
-Y junto a la frase, una apuesta: ¿desde qué número harían algo distinto? No busquen el límite perfecto. Busquen el que puedan defender el lunes. [espera 45 segundos]
+Y junto al dibujo, una apuesta: ¿desde qué número harían algo distinto? No busquen el límite perfecto. Busquen el que puedan defender el lunes. [espera 45 segundos]
 
 [Si un equipo no encuentra: «¿Qué los sorprendió el mes pasado que pudieron haber visto antes?». Si sigue sin idea, que use la de proveedores o la carga por persona.]
 
-Las tres rutas están en el chat. Quien no tenga su torre lista trabaja en la carpeta de rescate con su respaldo, y construye igual. Quien ya usa Claude Code tiene un reto: dibujo a mano y dos planes para escoger.
+Las tres rutas están en el chat. Quien no tenga su torre lista trabaja en la carpeta de rescate con su respaldo, y construye igual. Quien ya usa Claude Code tiene un reto: la foto del dibujo y dos planes para escoger. Y si su torre ya trae esa tarjeta, no hagan otra: mejoren la que está.
 
-[Comprobar antes de clase: cómo se adjunta una imagen en la app. Si no se puede, que describan el dibujo.]
+[Si preguntan cómo se le da la foto: que la arrastren al cuadro donde escriben. Si no entra, que describan el dibujo con palabras; el reto sale igual.]
 
 Si Claude no termina hoy, tampoco pasa nada. La próxima sesión tiene un espacio para terminarla.
 
@@ -529,11 +566,14 @@ PEGAR EN EL CHAT:
 TU PRIMERA TARJETA · escojan su ruta
 · Base: una tarjeta propia, probada con un dato que cruza el límite.
 · Si van atrás, o Claude dice «basta un indicador»: agréguenlo en ¿Vamos bien? con meta y límites. Listo es lo mismo: cruza el límite y cambia una decisión.
-· Si ya usan Claude Code: dibujen la tarjeta a mano, denle la foto y pidan dos planes distintos. Escojan uno y digan qué sacrifican.
+· Si ya usan Claude Code: denle a Claude la foto del dibujo y pidan dos planes distintos. Escojan uno y digan qué sacrifican.
 
-¿Su torre no abre o no está terminada? Carpeta de rescate, con su respaldo. Ahí también funciona /tarjeta.
+¿Su torre ya trae esa tarjeta? No hagan otra: abran la que está, pónganle sus límites o pídanle a Claude el desglose que le falta. Cuenta igual.
 
-### 25. El mensaje de la ronda 1
+¿Su torre no abre o no está terminada? Carpeta de rescate, con su respaldo. Ahí también funciona /tarjeta: escribe AYUDA y te la mandamos por mensaje directo
+Hoja de sala: va adjunta en este chat
+
+### 24. El mensaje de la ronda 1
 
 `1:17:00` · 2 min
 
@@ -543,46 +583,53 @@ Este es el mensaje. Cambien los corchetes por sus palabras y bórrenlos. Lo que 
 
 Un ejemplo: «Quiero vigilar a cada proveedor, porque cuando uno falla decidimos a quién le quitamos trabajo. El dato: entregas a tiempo, por semana; lo captura Compras».
 
-SPEC.md es el archivo donde está escrito qué hace su torre. Es la receta. Por eso le piden que enseñe primero el cambio en la receta y después cocine.
+No hace falta pedirle que espere. /tarjeta ya lo trae en sus instrucciones: enseña el plan, pregunta «¿La construyo así?» y se detiene. Si alguna vez empieza a construir sin preguntar, deténganlo y díganselo.
 
 Fíjense en los límites: los ponen ustedes. Si Claude propone uno, contesten qué harían distinto al cruzarlo. Si nada, ese no es.
 
-Y para el Piloto que hoy empieza: abre la app, entra a la pestaña Code, revisa que arriba diga la carpeta de tu equipo y abre una conversación nueva. Pegas, cambias los corchetes y envías. El equipo te va diciendo.
+Y para el Piloto que hoy empieza: abre la app, entra a la pestaña Code, revisa que arriba diga la carpeta de tu equipo y abre una sesión nueva. Pegas, cambias los corchetes y envías. El equipo te va diciendo. A las 8:53 escribe otra persona: pide control remoto en Zoom. Si no se puede, dicta palabra por palabra.
 
 ¿Dudas antes de abrir las salas? [espera 10 segundos]
 
 [Si nadie pregunta, abre las salas.]
 
-### 26. Pidan, contesten y lean el plan
+### 25. Pidan, contesten y lean el plan
 
 `1:19:00` · 8 min
 
-[El anuncio de la ronda ya salió, con el texto del sí.]
+[Operación ya mandó este mensaje: «Ronda 1, hasta las 8:57. Respaldo a la carpeta datos, mensaje, contestar y leer el plan. ¿Les gusta? Peguen: “Sí. Constrúyela y pruébala tú antes de avisarme. No me pidas reemplazar mis datos: dime qué escribo en la torre para que aparezca”».]
+
+[A las 8:53: «Mitad. Ahora escribe otra persona. Si siguen escogiendo tarjeta, quédense con la última que dijeron». A las 8:56: «Un minuto. Den el sí para que Claude empiece a construir».]
 
 [Al visitar una sala, busca esto: que la decisión sea de verdad, con un verbo como mover, cambiar, pedir o parar; que el límite lo ponga el equipo y no Claude; que no acepten el plan sin leerlo. Pregunta: «Está en rojo. ¿Qué hacen el lunes?».]
 
 [Si Claude recomienda un indicador: felicítalos. Lo agregan en «¿Vamos bien?» con su meta, «Ámbar desde» y «Rojo desde», y siguen a la ronda 2: les sirve todo, menos esperar. Si no les convence, piden el desglose.]
 
+[Si la torre del equipo ya trae esa tarjeta: no hagan otra. Le ponen sus límites, o piden el desglose que no tiene. La prueban igual en la ronda 3.]
+
 [Si el plan no les gusta: una frase de corrección, no una lista. «No es por proyecto, es por persona».]
 
-[Si la app pide permiso para cambiar un archivo de su carpeta: lean qué archivo es. Si es de su torre, acepten. Comprobar antes de clase qué texto muestra la app.]
+[Si la app pide permiso para cambiar un archivo de su carpeta: lean qué archivo es. Si es de su torre, acepten.]
 
 [Si la app no responde en dos minutos: otra persona abre la carpeta de rescate con el respaldo y pega el mismo mensaje.]
 
-OPERACIÓN: Abre 8:49 · mitad 8:53 · último aviso 8:56. Anuncio a las 8:53: «Mitad. Si siguen escogiendo tarjeta, quédense con la última que dijeron». Anuncio a las 8:56: «Un minuto. Den el sí para que Claude empiece a construir». Ahora tú visitas las salas 1 a 3 y quien da la clase, la 4 a la 6.
+OPERACIÓN: Abre 8:49 · mitad 8:53 · último aviso 8:56. Anuncio a las 8:53: «Mitad. Ahora escribe otra persona. Si siguen escogiendo tarjeta, quédense con la última que dijeron». Anuncio a las 8:56: «Un minuto. Den el sí para que Claude empiece a construir». Ahora tú visitas las salas 1 a 3 y quien da la clase, la 4 a la 6.
 
 ANUNCIO A TODAS LAS SALAS:
-Ronda 1, hasta las 8:57. Respaldo a la carpeta datos, mensaje, contestar y leer el plan. Si les gusta, peguen:
+Ronda 1, hasta las 8:57. Respaldo a la carpeta datos, mensaje, contestar y leer el plan. A las 8:53 escribe otra persona. ¿Les gusta el plan? Peguen:
 
 Sí. Constrúyela y pruébala tú antes de avisarme. No me pidas reemplazar mis datos: dime qué escribo en la torre para que aparezca.
 
 ¿Dice «basta un indicador»? Acéptenlo, o contesten: Quiero el desglose por [renglón], porque el promedio esconde a quien va mal.
+¿Dice que su torre ya la trae? Pídanle ponerle sus límites, o el desglose que le falta.
 
-### 27. Claude construye, ustedes deciden
+### 26. Claude construye, ustedes deciden
 
 `1:27:00` · 10 min
 
-[El anuncio de la ronda ya salió. En la torre del curso y en la de rescate, los permisos están en Mensajes, hasta abajo: «Lo que la IA puede hacer aquí», botón «Agregar permiso». Si traen los del Módulo 1, que revisen si todavía son ciertos.]
+[Operación ya mandó este mensaje: «Ronda 2, hasta las 9:07. Claude construye. Ustedes: tres permisos en Mensajes y dos datos de prueba en papel». A las 9:02: «Mitad. Cambien de manos: ahora escribe quien no lo ha hecho. Los tres permisos deberían estar escritos. Pasen a los datos de prueba». A las 9:06: «Un minuto. Si Claude ya avisó, recarguen la torre».]
+
+[En la torre del curso y en la de rescate, los permisos están en Mensajes, hasta abajo: «Lo que la IA puede hacer aquí», botón «Agregar permiso». Si traen los del Módulo 1, que revisen si todavía son ciertos.]
 
 [Al visitar una sala, busca esto: un «nunca» que sea de su proyecto y no copiado de Faro; dos datos escritos, uno a cada lado del límite. Si su rojo es arriba de 110, que prueben con 112. Pregunta: «¿Por qué en papel y antes?». Porque si los inventan después, siempre van a coincidir.]
 
@@ -590,39 +637,44 @@ Sí. Constrúyela y pruébala tú antes de avisarme. No me pidas reemplazar mis 
 
 [Si Claude no contesta o se acabó el uso de un equipo: dejan escrito su plan y agregan un indicador a mano en su torre. La tarjeta queda de tarea.]
 
-[Quien ya terminó: segunda vuelta. Otra persona maneja, prueba un dato imposible (letras, un negativo) y uno vacío. Después, en otra conversación, escriben /critica y escogen un solo arreglo.]
+[Quien ya terminó: segunda vuelta. Otra persona maneja, prueba un dato imposible (letras, un negativo) y uno vacío. Después, en una sesión nueva, escriben /critica y escogen un solo arreglo.]
 
-OPERACIÓN: Abre 8:57 · mitad 9:02 · último aviso 9:06. Anuncio a las 9:02: «Mitad. Los tres permisos deberían estar escritos. Pasen a los datos de prueba». Anuncio a las 9:06: «Un minuto. Si Claude ya avisó, recarguen la torre».
+OPERACIÓN: Abre 8:57 · mitad 9:02 · último aviso 9:06. Anuncio a las 9:02: «Mitad. Cambien de manos: ahora escribe quien no lo ha hecho. Los tres permisos deberían estar escritos. Pasen a los datos de prueba». Anuncio a las 9:06: «Un minuto. Si Claude ya avisó, recarguen la torre».
 
 ANUNCIO A TODAS LAS SALAS:
-Ronda 2, hasta las 9:07. Claude construye. Ustedes: tres permisos en Mensajes y dos datos de prueba en papel. ¿Claude terminó antes? Segunda vuelta: otra persona maneja y prueba un dato imposible y uno vacío.
+Ronda 2, hasta las 9:07. Claude construye. Ustedes: tres permisos en Mensajes y dos datos de prueba en papel. A las 9:02 escribe otra persona. ¿Claude terminó antes? Segunda vuelta: otra persona maneja y prueba un dato imposible y uno vacío.
 
-### 28. Pruébenla como si no le creyeran
+### 27. Pruébenla como si no le creyeran
 
 `1:37:00` · 8 min
 
-[El anuncio de la ronda ya salió. Al visitar una sala, busca esto: que prueben los dos lados del límite; que recarguen y el dato siga ahí; que alguien diga en voz alta qué decidirían. Pregunta: «¿Y si esta semana no hay dato, qué dice?».]
+[Operación ya mandó este mensaje: «Ronda 3, hasta las 9:15. Recarguen, prueben los dos datos, miren Inicio, tomen la captura, borren la prueba y descarguen el respaldo». A las 9:11: «Mitad. Escribe otra persona. Si algo falló, un solo mensaje de arreglo». A las 9:13: «Reloj: peguen una captura de su tarjeta, sola y grande, en el documento del grupo. Aunque falle. Aunque sea el plan». A las 9:14: «Un minuto. Borren los datos de prueba, descarguen el respaldo y regresen».]
+
+[Al visitar una sala, busca esto: que prueben los dos lados del límite; que recarguen y el dato siga ahí; que alguien diga en voz alta qué decidirían. Pregunta: «¿Y si esta semana no hay dato, qué dice?».]
 
 [Si cruzaron el límite y el color no cambia: busquen «Los límites cuentan desde la semana…». Para la prueba, pongan la semana actual. Al terminar, regresen el número que tenía.]
 
 [Si a la segunda corrección no queda: déjenlo ahí y anoten qué pidieron. El lunes vemos qué hacer en ese caso.]
 
-[Si la torre dejó de abrir: que traigan el respaldo de la ronda 1 en la carpeta de rescate. Máximo dos minutos. Otra salida es /rewind, que regresa a como estaba. Comprobar antes de clase que funciona en la app.]
+[Si la torre dejó de abrir: que traigan el respaldo de la ronda 1 en la carpeta de rescate. Máximo dos minutos. Otra salida, si les aparece: escribir /rewind y elegir un punto anterior.]
 
 [Si Claude sigue construyendo: color y decisión en papel. Prueban cuando avise, o de tarea.]
 
 [Quien ya terminó: encuentren un dato que debería preocupar y que su tarjeta no avisa. Díganselo a Claude en una frase.]
 
-OPERACIÓN: Abre 9:07 · mitad 9:11 · último aviso 9:14. Anuncio a las 9:11: «Mitad. Ya deberían haber cruzado el límite. Si algo falló, manden un solo mensaje de arreglo». Anuncio a las 9:14: «Un minuto. Borren los datos de prueba, descarguen el respaldo y regresen». Anota qué equipos no alcanzaron a probar: predicen en la demo que sigue.
+OPERACIÓN: Abre 9:07 · mitad 9:11 · último aviso 9:14. Anuncio a las 9:11: «Mitad. Escribe otra persona. Si algo falló, un solo mensaje de arreglo». A las 9:13: «Reloj: peguen una captura de su tarjeta, sola y grande, en el documento del grupo. Aunque falle. Aunque sea el plan». A las 9:14: «Un minuto. Borren los datos de prueba, descarguen el respaldo y regresen». Abre el documento y acomoda las seis capturas, una por pantalla. Si falta una, pídela en la sala general. Pega al final la de la demo.
 
 ANUNCIO A TODAS LAS SALAS:
-Ronda 3, hasta las 9:15. Recarguen, prueben los dos datos, miren Inicio, borren la prueba y descarguen el respaldo.
+Ronda 3, hasta las 9:15. Recarguen, prueben los dos datos, miren Inicio, borren la prueba y descarguen el respaldo. A las 9:11 escribe otra persona.
+
+Reloj, antes de borrar: una captura de su tarjeta, sola y grande, para la galería. Aunque falle. Aunque sea el plan. Sin nombres de clientes ni de personas. Su lugar: escríbanla aquí, en el chat, con el nombre de su equipo
+¿No entra ahí? Guárdenla y arrástrenla al chat al regresar.
 
 ¿No coincide? Peguen: Esperaba [qué] y pasó [qué]. Lo hice así: [pasos]. Encuentra la causa, corrígela y pruébala tú antes de avisarme.
 
 ¿Claude sigue construyendo? Escriban en papel qué color esperan con cada dato y qué decidirían.
 
-### 29. Antes de cerrar, revisen
+### 28. Antes de cerrar, revisen
 
 `1:45:00` · 2 min
 
@@ -640,61 +692,64 @@ Escuchen esa lista. Nada de eso estaba en su torre cuando empezó la noche. Lo p
 
 Un cuidado antes de seguir: borren con «Borrar» los datos que inventaron para probar. Un dato de prueba olvidado, dentro de tres semanas, parece verdad.
 
+Y ahora sí: a verlas.
 
-## Micro abierto · 8 min
 
-### 30. La tarjeta que dejamos construyendo
+## La galería · 8 min
 
-`1:47:00` · 3 min
+### 29. La galería: ¿qué decisión cambia?
 
-[Comparte la torre de la carpeta de demostración. Recarga. Clic en «¿Qué viene?». En nuestra prueba la tarjeta se llamó «Carga por persona»; la tuya puede decir otra cosa.]
+`1:47:00` · 6.5 min
 
-¿Se acuerdan de la que dejamos trabajando? Aquí está. Quienes no alcanzaron a probar la suya, me ayudan con esta.
+[Operación comparte el documento del grupo con las seis capturas.]
 
-[Clic en «Agregar persona». Nombre: Ana. «Guardar». Debe decir «Sin dato».]
+Bienvenidos a la galería. Seis tarjetas que hace una hora no existían. De cada una quiero oír lo mismo: ¿qué decisión cambia? Los que la hicieron, callados.
 
-Primera buena señal. No hay horas y dice «sin dato». No se inventó un verde.
+[Un minuto por tarjeta, seis veces, de 9:17:30 a 9:23:30. Diez segundos para mirar.]
 
-[Clic en «Registrar horas». Comprometidas: 45. Disponibles: 40. «Guardar».]
+Si esto se pone rojo el lunes, ¿qué deciden?
 
-A Ana le pidieron cuarenta y cinco horas y tiene cuarenta. ¿Qué color esperan, y qué decidirían? [espera 10 segundos]
+[espera a dos voces al micrófono, veinte segundos entre las dos; si nadie habla, llama por su nombre a alguien que no haya hablado hoy]
 
-[Respuesta probable: «rojo». Debe decir «112.5%» y «Pasa de su tiempo». Si nadie contesta, di: «Cuarenta y cinco entre cuarenta pasa de ciento diez. Rojo».]
+¿Era eso?
 
-[Clic en Inicio. Debe decir «1 persona pasa de su tiempo.» en ¿Qué viene?]
+[El equipo que la hizo tiene veinte segundos: «sí, era eso», o la decisión real. Diez segundos y la siguiente.]
 
-Y el inicio ya lo cuenta: una persona pasa de su tiempo. Además, en la cuarta pregunta avisa que falta pedir una decisión. Eso pedimos con una frase.
+[Respuesta probable: aciertan con las que comparan renglones y fallan con las que solo dicen un número. Si nadie adivina, di: «No está mal hecha. Le falta decir para qué. ¿Qué título se lo diría?». Una propuesta y sigue.]
 
-[Si falla: abre la copia que ya tenía la tarjeta construida y haz los mismos pasos.]
+[Si la captura es de un plan o de una tarjeta que falló: se juega igual. La decisión no depende de que ya funcione.]
 
-OPERACIÓN: Dile a quien da la clase qué equipos no alcanzaron a probar: a ellos se les pide la predicción. Ten listo quién será Piloto el lunes en cada equipo.
+[Si un equipo terminó con un indicador: también se adivina.]
 
-### 31. Micro abierto
+[Reserva, «Carga por persona»: Ana tiene 45 horas pedidas y 40 disponibles. Dice «112.5%» y «Pasa de su tiempo». La decisión: qué entrega se mueve o quién ayuda.]
 
-`1:50:00` · 5 min
+[No abras otra discusión aquí. Si preguntan cuántas tarjetas conviene tener: «Las que mires cada lunes». Si preguntan por un problema técnico, anótalo y ofrécelo para después de clase.]
 
-[Este espacio se recorta si la clase va tarde. Deja siempre cinco minutos para el cierre.]
+OPERACIÓN: Comparte tú el documento con las capturas, una por pantalla, y pasa a la siguiente cada minuto. Si falta una, usa la de la demo y al final la de reserva, «Carga por persona». Si a las 9:17 van tarde, medio minuto por tarjeta.
 
-El micro es suyo. Una pregunta, algo que no salió o algo que los sorprendió. Un minuto cada quien.
+### 30. ¿Cuál te llevas a tu torre?
 
-[espera 15 segundos; si nadie habla, pregunta a un Piloto por su nombre: «¿Qué te preguntó Claude que no esperabas?»]
+`1:53:30` · 1.5 min
 
-[Pregunta probable: «¿Cuántas tarjetas conviene tener?». Contesta: «Las que mires cada lunes. Si en un mes una no movió ninguna decisión, quítenla. El respaldo la guarda por si se arrepienten».]
+¿Cuál se quieren llevar a su torre? Número de equipo, al chat. No vale votar por la propia. [espera 20 segundos]
 
-[Pregunta probable: «¿Los permisos de la torre detienen a Claude?». Contesta: «No por sí solos. Son el acuerdo del equipo, por escrito. Quien los hace cumplir son ustedes, cuando leen antes de aprobar».]
+[Mientras votan, operación pone la tarjeta de la demo. A quien la dibujó: «¿Se parece a tu hoja?». Si quedó a medias, dilo así y enseña el plan. Luego di qué equipo ganó.]
 
-[Pregunta probable: «¿Y si mi patrocinador rechaza lo que hoy ensayamos?». Contesta: «Entonces ya tienen la decisión real. Deshagan el ensayo y registren la suya, con su porqué».]
+[Si hay empate, escoge la que menos se parezca a las demás. Si nadie vota, escoge tú la que el grupo adivinó más rápido.]
 
-[Pregunta probable: «Claude me dijo que no hiciera la tarjeta». Contesta: «¿Te convenció la razón? Si no, dile qué decisión cambia. Tú decides».]
+Léannos la frase exacta que le escribieron a Claude. [espera a que la lean; operación la copia en el chat]
 
-[Si alguien trae un problema técnico largo, anótalo y ofrécele verlo después de clase. No lo resuelvas en vivo.]
+Esa frase es su regalo. La construyen cuando quieran. Y fíjense qué cabía en ella: qué vigilar, y qué se decide cuando falla.
 
-Gracias. Si se quedaron con una pregunta, escríbanla en el grupo del curso. Vamos cerrando.
+OPERACIÓN: Cuenta los votos en quince segundos y di el número. Cuando el equipo lea su frase, cópiala en el chat y en el grupo del curso, palabra por palabra.
+
+PEGAR EN EL CHAT:
+¿Cuál tarjeta se llevarían a su torre? Escribe el número del equipo. No vale votar por la propia.
 
 
 ## Ideas y tarea · 5 min · no se corta
 
-### 32. Cambió esto. Lo decidió esta persona. El acta va en esta versión.
+### 31. Cambió esto. Lo decidió esta persona. El acta va en esta versión.
 
 `1:55:00` · 1.5 min
 
@@ -704,16 +759,16 @@ Va el ejemplo de Faro. Cambió el aviso, ahora lleva fecha estimada. Lo decidió
 
 [espera 30 segundos; lee dos en voz alta]
 
-[Si es un ensayo, la frase termina con «es ensayo». Si un equipo rechazó su cambio: «Nos pidieron esto, dijimos que no por esta razón, y el acta no cambia».]
+[Si el cambio cupo en su margen: «el acta sigue en la versión __». Si es un ensayo, la frase termina con «es ensayo». Si un equipo rechazó su cambio: «Nos pidieron esto, dijimos que no por esta razón, y el acta no cambia».]
 
 [Si nadie escribe, pídesela al equipo que compartió.]
 
 Tres datos y se acabó la discusión.
 
 PEGAR EN EL CHAT:
-Una persona por equipo: «Equipo __. Cambió __. Lo decidió __. El acta va en la versión __.» Si fue práctica, agreguen: es ensayo.
+Una persona por equipo: «Equipo __. Cambió __. Lo decidió __. El acta va en la versión __.» ¿Cupo en su margen? «El acta sigue en la versión __.» Si fue práctica, agreguen: es ensayo.
 
-### 33. Tres ideas para llevarte
+### 32. Tres ideas para llevarte
 
 `1:56:30` · 2 min
 
@@ -729,7 +784,7 @@ La tercera: una tarjeta vale por lo que decide. Desde hoy pueden agregarle a su 
 
 [Si nadie escribe: «Yo me quedo con la uno. Es la que uso el lunes».]
 
-### 34. Tarea: tu tarjeta con un dato real
+### 33. Tarea: tu tarjeta con un dato real
 
 `1:58:30` · 1.5 min
 
@@ -749,12 +804,12 @@ PEGAR EN EL CHAT:
 TAREA PARA EL LUNES 1 DE FEBRERO, 7:30 · 30 minutos
 
 1. Pongan en su tarjeta un dato real de esta semana. Anoten en una frase qué no sirvió: «no supe de dónde sacar el dato», «salió rojo y no supimos qué hacer».
-2. Quiten el ensayo. En ¿Qué cambia?, busquen la última decisión y den clic en «Deshacer». Regresa una a la vez, empezando por la más reciente. Listo: el cambio vuelve a esperar respuesta. El lunes van a pedir esa decisión. ¿No se deja? No la toquen: ya dice «Ensayo, no autorizado». Avisen el lunes. Si la persona que decide ya contestó, registren su respuesta con su puesto.
+2. Quiten el ensayo. En ¿Qué cambia?, busquen la última decisión («Lo último», en la carpeta de rescate) y den clic en «Deshacer». Regresa una a la vez, empezando por la más reciente. Listo: el cambio vuelve a esperar respuesta. El lunes van a pedir esa decisión. ¿No se deja? No la toquen: ya dice «Ensayo, no autorizado». Avisen el lunes. Si la persona que decide ya contestó, registren su respuesta con su puesto.
 
 ENTREGA DE LA TORRE
 1. Piloto de hoy: después de quitar el ensayo, «Descargar respaldo». Mueve el archivo a la carpeta datos y manda la carpeta comprimida a quien será Piloto el lunes.
 2. Piloto del lunes: descomprime la carpeta y ábrela en la app de Claude.
-3. Piloto del lunes: abre la torre, entra a Datos, «Abrir archivo» y elige el respaldo. ¿Se ve el nombre de su proyecto? Contesta LISTO en el grupo del equipo.
+3. Piloto del lunes: abre la torre, entra a Datos y trae el respaldo. En la carpeta de rescate el botón es «Traer un archivo»; en la suya puede decir algo parecido. ¿Se ve el nombre de su proyecto? Contesta LISTO en el grupo del equipo.
 
 ¿La tarjeta no quedó? Constrúyanla si les alcanza el tiempo. Para la próxima sesión no es obligatoria: lo que sí hace falta es su torre con datos.
 

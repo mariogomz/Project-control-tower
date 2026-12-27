@@ -92,7 +92,7 @@ RIESGOS = [
     ("R1", "Los avisos dicen «sigue en revisión» y las llamadas no bajan.",
      "Los contactos de estatus no bajan dos semanas después de encender avisos.", 4, 4,
      "PM del proyecto", "Aviso con fecha estimada y siguiente paso, no solo el estatus.", 7),
-    ("R2", "El despacho sigue tardando 23 días.",
+    ("R2", "El despacho no baja a 10 días antes de la semana 12.",
      "Menos de 45% de los siniestros dentro del SLA de 10 días.", 4, 5,
      "Dirección de Siniestros", "Escalar a Compras y abrir la renegociación del contrato como proyecto aparte.", 8),
     ("R3", "Legal frena los SMS por datos personales.",

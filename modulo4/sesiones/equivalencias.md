@@ -8,7 +8,7 @@ Una página. Se manda en la sesión 1 a quien pregunte «¿y esto qué tiene que
 |---|---|---|---|
 | ¿Vamos bien? | Meta, límites, dato y fuente | Línea base, medición del desempeño, variación | Tolerancias y control del avance |
 | ¿Qué viene? | Riesgo, señal temprana, dueño, respuesta | Registro y respuesta a los riesgos | Registro de riesgos, dueño del riesgo |
-| ¿Qué cambia? | Solicitud, cinco impactos, decisión, nueva versión del acta | Control integrado de cambios | Control de cambios, solicitud de cambio |
+| ¿Qué cambia? | Solicitud, cinco impactos, decisión y, si sale del margen, nueva versión del acta | Control integrado de cambios | Control de cambios, solicitud de cambio |
 | ¿Quién decide? | Lo que se pide, a quién, para cuándo, opciones y recomendación | Escalamiento al patrocinador | Informe de excepción a la junta |
 
 **Dónde sí hay diferencia**
@@ -22,4 +22,4 @@ Una página. Se manda en la sesión 1 a quien pregunte «¿y esto qué tiene que
 - «Límite»: lo que muchas empresas llaman umbral. Ámbar avisa; rojo pide.
 - «Cambio»: control de cambios del proyecto. Si necesitas seguir la adopción de la gente, ponla como indicador en ¿Vamos bien?
 
-> Son equivalencias de uso, no citas. Los manuales oficiales de PMBOK y PRINCE2 no se consultaron directamente: la fuente de cada idea está en `investigacion/marco.md`. [Comprobar antes de clase: los términos oficiales en español de la edición que use tu grupo.]
+> Son equivalencias de uso, no citas. Los manuales oficiales de PMBOK y PRINCE2 no se consultaron directamente: la fuente de cada idea está en `investigacion/marco.md`. Si tu grupo usa una edición oficial en español, manda el término de esa edición.

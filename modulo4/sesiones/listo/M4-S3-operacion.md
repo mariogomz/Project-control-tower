@@ -6,16 +6,24 @@
 2. Pestaña 2, una copia de la torre del curso en otra carpeta, con Faro en la Semana 8. Es para la demo del correo y para la minuta.
 3. En la pestaña 2, entra a Mensajes. En «De dónde viene» escribe Despacho Ríos y en «Texto completo» pega arranque/datos/mensajes/semana-08-despacho.txt completo.
 4. Archivo de texto aparte, solo para ti, con las Respuestas A, B y C que vienen en las notas de esta sesión. La C contiene la trampa: nunca va al chat del grupo.
-5. Conversación nueva en la app de Claude. Ensaya una vez el correo del despacho: copia la instrucción, pégala y mira qué propone. Si lo que propone no te sirve para la demo, usa la Respuesta A. No apruebes nada en la pestaña 2 durante el ensayo; si aprobaste algo, usa «Deshacer».
-6. Dos enlaces probados y listos para mandar: la carpeta de rescate de la Sesión 3 y las dos hojas de sala (Tus tres riesgos y Lee un mensaje y decide). Abre los dos desde una computadora que no sea la tuya.
-7. Zoom: seis salas con los mismos equipos de siempre. Prueba el «Anuncio a todas las salas» y confirma quién da la clase y quién lleva la operación. En la primera actividad, quien da la clase visita las salas 1 a 3 y operación las 4 a 6. En la segunda se cambian.
-8. Lista de Piloto por equipo: quién recibió la torre el miércoles (es Piloto hoy) y a quién le toca el miércoles que viene.
+5. Sesión nueva en la app de Claude. Ensaya una vez el correo del despacho: copia la instrucción, pégala y mira qué propone. Si lo que propone no te sirve para la demo, usa la Respuesta A. No apruebes nada en la pestaña 2 durante el ensayo; si aprobaste algo, usa «Deshacer».
+6. Dos cosas probadas y listas para mandar: la carpeta de rescate (escribe AYUDA y te la mandamos por mensaje directo) y las hojas de sala (va adjunta en este chat). Ábrelas desde una computadora que no sea la tuya. Esta noche la carpeta de rescate la usan todos los equipos, no solo los que se atoran.
+7. Ensaya la ronda 2 de la segunda actividad: en una carpeta con un respaldo dentro de datos, pega el mensaje de /semana con una minuta inventada. En nuestra prueba tardó alrededor de un minuto.
+8. Zoom: seis salas con los mismos equipos de siempre. Prueba el «Anuncio a todas las salas» y confirma quién da la clase y quién lleva la operación. En la primera actividad, quien da la clase visita las salas 1 a 3 y operación las 4 a 6. En la segunda se cambian.
+9. Lista de Piloto por equipo: quién recibió la torre el miércoles (es Piloto hoy) y a quién le toca el miércoles que viene.
+
+## Datos de esta sesión
+
+Se llenan en `fuente/enlaces.yaml`. Donde dice FALTA, sale el texto de reserva.
+
+- Enlace para descargar carpeta-de-rescate.zip. Es el mismo en las seis sesiones. **FALTA.** Lo da: Operación. Reserva: «escribe AYUDA y te la mandamos por mensaje directo»
+- Enlace a las hojas de sala (las imágenes de la carpeta hojas). **FALTA.** Lo da: Operación. Reserva: «va adjunta en este chat»
 
 ## Durante la clase
 
 ### 19:30 · lámina 2 · Buenas noches
 
-Pega el mensaje a las 7:30. Contesta a cada AYUDA con el enlace de la carpeta de rescate. Regla: si en dos minutos no abrió, se usa la carpeta de rescate con el último respaldo del equipo.
+Pega el mensaje a las 7:30. A cada AYUDA contesta por mensaje directo con la carpeta de rescate. Regla: si en dos minutos no abrió, se usa la carpeta de rescate con el último respaldo del equipo.
 Al terminar esta lámina, dile a quien da la clase qué equipos faltan.
 
 Pegar en el chat:
@@ -24,7 +32,7 @@ Pegar en el chat:
 ¿Qué podría salir mal en tu proyecto? Una sola línea, sin nombres de clientes ni de personas.
 
 Piloto de hoy (quien recibió la torre el miércoles): ábrela ahora. ¿Arriba se ve el nombre de su proyecto?
-· Si no se ve: entra a Datos, clic en «Abrir archivo» y elige el respaldo que te mandaron.
+· Si no se ve: entra a Datos, clic en «Traer un archivo», elige el respaldo que te mandaron y confirma con «Sí, traerlo».
 · Si no abre: escribe AYUDA y el número de tu equipo.
 ```
 
@@ -38,6 +46,8 @@ Pegar en el chat:
 Una persona por equipo, una línea: número y meta, color, fuente.
 Ejemplo de Faro: Avisos, 31% contra una meta de 90%, fuera de tolerancia, sale de la bitácora de envíos.
 Si todavía no tienes el dato, escribe: «Nos falta el dato de ___ y lo pide ___».
+
+¿Tu torre no abre? Carpeta de rescate: escribe AYUDA y te la mandamos por mensaje directo
 ```
 
 ### 19:39 · lámina 6 · Agenda
@@ -70,7 +80,7 @@ Pegar en el chat:
 
 ```text
 Apuesta: en la semana 7 de Faro, ¿qué riesgo deja de ser riesgo porque ya ocurrió?
-A. El despacho sigue tardando.
+A. El despacho no baja a 10 días antes de la semana 12.
 B. GIB se va.
 C. Los avisos salen, pero no bajan las llamadas.
 ```
@@ -87,7 +97,6 @@ Si te salió B: ¿qué podría pasar después si sigue así? Ese es tu riesgo.
 ### 19:52 · lámina 12 · Tus tres riesgos
 
 Ten listas las seis salas con los mismos equipos. Cambia de sala a quien tenga a todo su equipo ausente.
-Vuelve a pegar el enlace de la carpeta de rescate debajo de las rutas.
 
 Pegar en el chat:
 
@@ -98,12 +107,12 @@ Tus tres riesgos · escojan su ruta
 · Si ya terminaron: a uno de sus riesgos, una segunda señal que se vea antes que la primera.
 
 Si se atoran: 1) lean la hoja de sala; 2) pregúntenle a Claude «¿qué me falta?»; 3) pidan ayuda en Zoom.
-Dos minutos atorados: usen la carpeta de rescate con el respaldo de su equipo.
+Dos minutos atorados: usen la carpeta de rescate con el respaldo de su equipo. Carpeta de rescate: escribe AYUDA y te la mandamos por mensaje directo
 ```
 
 ### 19:54 · lámina 13 · El mensaje de la ronda 2
 
-Pega el mensaje completo en cuanto aparezca la lámina. Treinta segundos antes de abrir las salas, arrastra al chat la hoja de sala «Tus tres riesgos» y escribe: «Abran esta hoja antes de entrar. Trae las tres rondas».
+Pega el mensaje completo en cuanto aparezca la lámina. Treinta segundos antes de abrir las salas, escribe: «Hoja de sala Tus tres riesgos: va adjunta en este chat. Ábranla antes de entrar: trae las tres rondas». Si no hay enlace, arrastra la imagen al chat.
 Abre las salas cuando quien da la clase lo diga.
 
 Pegar en el chat:
@@ -132,13 +141,13 @@ Ronda 1, 7 minutos, sin Claude. Primero UN riesgo completo entre todos: qué pod
 ### 20:02 · lámina 15 · Que Claude pregunte
 
 Manda el anuncio al empezar.
-Minuto 3, anuncio: «Mitad. Con una pregunta contestada por riesgo es suficiente».
+Minuto 3, anuncio: «Mitad. Ahora escribe otra persona. Con una pregunta contestada por riesgo es suficiente».
 Minuto 5, anuncio: «Último minuto. Quédense con la mejor versión de cada señal».
 
 Anuncio a todas las salas:
 
 ```text
-Ronda 2, 6 minutos. Conversación nueva en la carpeta del equipo. Peguen el mensaje de la hoja con sus riesgos. Antes de leer la respuesta, apuesten: ¿qué señal va a cuestionar Claude?
+Ronda 2, 6 minutos. Sesión nueva en la carpeta del equipo. Peguen el mensaje de la hoja con sus riesgos. Antes de leer la respuesta, apuesten: ¿qué señal va a cuestionar Claude? Al minuto 3 escribe otra persona.
 ```
 
 ### 20:08 · lámina 16 · Regístrenlos en su torre
@@ -191,12 +200,16 @@ Si no tienes el número: «Nos falta ___ y lo pide ___».
 
 Si la clase va tarde, cambia la hora antes de pegar: son cinco minutos exactos.
 Atiende en una sala aparte a los equipos cuya torre no abrió. Si en dos minutos no abre, carpeta de rescate con su respaldo.
+Comprueba que los seis Pilotos ya tienen la carpeta de rescate. A quien le falte, mándasela por mensaje directo.
 Minuto 4, escribe: «Un minuto».
 
 Pegar en el chat:
 
 ```text
 Break. Regresamos a las 8:30 en punto. Al volver, tengan abierta la app de Claude.
+
+Piloto, antes de levantarte: descarga la carpeta de rescate y descomprímela. La usamos después del Break.
+Carpeta de rescate: escribe AYUDA y te la mandamos por mensaje directo
 ```
 
 ### 20:32 · lámina 23 · Faro, semana 8: llega un correo del despacho
@@ -224,43 +237,48 @@ Comprueba que las seis salas sigan con los mismos equipos. En esta actividad se 
 
 ### 20:41 · lámina 27 · El camino en la pantalla Mensajes
 
+Pega el mensaje. Pregunta por mensaje directo a cada Piloto si ya tiene la carpeta de rescate descomprimida.
+
 Pegar en el chat:
 
 ```text
-ANTES DE SEGUIR: si los datos de su equipo están en la torre del curso, descarguen su respaldo (Datos → «Descargar respaldo») y copien el archivo a otra carpeta.
-
 PONER A FARO EN LA SEMANA 8
-a. Abran la torre del curso, no la de su equipo.
-b. Vacía: en «Ver el ejemplo de Faro», clic en «Semana 8» y «Traer». Con Faro ya puesto: arriba, clic en «Semana 8».
-c. Con datos de su equipo: Datos → «Ver el ejemplo de Faro» → «Semana 8». Bajen el respaldo que les ofrece, escriban REEMPLAZAR y clic en «Reemplazar».
+Carpeta de rescate: escribe AYUDA y te la mandamos por mensaje directo
+a. Abran la torre de la carpeta de rescate, no la de su equipo.
+b. Datos → «Ver el ejemplo de Faro» → «Sí, traerlo».
+   ¿Ya trabajaban ahí con datos de su equipo? Primero «Descargar mi respaldo primero» y luego «Sí, reemplazar».
+c. Abre en la semana 6. Dos clics en la flecha › hasta que arriba diga «Semana 8».
 
 LEER UN MENSAJE
-1. Mensajes: peguen el mensaje completo en «Texto completo». El de Faro es datos/mensajes/semana-08-minuta.txt
+1. Mensajes: llenen «De dónde viene» (es obligatorio) y peguen todo en «Texto completo». El de Faro es datos/mensajes/semana-08-minuta.txt
 2. Clic en «Copiar instrucción para Claude».
-3. Conversación nueva de Claude: pegar, enviar y copiar toda la respuesta.
+3. Sesión nueva de Claude: pegar, enviar y copiar toda la respuesta.
 4. «Pega aquí la respuesta» y clic en «Revisar propuestas».
 5. «Por decidir»: lean la cita y la semana. «Aprobar», «Corregir y aprobar» o «Rechazar» con su motivo.
 ```
 
-### 20:43 · lámina 28 · Tres rutas, el mismo resultado
+### 20:43 · lámina 28 · La ronda 2, con receta: /semana
 
-Treinta segundos antes de abrir las salas, arrastra al chat la hoja de sala «Lee un mensaje y decide». Pega también el enlace de la carpeta de rescate.
+Pega el mensaje. Treinta segundos antes de abrir las salas, escribe: «Hoja de sala Lee un mensaje y decide: va adjunta en este chat. Ábranla antes de entrar: trae las dos rondas». Si no hay enlace, arrastra la imagen al chat.
 Abre las salas cuando quien da la clase lo diga.
 
 Pegar en el chat:
 
 ```text
-RETO, solo para quien ya terminó las dos rondas:
-1. Descarguen el respaldo de su equipo y muévanlo a la carpeta datos.
-2. Saquen de datos/mensajes los mensajes de Faro y pongan dos suyos, sin nombres ni datos personales.
-3. Escriban a Claude, con su número de semana: /semana Es la semana __. Los mensajes están en datos/mensajes/.
-4. En Mensajes, traigan cada archivo de datos/propuestas con «Abrir archivo», junto con el texto de su mensaje.
+RONDA 2, para Claude. Sesión nueva en la carpeta de su equipo:
+
+/semana Es la semana __. Guarda este mensaje tal cual en datos/mensajes/nuestro.txt y trabaja solo con él. Los otros son de práctica.
+
+[pega aquí tu mensaje, sin nombres ni datos personales]
+
+· Si van atrás: quédense en la minuta y decidan todas sus propuestas.
+· Si ya terminaron: otro mensaje suyo, y maneja otra persona.
 ```
 
 ### 20:44 · lámina 29 · La minuta de Faro
 
 Manda el anuncio al abrir las salas.
-Minuto 5, anuncio: «Mitad. Con su lista escrita, ya deberían estar pegando la respuesta de Claude en la torre».
+Minuto 5, anuncio: «Mitad. Ahora escribe otra persona. Con su lista ya escrita, lleven la respuesta de Claude a la torre».
 Minuto 10, anuncio: «Un minuto. Escriban el motivo de lo que rechazaron».
 Visitas: tú, salas 1 a 3; quien da la clase, salas 4 a 6. Primero revisa que arriba diga Semana 8.
 No señales nada de la minuta. Si un equipo encuentra algo raro, responde: «Bien visto. Guárdenselo para el final», y anota qué equipo fue, quién lo vio y si fue antes o después de leer a Claude.
@@ -268,21 +286,21 @@ No señales nada de la minuta. Si un equipo encuentra algo raro, responde: «Bie
 Anuncio a todas las salas:
 
 ```text
-Ronda 1, 11 minutos. Piloto pone a Faro en la semana 8. Mientras, Patrocinador lee la minuta en voz alta y Datos escribe qué registrarían y qué les llama la atención. Terminen esa lista ANTES de leer lo que conteste Claude.
+Ronda 1, 11 minutos. Piloto abre la torre de la carpeta de rescate y pone a Faro en la semana 8. Mientras, Patrocinador lee la minuta en voz alta y Datos escribe qué registrarían y qué les llama la atención. Terminen esa lista ANTES de leer lo que conteste Claude.
 ```
 
 ### 20:55 · lámina 30 · Un mensaje de su proyecto
 
 Manda el anuncio al empezar.
-Minuto 5, anuncio: «Mitad. Si su mensaje no trae nada que registrar, también es un resultado: escojan otro o vuelvan a la minuta».
+Minuto 5, anuncio: «Mitad. Ahora escribe otra persona y abre las propuestas en la torre. Si no hubo nada que registrar, también es un resultado: prueben otro mensaje».
 Minuto 10, anuncio: «Un minuto. En Datos, clic en Descargar respaldo. Cerramos las salas».
-Si la torre de un equipo no tiene Mensajes: carpeta de rescate con el respaldo de su equipo.
+Si la torre de un equipo no tiene Mensajes: en la de rescate, Datos → «Traer un archivo», su respaldo y «Sí, reemplazar».
 Al minuto 8, recuérdale a quien da la clase que deje lista la minuta en su pestaña 2.
 
 Anuncio a todas las salas:
 
 ```text
-Ronda 2, 11 minutos. Cierren la torre con Faro y abran la de su equipo. Escojan un mensaje real de esta semana y quítenle nombres, cuentas, teléfonos y datos de salud ANTES de pegarlo. Si no tienen uno, escriban de memoria cinco líneas de su última reunión.
+Ronda 2, 11 minutos. Dejen a Faro y vuelvan a la carpeta de su equipo. Un mensaje real de esta semana, sin nombres, cuentas, teléfonos ni datos de salud. Va en el mensaje de /semana, en una sesión nueva. ¿No tienen uno? Cinco líneas de memoria de su última reunión. Si /semana no contesta en dos minutos, usen «Copiar instrucción para Claude», como con Faro.
 ```
 
 ### 21:06 · lámina 31 · Antes de compartir, revisen
@@ -329,7 +347,7 @@ Cada persona, 30 minutos. Busca un cambio que alguien ya pidió en tu proyecto y
 ENTREGA DE LA TORRE, hoy mismo
 1. Piloto de hoy: en Datos, «Descargar respaldo». Mueve el archivo a la carpeta datos y manda la carpeta comprimida al Piloto del miércoles.
 2. Piloto del miércoles: descomprime la carpeta y ábrela en la app de Claude.
-3. Piloto del miércoles: abre la torre, entra a Datos, «Abrir archivo» y elige el respaldo. ¿Se ve el nombre de su proyecto? Contesta LISTO en el grupo del equipo.
+3. Piloto del miércoles: abre la torre, entra a Datos, «Traer un archivo», elige el respaldo y confirma con «Sí, traerlo». ¿Se ve el nombre de su proyecto? Contesta LISTO en el grupo del equipo.
 
 SI QUIERES ADELANTAR
 ¿Falta una pantalla? Escribe a Claude /construir riesgos o /construir mensajes.

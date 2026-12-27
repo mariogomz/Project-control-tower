@@ -8,7 +8,7 @@ let bien = 0, mal = 0;
 const caso = (que, ok, nota) => { ok ? bien++ : mal++; console.log((ok ? 'bien  ' : 'FALLA ') + que + (ok || nota === undefined ? '' : ' · ' + JSON.stringify(nota).slice(0, 400))); };
 (async () => {
   const nav = await chromium.launch(), errores = [];
-  const abrir = async (ancho = 1366, alto = 768) => {
+  const abrir = async (ancho = 1366, alto = 650) => {
     const c = await nav.newContext({ viewport: { width: ancho, height: alto }, acceptDownloads: true }), p = await c.newPage(); p.setDefaultTimeout(4000);
     await p.route(u => u.protocol.startsWith('http'), r => r.abort());
     p.on('pageerror', e => errores.push(e.message)); await p.goto(url); await p.waitForTimeout(200); return p;
@@ -40,7 +40,7 @@ const caso = (que, ok, nota) => { ok ? bien++ : mal++; console.log((ok ? 'bien  
     for (const n of [7, 8, 11, 12]) {
       await p.evaluate(n => ponSemana(n), n); await ir(p, 'patrocinador');
       const m = await p.evaluate(() => { scrollTo(0, 0); const xs = [...document.querySelectorAll('.respuestas>div')]; return { n: xs.length, abajo: Math.max(...xs.map(e => e.getBoundingClientRect().bottom)), corta: xs.some(e => [e, ...e.querySelectorAll('*')].some(q => q.scrollHeight > q.clientHeight + 2 && getComputedStyle(q).overflow !== 'visible')) }; });
-      caso(`Patrocinador, semana ${n}: cuatro respuestas completas en una laptop`, m.n === 4 && m.abajo <= 768 && !m.corta, m); await foto(p, 'patrocinador-' + n);
+      caso(`Patrocinador, semana ${n}: cuatro respuestas completas en una laptop`, m.n === 4 && m.abajo <= 650 && !m.corta, m); await foto(p, 'patrocinador-' + n);
     }
     await p.evaluate(() => ponSemana(1)); await ir(p, 'patrocinador'); caso('2 · Faro semana 1: todo gris, estado gris', /Todavía no se puede saber/.test(await texto(p, 'h1')), await texto(p, 'h1'));
     await ir(p, 'indicadores'); caso('2 · Dice por qué está gris', /los límites cuentan desde la semana/i.test(await texto(p)) && /falta el dato|límites cuentan/i.test(await texto(p)));
@@ -51,7 +51,7 @@ const caso = (que, ok, nota) => { ok ? bien++ : mal++; console.log((ok ? 'bien  
     const v = await p.evaluate(() => ({ r: respuestas().decidir, n: Motor.porDecidir(d, r), abiertas: r.cambios.length })), t = await texto(p);
     caso('8 · ¿Quién decide? junta peticiones y críticos', t.includes(v.r.titulo), v.r);
     for (const n of [2, 6, 7, 8, 11, 12]) {
-      await p.evaluate(n => ponSemana(n), n); await ir(p, 'inicio'); const x = await p.evaluate(() => ({ hay: r.riesgos.some(q => ['con_senales', 'materializado'].includes(q.estado)) || r.cambios.some(c => c.abierto || c.semana === w || c.semana_decision === w) }));
+      await p.evaluate(n => ponSemana(n), n); await ir(p, 'inicio'); const fondo = await p.evaluate(() => { scrollTo(0, 0); return Math.max(...[...document.querySelectorAll('.cuatro>*')].map(e => e.getBoundingClientRect().bottom)); }); caso(`R11 · Inicio, semana ${n}: las cuatro preguntas se ven sin bajar`, fondo <= 650, fondo); const x = await p.evaluate(() => ({ hay: r.riesgos.some(q => ['con_senales', 'materializado'].includes(q.estado)) || r.cambios.some(c => c.abierto || c.semana === w || c.semana_decision === w) }));
       caso(`«Nada nuevo» no sale si hay algo, semana ${n}`, !(x.hay && /Nada nuevo/.test(await texto(p))));
     }
     let contra = []; for (let n = 1; n <= 12; n++) { await p.evaluate(n => ponSemana(n), n); if (await p.evaluate(() => r.senales.some(x => x.semana === w) && /sin señales|Nada da señales/.test(respuestas().riesgos.titulo))) contra.push(n); }
@@ -110,9 +110,14 @@ const caso = (que, ok, nota) => { ok ? bien++ : mal++; console.log((ok ? 'bien  
     await p.evaluate(async () => { const q = Motor.lista(d.peticiones).find(q => q.estado === 'abierta'); await Almacen.guardar('peticiones', q.id, { ...q, dato: { ...q.dato, valor: q.dato.valor + 5 } }, { quien: 'Ana', accion: 'Prueba' }); }); await p.waitForTimeout(150);
     caso('6 · Avisa «El número cambió»', /El número cambió/.test(await texto(p)));
     await clic(p, /^Respondieron A/); t = await texto(p, '#cajon'); const ap = p.locator('#cajon .pie .fuerte');
-    caso('5 · Aprobar está apagado y dice qué falta', await ap.isDisabled() && /impacto en alcance.*quién lo decidió.*cómo queda el acta/s.test(t), t.slice(-300)); caso('5 · «Quién lo decidió» viene vacío', await p.locator('#c-decide').inputValue() === ''); await foto(p, 'forma-resolver');
-    await llenar(p, IMPACTOS); caso('5 · Con los impactos todavía falta quién y el acta', await ap.isDisabled());
-    await llenar(p, { decide: 'Lucía', por_que: 'Conviene', acta: 'Una sede más', indicador: 'I1', revisar: 10 }); caso('5 · Completo, Aprobar se enciende', await ap.isEnabled(), await p.locator('#falta').innerText()); await guardar(p); if (await p.locator('#cajon form').count()) console.log(await texto(p, '#cajon'));
+    caso('5 · Aprobar está apagado y dice qué falta', await ap.isDisabled() && /impacto en alcance.*cabe en el margen del equipo.*quién lo decidió/s.test(t), t.slice(-300)); caso('5 · «Quién lo decidió» viene vacío', await p.locator('#c-decide').inputValue() === ''); await foto(p, 'forma-resolver');
+    await llenar(p, { ...IMPACTOS, impacto_alcance: 'Por confirmar' }); await llenar(p, { cabe: 'si', decide: 'Lucía', por_que: 'Conviene', indicador: 'I1', revisar: 10 });
+    caso('R6 · «Por confirmar» cuenta como vacío y dice cuál falta', await ap.isDisabled() && /falta: impacto en alcance\./.test(await p.locator('#falta').innerText()), await p.locator('#falta').innerText());
+    await llenar(p, { impacto_alcance: 'No cambia' }); caso('R6 · «No cambia» sí vale', await ap.isEnabled(), await p.locator('#falta').innerText()); caso('R7 · Si cabe, no pide cómo queda el acta', !(await p.locator('#c-acta').isVisible()));
+    const antesV = (await datos(p)).ficha.version, antesN = ((await datos(p)).ficha.versiones || []).length; await guardar(p); let C = await datos(p); caso('R7 · Si cabe, queda la decisión y el acta no cambia de versión', C.cambios[id].estado === 'aprobado' && C.cambios[id].cabe === 'si' && Object.values(C.decisiones).some(x => (x.refs || []).includes(id)) && C.ficha.version === antesV && (C.ficha.versiones || []).length === antesN, [C.cambios[id], C.ficha.version, antesV]);
+    await ir(p, 'decidir'); await clic(p, 'Deshacer la última decisión'); await clic(p, /^Respondieron A/);
+    await llenar(p, IMPACTOS); caso('5 · Con los impactos todavía falta el margen, quién y el acta', await ap.isDisabled());
+    await llenar(p, { cabe: 'no' }); await llenar(p, { decide: 'Lucía', por_que: 'Conviene', acta: 'Una sede más', indicador: 'I1', revisar: 10 }); caso('5 · Completo, Aprobar se enciende', await ap.isEnabled(), await p.locator('#falta').innerText()); await guardar(p); if (await p.locator('#cajon form').count()) console.log(await texto(p, '#cajon'));
     let D = await datos(p), q = Object.values(D.peticiones).find(q => (q.refs || []).includes(id)); caso('6 · Una respuesta cierra petición y cambio', D.cambios[id].estado === 'aprobado' && q.estado === 'decidida' && q.respuesta === 'A' && D.cambios[id].acta === 'Una sede más', [D.cambios[id].estado, q]);
     await foto(p, 'decidir-despues', true);
     await p.evaluate(() => ponSemana(10)); await ir(p, 'inicio'); t = await texto(p); caso('7 · Al llegar la semana, Inicio pregunta «¿Sirvió?»', /¿Sirvió\?/.test(t) && /Agregar una sede/.test(t)); await foto(p, 'inicio-sirvio', true);
@@ -123,13 +128,18 @@ const caso = (que, ok, nota) => { ok ? bien++ : mal++; console.log((ok ? 'bien  
     await p.evaluate(() => { S.nombre = 'Ana'; }); await p.evaluate(async () => { await Almacen.crear('decisiones', { semana: 6, decision: 'Llamar a mano', decide: 'Ana', indicador: 'I1', revisar: 8, refs: [] }, { quien: 'Ana', accion: 'Agregó la decisión' }); }); await ir(p, 'inicio');
     const b = p.locator('.sirvio-pide').filter({ hasText: 'Llamar a mano' }).getByRole('button', { name: /^Sí/ }).last(); await b.click(); await p.waitForTimeout(150); await guardar(p); D = await datos(p); caso('7 · «¿Sirvió?» se contesta', Object.values(D.decisiones).some(x => x.decision === 'Llamar a mano' && x.sirvio === 'si'));
   });
+  await paso('Límite movido', async () => {
+    await faro(p, 8); await p.evaluate(() => { S.nombre = 'Ana'; }); const antes = (await datos(p)).indicadores.I1; await p.evaluate(() => editar('indicadores', 'I1')); await llenar(p, { rojo: 20 }); await guardar(p); await ir(p, 'inicio');
+    const t = await texto(p); caso('R8 · Mover un límite se ve en Inicio y dice que no hay decisión', t.includes(`Se movió un límite: rojo de ${antes.rojo} a 20. Sin decisión registrada.`), t.slice(0, 900));
+  });
+  await paso('Cuentas de la torre', async () => { const x = await p.evaluate(() => Motor.autoprueba(EJEMPLO.datos).filter(x => !x.bien)); caso('Datos → Comprobar: todas las cuentas salen', !x.length, x); });
   // 10 · respaldo
   await paso('Respaldo', async () => {
     const D = await datos(p); D.ficha = { ...D.ficha, ejemplo: false, proyecto: 'Clínica Ñandú, fase 2' }; await poner(p, D); await p.waitForTimeout(150); await ir(p, 'datos');
     caso('10 · Faro está siempre', await p.getByRole('button', { name: /Ver Faro en la semana/ }).count() === 4); await clic(p, 'Ver Faro en la semana 7');
     caso('10 · Primero ofrece el respaldo', /respaldo/i.test(await texto(p, '#cajon')) && !(await datos(p)).ficha.ejemplo); await foto(p, 'faro-respaldo');
     const [x] = await Promise.all([p.waitForEvent('download'), p.locator('#cajon').getByRole('button', { name: 'Descargar respaldo' }).click()]); caso('10 · Nombre del respaldo', /^respaldo-clinica-nandu-fase-2-\d{4}-\d\d-\d\d\.json$/.test(x.suggestedFilename()), x.suggestedFilename());
-    const b = JSON.parse(fs.readFileSync(await x.path(), 'utf8')); caso('10 · El respaldo es torre-1', b.formato === 'torre-1');
+    const b = JSON.parse(fs.readFileSync(await x.path(), 'utf8')); caso('10 · El respaldo es torre-1', b.formato === 'torre-1'); caso('R9 · El respaldo guarda la semana en pantalla', b.semana === await p.evaluate(() => w), b.semana);
   });
   // Datos viejos: sin ningún campo nuevo
   await paso('Datos viejos', async () => {

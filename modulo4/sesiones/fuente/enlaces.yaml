@@ -1,0 +1,84 @@
+# Los datos por llenar de las seis sesiones, en un solo lugar.
+#
+# Cómo se usa: escribe el dato entre las comillas de «valor» y guarda. Después corre
+#   python3 modulo4/sesiones/armar.py
+# y el dato aparece solo en las láminas, el guion, la hoja de operación y las hojas de sala.
+# Mientras «valor» esté vacío se usa «reserva»: se puede leer, pegar y proyectar tal cual.
+# No cambies los nombres de la izquierda (enlace_rescate, etc.): las sesiones los buscan así.
+
+modo_permisos:
+  que: "Nombre exacto del permiso que deja trabajar a Claude sin detenerse, tal como se lee en la app."
+  donde: "En la app, pestaña Code, debajo del cuadro donde se escribe. Se anota en el paso 1 de ENSAYO.md."
+  quien: "Quien hace el ensayo"
+  valor: ""
+  reserva: "Auto, el que deja avanzar a Claude sin preguntar a cada paso"
+
+enlace_arranque:
+  que: "Enlace para descargar carpeta-de-arranque.zip."
+  donde: "Sube el archivo que arma entrega.py al lugar donde el curso comparte archivos y copia el enlace."
+  quien: "Operación"
+  valor: ""
+  reserva: "escribe CARPETA y te la mandamos por mensaje directo"
+
+enlace_rescate:
+  que: "Enlace para descargar carpeta-de-rescate.zip. Es el mismo en las seis sesiones."
+  donde: "Igual que la carpeta de arranque."
+  quien: "Operación"
+  valor: ""
+  reserva: "escribe AYUDA y te la mandamos por mensaje directo"
+
+enlace_hojas:
+  que: "Enlace a las hojas de sala (las imágenes de la carpeta hojas)."
+  donde: "Sube la carpeta hojas que arma entrega.py y copia el enlace."
+  quien: "Operación"
+  valor: ""
+  reserva: "va adjunta en este chat"
+
+enlace_tu_lunes:
+  que: "Enlace a la página «Tu lunes en 15 minutos»."
+  donde: "Es el archivo tu-lunes.md de la carpeta de arranque. Súbelo aparte y copia el enlace."
+  quien: "Operación"
+  valor: ""
+  reserva: "es el archivo tu-lunes.md de su carpeta"
+
+documento_grupo:
+  que: "Enlace al documento del grupo, con una hoja por equipo, una hoja más para el curso y permiso para escribir. Se usa en la Sesión 4 (la galería) y en la 5."
+  donde: "Créalo en la cuenta del curso antes de la Sesión 4."
+  quien: "Operación"
+  valor: ""
+  reserva: "escríbanla aquí, en el chat, con el nombre de su equipo"
+
+enlace_evaluacion:
+  que: "Enlace único a la evaluación de la torre (cinco preguntas) y a las dos preguntas sobre el módulo."
+  donde: "Créalo en la herramienta de encuestas del curso, con los textos de las láminas de «Evaluación y encuesta»."
+  quien: "Operación"
+  valor: ""
+  reserva: "contéstalas por mensaje directo a quien lleva la operación"
+
+enlace_grabacion:
+  que: "Enlace a la grabación, las láminas y la carpeta."
+  donde: "En el lugar donde el curso guarda sus grabaciones."
+  quien: "Operación"
+  valor: ""
+  reserva: "se las mandamos por el grupo del curso"
+
+ayuda_tarea:
+  que: "Día, hora y enlace de la ayuda entre la Sesión 1 y la Sesión 2."
+  donde: "Lo decide quien va a atenderla."
+  quien: "Quien da la clase"
+  valor: ""
+  reserva: "escribe en el grupo del curso y acordamos una"
+
+ayuda_lunes:
+  que: "Canal, persona y hora de la ayuda los dos primeros lunes después del módulo."
+  donde: "Lo decide quien va a atenderla."
+  quien: "Quien da la clase"
+  valor: ""
+  reserva: "escribe en el grupo del curso"
+
+aviso_taller:
+  que: "Una frase completa con la fecha y el canal del taller War Room. Solo si ya está confirmado."
+  donde: "Lo confirma quien dirige el curso."
+  quien: "Quien dirige el curso"
+  valor: ""
+  reserva: "Los detalles les llegan por el grupo."

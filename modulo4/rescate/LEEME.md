@@ -17,4 +17,4 @@ Es la carpeta de arranque con la torre ya construida. Úsala si llevas dos minut
 
 Aquí funcionan igual `/tarjeta`, `/critica` y `/semana`. No envíes `/construir todo`: la torre ya está hecha. Si tu equipo había agregado una tarjeta propia, pídela de nuevo con `/tarjeta`.
 
-Los demás archivos son los mismos de la carpeta de arranque. Tu rutina de cada semana está en `tu-lunes.md`.
+Los demás archivos son los mismos de la carpeta de arranque. Tu rutina de cada semana está en `tu-lunes.md`, y el método en una página, en `tu-metodo.md`.

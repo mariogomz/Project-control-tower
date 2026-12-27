@@ -1,7 +1,7 @@
 sesion: 2
 titulo: ¿Vamos bien?
 fecha: 2027-01-20
-resultado: "La torre del equipo tiene tres indicadores con límites y fuente. Al cruzar un límite cambian solos el color, el estado y el inicio."
+resultado: "La torre del equipo tiene tres indicadores con meta y límites, y uno de ellos completo, con su fuente. Al cruzar un límite cambian solos el color, el estado y el inicio."
 temas:
 - "Un indicador es una decisión escondida en un número"
 - "Meta, tolerancia, límite y lo que no debe empeorar"
@@ -10,18 +10,18 @@ temas:
 - "Números que engañan: dato viejo, promedio que esconde, meta sin línea base"
 - "El primer resultado es un borrador: /critica"
 actividades:
-- "Tus tres indicadores: fichas en papel, captura en la torre y cruce de un límite a propósito (28 min)"
+- "Tus tres indicadores: uno completo y dos con cinco campos, captura en la torre y cruce de un límite a propósito (28 min)"
 - "Critica y corrige: dos hallazgos, dos correcciones, volver a probar (26 min)"
-tarea: "30 minutos por equipo. Cargar los datos de dos semanas en los tres indicadores, o los que haya; lo que falte lleva el nombre de quién lo trae y la fecha del primer dato. Escribir tres cosas que podrían salir mal en el proyecto. Entregar la torre a quien será Piloto la próxima clase."
+tarea: "30 minutos. Entre todos: datos de dos semanas, o los que haya, y los campos que faltan de los tres indicadores. Cada persona: tres cosas que podrían salir mal en el proyecto y un mensaje propio a Claude sobre una de ellas, pegado en el grupo del equipo. Entregar la torre a quien será Piloto la próxima clase."
 preparar:
-- "Pestaña 1 (3 min): abre la torre terminada del curso, `torre-del-curso.html`. En «Ver el ejemplo de Faro», clic en «Semana 12», escribe tu nombre y «Traer». Déjala en Inicio. Es la de los límites en vivo. Descarga un respaldo desde Datos."
+- "Pestaña 1 (3 min): abre la torre terminada del curso, `torre-del-curso.html`. Está en la carpeta `entrega-modulo4`. En «Ver el ejemplo de Faro», clic en «Semana 12», escribe tu nombre y «Traer». Déjala en Inicio. Es la de los límites en vivo. Descarga un respaldo desde Datos."
 - "Pestaña 2 (3 min): la misma torre, copiada a otra carpeta de tu computadora y con Faro en la semana 12. Es tu reserva; una torre en otra carpeta guarda sus datos aparte."
-- "Pestaña 3 (2 min): abre `torre-borrador.html`, trae el ejemplo de Faro y déjala en la semana 6, en ¿Vamos bien? Es la que se critica después de la pausa. No la enseñes antes."
-- "Carpeta de demostración (4 min): copia completa la carpeta de arranque y pon ahí `torre-borrador.html` con el nombre `torre.html`. Guarda en su carpeta `datos/` una captura de la pestaña 3 con el nombre `pantalla.png`. Abre esa carpeta en la app de Claude."
-- "Dos conversaciones de reserva en esa carpeta (6 min): en una corre el mensaje de la lámina «Pídele la prueba» y en otra el de «Ojos frescos». Déjalas abiertas y terminadas. En los ensayos, /verificar tardó de 75 a 129 segundos y /critica de 41 a 52."
-- "Comprueba con esas dos conversaciones si el navegador de la app abre `torre.html`, si enseña capturas y si Claude lee `datos/pantalla.png`. [Comprobar antes de clase: si no la lee, los equipos arrastran la imagen a la conversación.]"
-- "Un documento de texto con los mensajes del chat de la hoja de operación, en orden, y el enlace de la carpeta de rescate: la de arranque con una torre ya construida. Ábrelo desde una computadora que no sea la tuya. [Comprobar antes de clase: el enlace.]"
-- "Zoom (3 min): las seis salas de siempre y las seis hojas de sala listas para mandar. Quien da la clase visita las salas 1 a 3 y operación las 4 a 6. En la segunda actividad se cambian."
+- "Pestaña 3 (2 min): abre `torre-borrador.html`. Está en la misma carpeta, `entrega-modulo4`, junto a `torre-del-curso.html`. Trae el ejemplo de Faro y déjala en la semana 6, en ¿Vamos bien? Es la que se critica después de la pausa. No la enseñes antes."
+- "Carpeta de demostración (4 min): copia completa la carpeta de arranque y pon ahí `entrega-modulo4/torre-borrador.html` con el nombre `torre.html`. Guarda en su carpeta `datos/` una captura de la pestaña 3 con el nombre `pantalla.png`. Abre esa carpeta en la app de Claude."
+- "Dos sesiones de reserva en esa carpeta (6 min): en una corre el mensaje de la lámina «Pídele la prueba» y en otra el de «Ojos frescos». Déjalas abiertas y terminadas. En los ensayos, /verificar tardó de 75 a 129 segundos y /critica de 41 a 52."
+- "Comprueba con esas dos sesiones si el navegador de la app abre `torre.html`, si enseña capturas y si Claude lee `datos/pantalla.png`. Si no la lee, los equipos arrastran la imagen a la sesión. Es el paso 6 de ENSAYO.md."
+- "Un documento de texto con los mensajes del chat de la hoja de operación, en orden, y el enlace de la carpeta de rescate: la de arranque con una torre ya construida. Abre ese enlace desde una computadora que no sea la tuya. Sale de fuente/enlaces.yaml."
+- "Zoom (3 min): las seis salas de siempre y las seis hojas de sala listas para mandar. Quien da la clase visita las salas 1 a 3 y operación las 4 a 6. En la segunda actividad se cambian. Revisa que se pueda pedir control remoto: a la mitad de las rondas cambia quien escribe."
 - "Lista de Piloto por equipo: quién lo fue el lunes, quién lo es hoy y quién lo será el lunes que viene."
 notas: |
   Fuentes de lo que se enseña de Claude Code:
@@ -33,9 +33,9 @@ notas: |
 bloques:
 - {id: llegada, nombre: Las cuatro preguntas, min: 5, descripcion: "Un dato sin contexto en pantalla: ¿es bueno? El grupo vota y descubre que falta la meta.", fijo: true}
 - {id: repaso, nombre: De la sesión pasada a hoy, min: 5, descripcion: "Quién recibió la torre, quién la pudo abrir y quién trae dato real. Objetivos y agenda."}
-- {id: indicadores, nombre: Un número que decide, min: 12, descripcion: "Línea base, meta, tolerancia y límites en Faro. Adelantado y rezagado. Lo que no debe empeorar.", fijo: true}
+- {id: indicadores, nombre: Un número que decide, min: 12, descripcion: "Línea base, meta, tolerancia y límites en Faro. Antes del minuto 20, cada persona escribe su primer límite. Adelantado, rezagado y lo que no debe empeorar.", fijo: true}
 - {id: verificar, nombre: Que Claude lo pruebe, min: 8, descripcion: "En vivo: se cruza un límite en Faro y cambian color, estado e inicio. Luego se le pide a Claude que lo pruebe como persona.", fijo: true}
-- {id: tus-indicadores, nombre: "Actividad: tus tres indicadores", min: 28, descripcion: "Fichas en papel, captura en la torre y cruce de un límite a propósito.", fijo: true, manos: true}
+- {id: tus-indicadores, nombre: "Actividad: tus tres indicadores", min: 28, descripcion: "Una ficha completa y dos con cinco campos, captura en la torre y cruce de un límite a propósito.", fijo: true, manos: true}
 - {id: compartir, nombre: Un equipo comparte, min: 5, descripcion: "Un equipo cruza su límite frente al grupo y dice qué decisión dispara."}
 - {id: pausa, nombre: Pausa, min: 5, descripcion: "Cámaras apagadas.", fijo: true}
 - {id: enganan, nombre: Números que engañan, min: 8, descripcion: "Tres casos de Faro: dato viejo, promedio que esconde y meta sin línea base. Cada equipo le hace las tres preguntas a un número suyo."}
@@ -93,7 +93,7 @@ laminas:
   min: 1.5
   sub: "Hoy encendemos la primera."
   prende: [1]
-  textos: ["Tres indicadores con meta, límites y fuente", "Riesgos con señal temprana · 25 de enero", "Nada entra sin decisión · 27 de enero", "Qué pido, a quién y para cuándo · 1 de febrero"]
+  textos: ["Tres indicadores con meta y límites", "Riesgos con señal temprana · 25 de enero", "Nada entra sin decisión · 27 de enero", "Qué pido, a quién y para cuándo · 1 de febrero"]
   cierre: "La torre pone el color. La decisión la toman ustedes."
   guion: |
     Las cuatro preguntas de siempre: ¿vamos bien?, ¿qué viene?, ¿qué cambia?, ¿quién decide? Hoy trabajamos solo la primera. Las otras tres pantallas pueden quedarse como están, aunque se vean vacías.
@@ -114,7 +114,7 @@ laminas:
     B · la torre abre, faltan datos
     C · la torre no quedó o no abre
     ¿No llegó la carpeta? Quien la tuvo el lunes la manda ahora. La primera ronda es en papel: da tiempo.
-    Equipos C, su carpeta de rescate, con una torre ya construida: [pega el enlace]
+    Equipos C, su carpeta de rescate, con una torre ya construida: {{enlace_rescate}}
     Descárguenla, descomprímanla, ábranla en la app de Claude y traigan su respaldo o el bloque POS de su proyecto.
   operacion: "Lleva la lista de A, B y C por sala. Los C son la primera visita de la actividad: sala 1 a 3, quien da la clase; 4 a 6, operación."
   guion: |
@@ -130,11 +130,11 @@ laminas:
   bloque: repaso
   min: 1
   objetivos:
-  - "Tu torre tiene **tres indicadores** con meta, límites y fuente. Lo que falte dice quién lo trae y cuándo."
+  - "Tu torre tiene **tres indicadores** con meta y límites. Uno está completo, con su fuente."
   - "Cruzas un límite y cambian solos el **color**, el **estado** y el **inicio**."
   - "Sabes pedirle a Claude que **pruebe y critique** su trabajo, y eliges qué corregir."
   guion: |
-    Tres cosas al salir. Las dos primeras se ven en la pantalla: tres indicadores completos y un límite que, al cruzarse, mueve toda la torre. Completo no quiere decir que ya tenga dato. Quiere decir que, si falta, está escrito quién lo trae y cuándo.
+    Tres cosas al salir. Las dos primeras se ven en la pantalla: tres indicadores, uno de ellos completo, y un límite que, al cruzarse, mueve toda la torre. Completo no quiere decir que ya tenga dato. Quiere decir que, si falta, está escrito quién lo trae y cuándo.
     La tercera les sirve también fuera del curso: pedirle a Claude que pruebe lo que hizo, escuchar una crítica y decidir ustedes qué se corrige. Si hoy solo se llevan una, que sea esa. Tú decides: la IA solo propone.
 
 - tipo: agenda
@@ -153,11 +153,11 @@ laminas:
     1. Tu equipo ya tiene una torre: una página que contesta ¿vamos bien?, ¿qué viene?, ¿qué cambia? y ¿quién decide?
     2. Pide a tu equipo la carpeta y abre torre.html con doble clic. Es solo para mirar; hoy captura Piloto.
     3. Toma el puesto de Datos o de Patrocinador. No el de Piloto.
-    4. Palabra nueva: tolerancia, cuánto puede desviarse un número sin que haya que avisar.
+    4. Palabra nueva: tolerancia, cuánto puede desviarse un número sin que haya que pedir una decisión.
     5. Después de clase, lee LEEME.md de la carpeta. Se lee en dos minutos.
   operacion: "Pregunta quién faltó el lunes y confirma que ya está en la sala de su equipo, en Datos o Patrocinador."
   guion: |
-    Así va la noche. Veinte minutos conmigo, con la torre de Faro en vivo. Luego 28 de ustedes en salas: escriben sus indicadores en papel, los capturan y cruzan un límite a propósito.
+    Así va la noche. Veinte minutos con la torre de Faro en vivo, y ahí mismo cada quien escribe su primer límite: tengan a la mano un documento en blanco. Luego 28 de ustedes en salas: completan sus indicadores, los capturan y cruzan un límite a propósito.
     Un equipo comparte y viene el Break a la mitad de la clase.
     De regreso, tres maneras en que un número correcto nos engaña, y la segunda actividad: Claude critica su torre y ustedes eligen dos cosas que corregir. Primero que funcione, después que convenza.
     Cerramos con micrófono abierto y una tarea de media hora. Si faltaste el lunes, en el chat hay cinco renglones para alcanzarnos.
@@ -179,56 +179,73 @@ laminas:
 
 - tipo: imagen
   bloque: indicadores
-  min: 2.5
+  min: 2
   titulo: "La respuesta va arriba; los números la defienden"
   imagen: faro-s6-indicadores.png
-  alt: "Pantalla ¿Vamos bien? de la torre de Faro en la semana 6, con 4 de 5 indicadores en rojo"
+  alt: "Pantalla ¿Vamos bien? de la torre de Faro en la semana 6, con 4 de 5 indicadores en rojo y el detalle del primero: 31%, meta 90%"
   notas:
   - "**La respuesta:** «No. 4 de 5 indicadores en rojo.»"
   - "**Debajo de 80, ámbar:** se ve y lo atiende el equipo."
   - "**Debajo de 60, rojo:** se pide una decisión."
   - "**De dónde sale:** la fuente de cada dato."
   guion: |
-    Esta es la pantalla ¿Vamos bien? de Faro en la semana seis. Léanla en silencio diez segundos.
+    Esta es la pantalla ¿Vamos bien? de Faro en la semana seis, con el primero de sus cinco indicadores. Léanla en silencio diez segundos.
     [espera 10 segundos]
     ¿Qué fue lo primero que leyeron?
     [espera. Respuesta probable: «No», o el rojo. Si nadie contesta: «Yo leí la palabra No».]
     Eso es a propósito. La pantalla contesta con una palabra y después la defiende. Quien tiene prisa se queda ahí. Quien duda, baja a la tabla.
-    El primer renglón son los siniestros abiertos que reciben aviso. Esta semana, 31 por ciento. La meta, 90. Luego vienen dos límites. Debajo de 80, ámbar: se ve en la torre y lo atiende el equipo. Debajo de 60, rojo: se pide una decisión.
+    Este indicador son los siniestros abiertos que reciben aviso. Esta semana, 31 por ciento. La meta, 90. Luego vienen dos límites. Debajo de 80, ámbar: se ve en la torre y lo atiende el equipo. Debajo de 60, rojo: se pide una decisión.
     Al final, de dónde sale el dato. Aquí, la bitácora de envíos de la plataforma de avisos. Y el nombre pequeño debajo del indicador es quien responde por él.
-    De estas columnas, ¿cuál casi nunca aparece en los reportes que reciben?
-    [espera 15 segundos. Respuesta probable: «de dónde sale», «los límites». Si nadie contesta: «Yo casi nunca veo escrito desde qué número hay que preocuparse».]
     Sin los límites, el color es la opinión de quien hizo el reporte. Y sin la fuente, el primer «ese dato no es el mío» se lleva la junta completa.
 
 - tipo: tabla
   bloque: indicadores
-  min: 3.5
+  min: 2.5
   titulo: "Cuatro palabras que se deciden antes de medir"
   columnas: ["Palabra", "Qué significa", "Avisos en Faro"]
   anchos: [1.2, 2.4, 2.4]
   filas:
   - ["Línea base", "De dónde partimos", "0%"]
   - ["Meta", "A dónde quiero llegar", "90%"]
-  - ["Tolerancia", "Cuánto puedo desviarme sin avisar", "De 90 a 80"]
+  - ["Tolerancia", "Cuánto puedo desviarme sin pedir una decisión", "De 90 a 60"]
   - ["Límite", "El número donde cambia el color", "Bajo 80, ámbar · bajo 60, rojo"]
-  cierre: "En el chat: indicador · meta · el número en que llamarías a tu director"
-  chat: |
-    Un minuto en silencio. Piensa en un número de tu proyecto y escribe:
-    indicador · meta · el número en que llamarías a tu director esa misma tarde
-    Ejemplo de Faro: siniestros que reciben aviso · 90% · 60%
-  operacion: "Pon un minuto de reloj y cuenta cuántas respuestas llegan. Pásale a quien da la clase una buena y una sin número."
+  cierre: "Dentro de la tolerancia lo resuelve el equipo. Fuera, se pide una decisión."
   guion: |
     Cuatro palabras. La línea base es de dónde partimos. En Faro, cero: los avisos estaban apagados. Aquí no es el plan aprobado, como en otros cursos; es el punto de partida.
-    La meta es a dónde queremos llegar: 90. La tolerancia es cuánto me puedo desviar sin avisar: de 90 a 80. Y el límite es el número donde cambia el color.
-    Si el dato es 80 exacto, ¿verde o ámbar?
-    [espera 10 segundos. Respuesta probable: dividida.]
+    La meta es a dónde queremos llegar: 90. La tolerancia es cuánto me puedo desviar sin pedir una decisión: de 90 a 60. En medio, en 80, está el ámbar. Es un aviso para el equipo, y el equipo lo atiende. Al pasar de 60 ya no decide solo.
+    Y el límite es el número donde cambia el color. Si el dato es 80 exacto, ¿verde o ámbar?
+    [espera 10 segundos. Respuesta probable: dividida. Si nadie contesta, sigue.]
     Verde. El color cambia al pasar el límite, no al tocarlo. Es la discusión que se ahorran en la junta del viernes.
     ¿Quién pone los límites? Ustedes los proponen y los acuerdan con quien patrocina. Claude puede sugerir un número, pero no sabe cuánto aguanta su organización.
-    Empiecen por el rojo: ¿en qué número llamarían a su director esa misma tarde? Escríbanlo en el chat. Un minuto, en silencio.
-    [espera 60 segundos sin hablar. Lee en voz alta dos respuestas.]
-    [Si alguien solo puso el nombre: «¿Y en qué número suena el teléfono?». Si casi nadie contesta: que lo escriban en papel; lo usan en la actividad.]
-    Guárdenlo: ese es su límite rojo. El ámbar es con cuánta anticipación les gustaría haberse enterado.
-    Y una regla: la meta no se cambia para que el color se vea mejor. Si hay que cambiarla, se escribe quién lo decidió.
+
+- tipo: tabla
+  bloque: indicadores
+  min: 2
+  titulo: "Escribe tu primer límite"
+  sub: "Cada quien en su documento. Un minuto, en silencio."
+  columnas: ["Copia estos cuatro renglones", "Ejemplo de Faro"]
+  anchos: [2.2, 3]
+  filas:
+  - ["Qué medimos:", "Siniestros que reciben aviso"]
+  - ["Meta:", "90%"]
+  - ["Rojo desde:", "Debajo de 60%"]
+  - ["Si se pone rojo pedimos que:", "El director decida si cambia el aviso"]
+  cierre: "¿En qué número llamarías a tu director **esa misma tarde**?"
+  chat: |
+    Abre un documento en blanco y copia estos cuatro renglones. Llénalos con un número de tu proyecto:
+    Qué medimos:
+    Meta:
+    Rojo desde:
+    Si se pone rojo pedimos que:
+    Guárdalo. Con eso empieza la actividad de tu equipo.
+  operacion: "Pega los cuatro renglones en cuanto salga la lámina y pon un minuto de reloj. Debe salir antes de las 19:47: es lo primero que todos escriben en su documento."
+  guion: |
+    Les toca escribir. Cada quien en su documento, no solo Piloto. Los cuatro renglones están en el chat.
+    Empiecen por el rojo. ¿En qué número llamarían a su director esa misma tarde? Un minuto, en silencio.
+    [espera 60 segundos sin hablar]
+    ¿Quién me lee su rojo? Solo el nombre y el número.
+    [Escucha dos. Si alguien da solo el nombre: «¿Y en qué número suena el teléfono?». Si nadie se anima: «El mío: siniestros con aviso, 60».]
+    Guárdenlo: con eso empieza su equipo en unos minutos. Y una regla: la meta no se cambia para que el color se vea mejor. Si hay que cambiarla, se escribe quién lo decidió.
 
 - tipo: dos
   bloque: indicadores
@@ -236,32 +253,31 @@ laminas:
   titulo: "Uno avisa antes, otro confirma después"
   izquierda: {titulo: "Adelantado: avisa antes", puntos: ["Todavía puedes corregir", "Faro: **siniestros que reciben aviso**"]}
   derecha: {titulo: "Rezagado: confirma después", puntos: ["Dice si de verdad funcionó", "Faro: **contactos que preguntan por estatus**"]}
-  cierre: "En el chat: abandono de llamadas, ¿**A** adelantado o **R** rezagado?"
-  chat: "Abandono de llamadas: clientes que cuelgan porque nadie contesta. ¿A (avisa antes) o R (confirma después)?"
+  cierre: "En tu documento, junto a tu número: ¿**A** adelantado o **R** rezagado?"
   guion: |
     Hay dos clases de indicador y necesitan una de cada una.
     El adelantado avisa antes. Si esta semana salen pocos avisos, ya sé que la gente va a seguir llamando, y todavía puedo hacer algo.
     El rezagado confirma después. Cuántos contactos preguntan «¿en qué va mi trámite?» me dice si funcionó, pero cuando sube, el cliente ya llamó molesto.
     En Faro se leen juntos: suben los avisos y, semanas después, bajan las preguntas. Si no bajan, algo anda mal con el aviso.
-    Les toca. Abandono de llamadas: gente que cuelga porque nadie contesta. ¿A o R?
-    [espera 15 segundos. Respuesta probable: R. Si nadie contesta: «¿Esto pasa antes o después de que el cliente llame?».]
-    Rezagado: ya colgaron. Si dudan con uno suyo, no se atoren en la etiqueta. Pregúntense: ¿me da tiempo de corregir? Entre sus tres debe haber por lo menos uno que avise a tiempo.
+    Vuelvan a lo que escribieron. Junto a su número pongan A o R.
+    [espera 10 segundos]
+    Levante la mano quien puso R.
+    [Respuesta probable: la mayoría. Si nadie la levanta: «Yo suelo empezar por los que confirman tarde».]
+    Si dudan, no se atoren en la etiqueta. Pregúntense: ¿me da tiempo de corregir? Entre los tres de su equipo debe haber por lo menos uno que avise a tiempo.
 
 - tipo: numero
   bloque: indicadores
-  min: 2.5
+  min: 2
   titulo: "Y uno que solo tiene que quedarse quieto"
   numero: "34"
-  texto: "quejas formales por semana había en Faro **antes** del proyecto. Esa es también la meta: no deben empeorar.\n\nEn el chat: ¿qué se puede romper en tu proyecto sin que nadie lo note?"
-  chat: "Mientras corren hacia su meta, ¿qué se puede romper en su proyecto sin que nadie lo note? Con tres palabras basta."
+  texto: "quejas formales por semana había en Faro **antes** del proyecto. Esa es también la meta: no deben empeorar.\n\nEn tu documento: ¿qué se puede romper en tu proyecto sin que nadie lo note?"
   guion: |
     Falta la tercera clase, la que más se olvida: lo que no debe empeorar mientras perseguimos la meta.
     Faro recibía 34 quejas formales por semana antes de empezar. La meta es la misma: 34. Nadie prometió bajarlas. Lo que se prometió es no pagar el avance con clientes enojados.
     Y sirvió. En la semana siete las quejas llegaron a 47 y ese renglón se puso en rojo. Si Faro solo mirara los avisos, habría visto que subieron de 31 a 34 por ciento y se habría ido tranquilo a su casa.
-    En su proyecto, mientras corren hacia la meta, ¿qué se puede romper sin que nadie lo note? Tres palabras en el chat.
-    [espera 40 segundos y lee dos o tres]
-    [Respuesta probable: calidad, horas extra, retrabajo, quejas, rotación. Si nadie contesta: «Si entregan más rápido, ¿quién paga esa prisa?».]
-    Guarden lo que escribieron: es su tercer indicador de hoy. Ahora veamos qué pasa cuando un límite se cruza de verdad.
+    En su proyecto, mientras corren hacia la meta, ¿qué se puede romper sin que nadie lo note? Un renglón más en su documento. Tres palabras.
+    [espera 20 segundos. Respuesta probable: calidad, horas extra, retrabajo, rotación. Si alguien se atora: «Si entregan más rápido, ¿quién paga esa prisa?».]
+    De ahí sale el tercer indicador de su equipo. Ahora veamos qué pasa cuando un límite se cruza de verdad.
 
 # ---------------------------------------------------------------- verificar 8
 - tipo: demo
@@ -279,7 +295,7 @@ laminas:
   operacion: "Ten lista la pestaña 2. Si la pestaña 1 falla, avisa y quien da la clase sigue en la 2, que ya está en la semana 12."
   guion: |
     [Comparte la pestaña 1: Faro, semana 12. Quédate en Inicio. Arriba sale una pregunta, «¿Sirvió?»: hoy no la contestes, es de la sesión 6.]
-    Faro, semana doce. Arriba dice «Atención». ¿Vamos bien? «Con cuidado. 1 de 5 en atención.» ¿Quién decide? «El equipo, dentro de su margen.» Los avisos van en 94.
+    Faro, semana doce. Arriba dice «Atención». ¿Vamos bien? «Con cuidado. 1 de 5 indicadores en atención.» ¿Quién decide? «El equipo, dentro de su margen.» Los avisos van en 94.
     El lunes ya cruzaron una tolerancia. Hoy lo hacemos con apuesta: antes de cada clic, ustedes me dicen qué va a pasar.
     [Entra a ¿Vamos bien? En «Siniestros abiertos que reciben aviso», clic en «Registrar dato». Escribe 79, sin guardar.]
     Voy a escribir 79. El límite ámbar es 80. ¿Cambia el estado del proyecto, sí o no?
@@ -335,16 +351,16 @@ laminas:
   operacion: "Mientras quien da la clase envía el mensaje, avisa por privado al equipo que va a compartir: «Al regresar cruzan su límite frente a todos, tres minutos»."
   guion: |
     [Cambia a la app de Claude, carpeta de demostración. Pega el mensaje y envíalo.]
-    La primera línea, barra verificar, ya viene en su carpeta: le dice a Claude que use la página como persona. Lo demás es lo que quiero que revise hoy.
+    La primera línea, barra verificar, es una skill: instrucciones guardadas en su carpeta, que Claude sigue cada vez que la llaman. Esta le dice que use la página como persona. Lo demás es lo que quiero que revise hoy.
     Vean que no le pido «revisa que funcione». Le digo dónde entrar, qué escribir y qué tres cosas mirar. Es lo mismo que hice yo a mano. Si saben probarlo a mano, saben pedirlo.
     ¿Por qué lo hago en una copia y no en la carpeta del equipo?
     [espera 10 segundos. Respuesta probable: «para no ensuciar lo nuestro». Si nadie contesta: «¿Quieren un 58 falso en su torre?».]
     Exacto: va a escribir un dato falso y a traer Faro encima de lo que haya. En una copia no se pierde nada.
-    [Pasa a la conversación que corriste antes de clase.]
+    [Pasa a la sesión que corriste antes de clase.]
     Tarda de uno a dos minutos, así que no los hago esperar. Esta es la misma petición, de hoy más temprano. Busquen dos cosas: qué probó y qué vio.
     [Lee en voz alta un renglón de la respuesta y enseña una captura.]
     Si Claude contesta que no pudo abrir la página, créanle. Es una buena respuesta: entonces la prueba la hacen ustedes, con los mismos pasos. Eso harán hoy, a mano.
-    [Si falla: enseña solo la conversación de reserva y sigue.]
+    [Si falla: enseña solo la sesión de reserva y sigue.]
 
 # ---------------------------------------------------------------- tus-indicadores 28
 - tipo: actividad
@@ -353,37 +369,39 @@ laminas:
   titulo: "Tus tres indicadores"
   dura: 28
   pasos:
-  - ["Escriban:", "tres fichas en papel, sin abrir Claude."]
+  - ["Escriban:", "**una** ficha completa. De las otras dos, cinco campos."]
   - ["Capturen:", "los tres en la torre. Si no hay dato, queda vacío."]
   - ["Crucen:", "un límite a propósito y miren qué cambia."]
-  usar: "La torre del equipo, el dato que trajeron de tarea y un documento en blanco."
+  usar: "La torre del equipo, el dato de tarea y lo que cada quien acaba de escribir."
   operacion: "Manda la hoja de sala «Tus tres indicadores» ahora, antes de abrir las salas. Todavía no las abras: falta la ficha."
   guion: |
-    Les toca. Tres pasos. El primero es en papel, sin Claude, y es el más importante. Si el límite está mal pensado, la torre va a pintar el color equivocado con mucha seguridad.
+    Les toca. Tres pasos. El primero es en el documento, sin Claude, y es el más importante. Si el límite está mal pensado, la torre va a pintar el color equivocado con mucha seguridad.
     El segundo es captura. El tercero es el divertido.
-    Los indicadores que ya vienen en su torre cuentan. No hay que inventar tres nuevos: elijan, completen o cambien. Y si no se ponen de acuerdo en un límite, Patrocinador decide por hoy y queda pendiente de confirmar con el patrocinador real.
+    Solo uno es obligatorio completo: el que avisa antes. De los otros dos, hoy bastan cinco campos; lo demás es tarea.
+    Los indicadores que ya vienen en su torre cuentan. Elijan, completen o cambien. Y si no se ponen de acuerdo en un límite, Patrocinador decide por hoy y queda pendiente de confirmar con el patrocinador real.
 
 - tipo: tabla
   bloque: tus-indicadores
   min: 2
   titulo: "La ficha: una por indicador"
-  sub: "Dos ejemplos de Faro."
-  columnas: ["La ficha", "Avisos (mejor es más)", "Contactos (mejor es menos)"]
-  anchos: [1.7, 2.2, 2.2]
+  sub: "Dos ejemplos de Faro. Con ● van los cinco campos que bastan para el segundo y el tercero."
+  columnas: ["● Qué medimos", "Avisos", "Contactos"]
+  anchos: [1.75, 2.4, 2.1]
   filas:
-  - ["Partimos de → meta", "0% → 90%", "46% → 30%"]
-  - ["Ámbar · rojo", "Debajo de 80 · de 60", "Arriba de 34 · de 40"]
+  - ["● ¿Qué es mejor?", "Que suba", "Que baje"]
+  - ["Antes → ● Meta", "0% → 90%", "46% → 30%"]
+  - ["● Ámbar · ● Rojo", "Debajo de 80 · de 60", "Arriba de 34 · de 40"]
   - ["Los límites cuentan desde", "Semana 4", "Semana 6"]
-  - ["De dónde sale y quién lo trae", "Bitácora de envíos · PM", "Reporte del call center · Siniestros"]
-  - ["Si se pone rojo pedimos que…", "El director decida si cambia el aviso", "¿Qué pedirían ustedes?"]
+  - ["Fuente y quién lo trae", "Bitácora de envíos · PM", "Call center · Siniestros"]
+  - ["Si se pone rojo…", "El director decida si cambia el aviso", "¿Qué pedirían ustedes?"]
   chat: |
-    La ficha. Copia, pega en tu documento y llena una por indicador:
-    Qué medimos:
-    ¿Mejor es más o mejor es menos?
-    De dónde partimos (si no se medía, escribe «no se medía»):
-    Meta:
-    Ámbar desde:
-    Rojo desde:
+    La ficha. Copia, pega en tu documento y llena una por indicador. El primero, completo. Para los otros dos bastan los cinco renglones con ●.
+    ● Qué medimos:
+    ● ¿Qué es mejor, que suba o que baje?
+    ● Meta:
+    ● Ámbar desde:
+    ● Rojo desde:
+    Cuánto era antes (si no se medía, escribe «no se medía»):
     Los límites cuentan desde la semana:
     Dato de hoy (si no hay, vacío):
     De dónde sale, quién lo trae y qué día:
@@ -391,11 +409,10 @@ laminas:
   chat_a: salas
   operacion: "Pega la ficha, abre las seis salas por 24 minutos y pon el reloj en 10. Los puestos no cambian hasta la tercera ronda."
   guion: |
-    Una ficha por indicador. Miren hacia dónde va cada una. En avisos, mejor es más, y el rojo está abajo. En contactos, mejor es menos, y el rojo está arriba.
-    El tercer renglón confunde, así que va con calma. «Los límites cuentan desde» dice en qué semana la torre empieza a opinar. En Faro los avisos salieron por primera vez en la semana cuatro. Antes, un cero no era mala noticia: todavía no empezaban. Por eso la torre lo deja en gris y no en rojo.
-    Pónganla hoy, cuando nadie está presionado. Moverla después para salir del rojo es hacer trampa.
-    El cuarto renglón: si hoy no hay dato, escriban quién lo trae y qué día.
-    Y el último es el que manda. En contactos lo dejé en blanco. Si se pone rojo, ¿qué pedirían ustedes?
+    Una ficha por indicador. Miren hacia dónde va cada una. En avisos es mejor que suba, y el rojo está abajo. En contactos es mejor que baje, y el rojo está arriba.
+    «Los límites cuentan desde» confunde, así que va con calma. Dice en qué semana la torre empieza a opinar. En Faro los avisos salieron por primera vez en la semana cuatro. Antes, un cero no era mala noticia: todavía no empezaban. Por eso la torre lo deja en gris y no en rojo.
+    Esa semana sale de su plan: cuándo debía verse el primer resultado. Moverla cada vez que sale rojo es hacer trampa.
+    Si hoy no hay dato, escriban quién lo trae y qué día. Y el último es el que manda. En contactos lo dejé en blanco. Si se pone rojo, ¿qué pedirían ustedes?
     [espera 10 segundos. Respuesta probable: «avisar al director». Contesta: «¿Para que decida qué?». Si nadie contesta, sigue.]
     Si no pueden terminar esa frase, cambien de indicador. A sus salas.
 
@@ -403,21 +420,22 @@ laminas:
   bloque: tus-indicadores
   min: 10
   ronda: 1
-  titulo: "Primero en papel"
+  titulo: "Primero, la ficha"
   dura: 10
   pantalla_titulo: "En el documento"
-  pantalla: ["Pega la ficha que está en el chat", "Llenen **una** completa", "De las otras dos: nombre, meta, límites y fuente", "Uno avisa antes, uno confirma después, uno no debe empeorar"]
+  pantalla: ["Cada quien lee el límite que ya escribió. Elijan **tres**", "Uno avisa antes, uno confirma después, uno no debe empeorar", "El que avisa antes, **completo**. Es el obligatorio", "De los otros dos, los cinco campos con ●"]
   equipo_titulo: "Cada quien escribe lo suyo"
-  equipo: ["**Piloto:** qué medimos, meta, y si mejor es más o menos", "**Datos:** de dónde partimos, fuente, quién lo trae y qué día", "**Patrocinador:** el rojo y «si se pone rojo pedimos que…»", "**Reloj:** el ámbar y desde qué semana cuentan los límites"]
-  listo: "una ficha está completa y las otras dos tienen límites y fuente. Un dato vacío se vale."
+  equipo: ["**Piloto:** qué medimos, meta y si es mejor que suba o que baje", "**Datos:** cuánto era antes, fuente, quién lo trae y qué día", "**Patrocinador:** el rojo y «si se pone rojo pedimos que…»", "**Reloj:** el ámbar y desde qué semana cuentan los límites"]
+  listo: "una ficha está completa y las otras dos, con cinco campos."
   chat: |
-    Ronda 1 de 3 · 10 minutos · En papel, sin Claude.
-    Llenen una ficha completa. Después, de las otras dos: nombre, meta, límites y fuente. Cada puesto escribe sus renglones; están en la hoja de sala.
+    Ronda 1 de 3 · 10 minutos · En el documento, sin Claude.
+    Cada quien lee el límite que ya escribió y eligen tres. Obligatorio: el que avisa antes, completo. De los otros dos, los cinco renglones con ●. Cada puesto escribe los suyos; están en la hoja de sala.
     ¿No saben un número? Déjenlo vacío y escriban quién lo tiene.
   chat_a: salas
   operacion: "Minuto 5: «Mitad. Ya debe haber una ficha completa. Lo que no sepan, vacío y con el nombre de quién lo tiene». Minuto 9: «Un minuto. Con una ficha completa ya pueden pasar a la torre»."
   guion: |
     [Quien da la clase visita las salas 1 a 3; operación, las 4 a 6. Primero los equipos C.]
+    [Avisos a las salas. Minuto 5: «Mitad. Ya debe haber una ficha completa. Lo que no sepan, vacío y con el nombre de quién lo tiene». Minuto 9: «Un minuto. Con una ficha completa ya pueden pasar a la torre».]
     [Qué mirar: que los cuatro estén escribiendo, no solo Piloto. Que no sean tres indicadores de actividad, como juntas hechas o documentos entregados. Pregunta: «Si ese número baja a la mitad, ¿el cliente lo nota?».]
     [Si los límites son iguales a la meta: «¿Cuánto se pueden desviar sin llamarle a nadie?».]
     [Si el proyecto tiene una semana de vida: la ficha se llena igual. Dato vacío, quién lo trae y qué día, y los límites cuentan desde la semana en que debería haber resultado. Pregunta: «¿Qué esperan ver a media carrera?».]
@@ -430,23 +448,30 @@ laminas:
   ronda: 2
   titulo: "Ahora en la torre"
   dura: 8
-  pantalla: ["Entra a ¿Vamos bien? y edita o agrega el primero, completo", "«Registrar dato», si lo tienen. Si no, queda gris", "Recarga: ¿sigue ahí?", "Captura los otros dos"]
-  equipo: ["**Datos:** dicta números y fuente", "**Patrocinador:** revisa si mejor es más o menos", "**Reloj:** compara la torre con la ficha y anota lo que falte"]
-  listo: "el primero sigue ahí después de recargar y los otros dos tienen meta y límites."
+  pantalla: ["**Obligatorio:** el que avisa antes, completo, en ¿Vamos bien?", "«Registrar dato», con su fuente. ¿No hay? Queda gris", "Recarga: ¿sigue ahí?", "Los otros dos: qué medimos, qué es mejor, meta, ámbar y rojo"]
+  equipo: ["**Datos:** dicta números y fuente", "**Patrocinador:** revisa si es mejor que suba o que baje", "**Reloj:** compara la torre con la ficha y anota lo que falte", "**¿Nació en rojo?** El rojo no se mueve. Vean el chat"]
+  listo: "el primero sigue ahí después de recargar. Lo que falte, anotado."
   chat: |
     Ronda 2 de 3 · 8 minutos · De la ficha a la torre. Lo escriben ustedes; Claude no hace falta.
-    Primero uno completo. Recarguen y miren si sigue ahí. Luego los otros dos.
+    Obligatorio: el que avisa antes, completo. Recarguen y miren si sigue ahí.
+    Los otros dos, con cinco campos: qué medimos, qué es mejor, meta, ámbar desde y rojo desde. Lo demás es tarea.
     Gris quiere decir «todavía no se puede saber». No es un error.
+
+    ¿Su dato real nació en rojo? El rojo no se mueve. Pregúntense: según el plan, ¿ya debía verse resultado?
+    SÍ · Es verdad y sirve. Terminen la frase «Si se pone rojo pedimos que…».
+    NO · Pongan en «Los límites cuentan desde la semana…» la semana en que el plan espera resultado, y escriban qué valor esperan a media carrera.
   chat_a: salas
   operacion: "Minuto 4: «Mitad. El primero ya debe estar en la torre y seguir ahí después de recargar». Minuto 7: «Un minuto. Guarden lo que esté a medias»."
   guion: |
+    [Avisos a las salas. Minuto 4: «Mitad. El primero ya debe estar en la torre y seguir ahí después de recargar». Minuto 7: «Un minuto. Guarden lo que esté a medias».]
     [Mismas salas. Qué mirar: que la fuente diga un reporte o un sistema, no «el equipo». Que nadie haya inventado un número para llenar el hueco.]
-    [Si el color sale al revés, casi siempre es «mejor es más» o «mejor es menos». Que editen el indicador y lo cambien.]
+    [Si nació en rojo, no muevan el rojo. «Según el plan, ¿ya debía verse resultado?». Si sí, es una buena noticia incómoda: se queda en rojo y terminan «Si se pone rojo pedimos que…». Si no, cambian «Los límites cuentan desde la semana…» a la semana del plan y escriben «Valor que esperamos a media carrera». La torre lo pone en gris y deja escrito que se movió un límite.]
+    [Si el color sale al revés, casi siempre es «¿Qué es mejor?»: que suba o que baje. Que editen el indicador y lo cambien.]
     [Si registran el dato de otra semana, se agrega; el anterior no se pierde. Que miren qué semana dice el formulario antes de guardar.]
     [Si el inicio dice «Dentro de tolerancia» y ningún indicador cuenta todavía, es un verde falso: debería decir que todavía no se puede saber. Que lo anoten; es una buena corrección para la segunda actividad.]
     [Si su dato es una cuenta, como «2 de 5», la torre propone 40%. Que lo confirmen.]
     [Dos minutos atorados, o la torre no guarda: descargan su respaldo, abren la carpeta de rescate y lo traen ahí.]
-    [Si van atrás: uno solo, completo. Con ese hacen la tercera ronda.]
+    [Si van atrás: uno solo, completo. Con ese hacen la tercera ronda; los otros dos son tarea.]
     [Si ya terminaron: el dato de la semana pasada, para que se vea hacia dónde va la línea.]
 
 - tipo: ronda
@@ -455,28 +480,32 @@ laminas:
   ronda: 3
   titulo: "Crucen el límite"
   dura: 6
-  pantalla: ["Di en voz alta: «es prueba». Registra un dato que pase el rojo", "Mira el color, el estado y el inicio", "Regresa el dato real. ¿No había? «Borrar» y «Sí, borrar»", "Otra vez, con otro indicador: ahora maneja el Piloto de la próxima clase"]
+  pantalla: ["Di en voz alta: «es prueba». Registra un dato que pase el rojo", "Mira el color, el estado y el inicio", "Regresa el dato real. ¿No había? Borra el de prueba", "Otra vez, con otro indicador: ahora escribe el Piloto del lunes"]
   equipo: ["**Antes de guardar:** cada quien escribe qué va a cambiar", "**Datos:** cuenta cuántos acertaron", "**Patrocinador:** ¿qué me piden ahora?", "**¿No cambió?** Miren desde qué semana cuentan los límites"]
   listo: "vieron cambiar las tres cosas y no quedó ningún dato de prueba."
   chat: |
     Ronda 3 de 3 · 6 minutos · Crucen el rojo a propósito.
-    Antes de guardar, cada quien escribe qué va a cambiar. Después regresen el dato real; si no había, «Borrar» y «Sí, borrar».
+    Antes de guardar, cada quien escribe qué va a cambiar. Después regresen el dato real.
+    ¿No había dato real? Debajo de la tabla, clic en el nombre del indicador con su número de datos, por ejemplo «Horas extra (1)». Luego «Editar», «Borrar» y «Sí, borrar». Ojo: el «Editar» de la tabla abre el indicador completo, no el dato.
+    ¿Ya estaba en rojo? Al revés: registren uno que lo lleve a verde y miren qué cambia.
     ¿No cambió el color? Miren desde qué semana cuentan los límites: pongan la semana actual, prueben y luego regrésenla.
   chat_a: salas
-  operacion: "Minuto 3: «Mitad. Cambien de manos: ahora maneja el Piloto de la próxima clase, con otro indicador». Minuto 5: «Un minuto. Que no quede ningún dato de prueba. Descarguen el respaldo». Luego cierra las salas."
+  operacion: "Minuto 3: «Mitad. Cambien de manos: ahora escribe el Piloto del lunes, con otro indicador. Pide control remoto en Zoom, o dicta palabra por palabra». Minuto 5: «Un minuto. Que no quede ningún dato de prueba. Descarguen el respaldo». Luego cierra las salas."
   guion: |
+    [Avisos a las salas. Minuto 3: «Mitad. Cambien de manos: ahora escribe el Piloto del lunes, con otro indicador. Pide control remoto en Zoom, o dicta palabra por palabra». Minuto 5: «Un minuto. Que no quede ningún dato de prueba. Descarguen el respaldo».]
     [Deben cambiar tres cosas: el color del indicador, el estado general y la respuesta a ¿vamos bien? Con un indicador basta.]
-    [Si el proyecto ya estaba en rojo, el estado general no cambia y es correcto. Que miren el color del indicador y la cuenta de indicadores en rojo. Pregunta: «¿Qué tendría que pasar para salir de aquí?».]
+    [Si el proyecto ya estaba en rojo, el estado general no cambia y es correcto. Que miren el color del indicador y la cuenta de indicadores en rojo. Si el que eligieron nació en rojo, que registren uno que lo lleve a verde y luego regresen el real. Pregunta: «¿Qué tendría que pasar para salir de aquí?».]
     [Si algo no cambia y los límites ya cuentan: que apunten qué esperaban y qué pasó. Lo corrigen en la segunda actividad.]
     [Si van atrás: una sola vuelta, a mano, y regresan el dato.]
     [Si ya terminaron, el reto: hagan una copia de la carpeta completa, ábranla en la app y manden ahí el mensaje de /verificar que está en el chat. O sin Claude: rompan la torre con un dato y digan qué debió avisar y no avisó. Después lo borran.]
+    [Para borrar un dato: debajo de la tabla, el nombre del indicador con su número de datos, «Editar», «Borrar», «Sí, borrar». El «Editar» de la tabla es del indicador completo; si borraron de más, «Deshacer» está en Inicio.]
 
 - tipo: control
   bloque: tus-indicadores
   min: 1
   puntos:
   - "Uno avisa antes, uno confirma después y uno no debe empeorar"
-  - "Cada uno dice de dónde sale, quién lo trae y cuándo"
+  - "El primero está completo: de dónde sale, quién lo trae y cuándo"
   - "Al pasar el rojo cambiaron color, estado e inicio"
   - "No quedó ningún dato de prueba"
   - "El respaldo está en la carpeta datos"
@@ -529,7 +558,7 @@ laminas:
   operacion: "Reloj de cinco minutos en pantalla. En el minuto 4 escribe en el chat: «Volvemos en un minuto. Ten abierta la torre de tu equipo»."
   guion: |
     Cinco minutos. Apaguen la cámara y párense de la silla. Al volver, tengan abierta la torre de su equipo: la van a usar enseguida.
-    [Silencia tu micrófono. Prepara la pestaña 1: Faro en la semana 6, pantalla ¿Vamos bien? Recargar la regresa a esa semana. Revisa que la pestaña 3, el borrador, también esté en la semana 6.]
+    [Silencia tu micrófono. Prepara la pestaña 1: clic en «Semana 6», arriba, y pantalla ¿Vamos bien? Revisa que la pestaña 3, el borrador, también esté en la semana 6.]
     [Minuto 5: arranca aunque falte gente.]
 
 # ---------------------------------------------------------------- enganan 8
@@ -547,14 +576,14 @@ laminas:
     [Comparte la pestaña 1: Faro, semana 6, ¿Vamos bien? Baja hasta «Siniestros dentro del SLA de 10 días del despacho».]
     De regreso. Ya tienen números con color. Ahora desconfiemos un poco de ellos.
     Este renglón mide al despacho externo que revisa los daños. SLA es el plazo acordado: diez días. En la semana seis va en 41 por ciento.
-    [Clic en «Semana siguiente» para pasar a la 7.]
+    [Arriba, clic en la flecha › para pasar a la semana 7.]
     Semana siete: 41 otra vez. ¿Va estable? Sí o no, en el chat, y en qué se fijaron.
     [espera 20 segundos. Respuesta probable: «sí», o alguien nota el texto pequeño. Si nadie contesta: «Lean la letra más chica del renglón».]
     Lean el texto pequeño: «Dato de la semana 5». No está estable. Nadie midió. El despacho dejó de mandar su reporte y la torre repite el último número que tiene.
     Es la aguja del tanque atorada: marca medio lleno y el coche se apaga.
     [Ve a ¿Quién decide? Señala el asunto «sin dato reciente».]
     La torre lo convierte en un asunto por atender. En Faro la decisión fue exigirle al despacho su reporte semanal, porque no se puede gobernar lo que no se mide.
-    [Si falla: pasa a la pestaña 2 y regresa con «Semana anterior» hasta la 7.]
+    [Si falla: pasa a la pestaña 2 y regresa con la flecha ‹ hasta la 7.]
 
 - tipo: dos
   bloque: enganan
@@ -629,24 +658,24 @@ laminas:
   min: 2
   titulo: "Pide ojos frescos"
   sub: "La crítica la hace un Claude aparte, que no construyó la torre y no la defiende."
-  izquierda: {titulo: "Tú le das", puntos: ["**/critica** en una conversación nueva", "Una captura de **tu** pantalla, guardada en la carpeta datos"]}
+  izquierda: {titulo: "Tú le das", puntos: ["La skill **/critica**, en una sesión nueva", "Una captura de **tu** pantalla, guardada en la carpeta datos"]}
   derecha: {titulo: "Te contesta", puntos: ["¿Se entiende en 30 segundos?", "¿Qué número no creería?", "¿Qué sobra?", "¿Qué pregunta incómoda falta?"]}
-  cierre: "Máximo cinco hallazgos, una sola ronda. Después deciden ustedes."
+  cierre: "Máximo tres hallazgos, una sola ronda. Después deciden ustedes."
   chat: |
-    Para la segunda actividad. Guarden una captura de la vista del patrocinador en la carpeta datos, con el nombre pantalla.png. Luego, en una conversación nueva:
+    Para la segunda actividad. Guarden una captura de la vista del patrocinador en la carpeta datos, con el nombre pantalla.png. Luego, en una sesión nueva:
 
     /critica
 
-    La torre con nuestros datos está en la captura datos/pantalla.png. Critica esa pantalla. Máximo cinco hallazgos, un renglón cada uno.
+    La torre con nuestros datos está en la captura datos/pantalla.png. Critica esa pantalla. Máximo tres hallazgos, un renglón cada uno.
 
     Para tomar la captura: en Windows, tecla Windows + Mayús + S, clic en el aviso que aparece y guardar; en Mac, Comando + Mayús + 4 y queda en el escritorio.
-  operacion: "No abras salas todavía. Confirma que la conversación de reserva está abierta por si la crítica en vivo tarda más de un minuto."
+  operacion: "No abras salas todavía. Confirma que la sesión de reserva está abierta por si la crítica en vivo tarda más de un minuto."
   guion: |
-    [Cambia a la app de Claude, carpeta de demostración. Conversación nueva: pega el mensaje de /critica y envía.]
-    Barra crítica ya viene en su carpeta. Abre la revisión aparte, con un Claude que no participó en la construcción, y le hace las mismas preguntas que ustedes acaban de contestar.
+    [Cambia a la app de Claude, carpeta de demostración. Sesión nueva: pega el mensaje de /critica y envía.]
+    Barra crítica es otra skill, y también viene en su carpeta. Abre la revisión aparte, con un Claude que no participó en la construcción, y le hace las mismas preguntas que ustedes acaban de contestar.
     ¿Por qué aparte? Es como pedirle a un colega que lea tu correo antes de mandarlo: no es más listo que tú, solo no sabe lo que querías decir.
     ¿Y por qué la captura? Lo que ustedes escriben en la torre vive en su navegador. Claude abre el archivo y puede encontrarlo vacío. Con la captura ve lo mismo que ustedes.
-    [Pasa a la conversación que corriste antes de clase. Lee el primer hallazgo en voz alta.]
+    [Pasa a la sesión que corriste antes de clase. Lee el primer hallazgo en voz alta.]
     ¿Se parece a lo que escribieron en el chat?
     [espera 5 segundos. Respuesta probable: «sí, en parte». Señala uno que el grupo vio y Claude no, o al revés. Si nadie contesta, sigue.]
     Ustedes ven unas cosas y él ve otras. Por eso primero critica una persona y después Claude.
@@ -683,7 +712,7 @@ laminas:
   operacion: "Manda la hoja de sala «Critica y corrige». Ahora se cambian las visitas: quien da la clase va a las salas 4 a 6 y operación a las 1 a 3."
   guion: |
     Segunda actividad, 26 minutos, tres rondas. Piloto manda la crítica apenas abran las salas, porque Claude tarda cerca de un minuto. Mientras trabaja, nadie mira su respuesta: cada quien lee la pantalla y apuesta un problema. Si leen su lista antes, solo van a ver lo que él vio.
-    Después eligen dos cosas y las corrigen. Hoy maneja la segunda corrección quien será Piloto el lunes.
+    Después eligen dos cosas y las corrigen. Aquí también cambian las manos: a la mitad de cada ronda con Claude escribe otra persona.
     Reloj tiene una tarea especial: cuando alguien proponga una tercera corrección, dice «dos».
     Antes de irse, les enseño cómo se pide una corrección para que salga a la primera.
 
@@ -698,7 +727,7 @@ laminas:
     Encuentra la causa, corrígela y pruébala tú antes de avisarme. Contéstame en máximo cinco renglones: qué cambiaste y qué probaste.
 
     **Ejemplo:** Esperaba ver las quejas en la vista del patrocinador y pasó que solo salen cuatro indicadores. Lo hice así: semana 6, ¿Quién decide?, Ver como patrocinador.
-  recuerda: "si falla dos veces, abre una conversación nueva, cuenta qué esperabas y qué pasó."
+  recuerda: "si falla dos veces, abre una sesión nueva, cuenta qué esperabas y qué pasó."
   chat: |
     Para corregir la pantalla. Un hallazgo por mensaje; llenen los corchetes:
 
@@ -710,7 +739,7 @@ laminas:
     Compárenlo con decir «no sirve, arréglalo». Aquí van tres datos: qué esperaba, qué pasó y cómo llegué ahí.
     El ejemplo es lo que encontramos en Faro hace cinco minutos. No dice cómo arreglarlo, porque eso lo averigua Claude. Dice qué vio una persona y por dónde entró, para que él llegue al mismo lugar.
     La penúltima frase es el hábito de hoy: pruébala tú antes de avisarme. Y la última les ahorra leer dos pantallas de texto.
-    Si la segunda vez tampoco queda, no insistan en la misma conversación. Abran una nueva y cuenten otra vez qué esperaban y qué pasó. A sus salas.
+    Si la segunda vez tampoco queda, no insistan en la misma sesión. Abran una nueva y cuenten otra vez qué esperaban y qué pasó. A sus salas.
 
 - tipo: ronda
   bloque: critica
@@ -718,27 +747,29 @@ laminas:
   ronda: 1
   titulo: "Ustedes y Claude, por separado"
   dura: 7
-  pantalla: ["Captura la vista del patrocinador o el inicio", "Guárdala en la carpeta datos como pantalla.png y súbela al chat de la sala", "Conversación nueva: manda el mensaje de /critica. No leas la respuesta"]
-  equipo: ["Lean la captura 30 segundos en silencio", "Cada quien escribe **un** problema", "**Patrocinador:** además, su pregunta incómoda", "**Minuto 3:** comparen con la lista de Claude y elijan **dos**"]
+  pantalla: ["Captura la vista del patrocinador o el inicio", "Guárdala en la carpeta datos como pantalla.png y súbela al chat de la sala", "Sesión nueva: manda el mensaje de /critica. No leas la respuesta"]
+  equipo: ["Lean la captura 30 segundos en silencio", "Cada quien escribe **un** problema", "**Patrocinador:** además, su pregunta incómoda", "**Minuto 3:** escribe otra persona. Lee a Claude en voz alta y eligen **dos**"]
   listo: "hay dos hallazgos escritos y, junto a cada uno, si es de dato o de pantalla."
   chat: |
     Ronda 1 de 3 · 7 minutos · Captura, crítica y apuesta.
-    Piloto: captura de la vista del patrocinador o del inicio, a la carpeta datos como pantalla.png. En una conversación nueva, manda:
+    Piloto: captura de la vista del patrocinador o del inicio, a la carpeta datos como pantalla.png. En una sesión nueva, manda:
 
     /critica
 
-    La torre con nuestros datos está en la captura datos/pantalla.png. Critica esa pantalla. Máximo cinco hallazgos, un renglón cada uno.
+    La torre con nuestros datos está en la captura datos/pantalla.png. Critica esa pantalla. Máximo tres hallazgos, un renglón cada uno.
 
     Mientras contesta, cada quien escribe un problema. No miren la respuesta hasta el minuto 3.
+    Minuto 3: escribe otra persona. Lee la respuesta en voz alta, eligen dos y, si algo no se entiende, ella le pregunta a Claude.
   chat_a: salas
-  operacion: "Minuto 3: «Ya pueden leer a Claude. Compárenlo con lo suyo y elijan dos». Minuto 6: «Un minuto. Reloj, escribe los dos elegidos»."
+  operacion: "Minuto 3: «Ya pueden leer a Claude. Ahora escribe otra persona: pide control remoto en Zoom, o dicta. Comparen y elijan dos». Minuto 6: «Un minuto. Reloj, escribe los dos elegidos»."
   guion: |
     [Quien da la clase visita ahora las salas 4 a 6; operación, las 1 a 3. Primero los equipos que pusieron dos o menos en la lista de control.]
-    [Qué mirar: que cada quien haya escrito su problema antes de leer a Claude. Pregunta: «¿Qué vieron ustedes?». Si quieren corregir los cinco: «¿Cuáles dos cambian una decisión?».]
-    [Si Claude dice que ve la torre vacía o que no encuentra la captura: arrastren la imagen a la conversación y pidan la crítica otra vez.]
+    [Avisos a las salas. Minuto 3: «Ya pueden leer a Claude. Ahora escribe otra persona: pide control remoto en Zoom, o dicta. Comparen y elijan dos». Minuto 6: «Un minuto. Reloj, escribe los dos elegidos».]
+    [Qué mirar: que cada quien haya escrito su problema antes de leer a Claude. Pregunta: «¿Qué vieron ustedes?». Si quieren corregir los tres: «¿Cuáles dos cambian una decisión?».]
+    [Si Claude dice que ve la torre vacía o que no encuentra la captura: arrastren la imagen a la sesión y pidan la crítica otra vez.]
     [Si Claude no contesta o se acabó el uso de la cuenta: la crítica la hace el equipo, con las cuatro preguntas de la lámina «Pide ojos frescos».]
     [Si van atrás: eligen un solo hallazgo, de los suyos.]
-    [Si ya terminaron: ¿cuál de los cinco hallazgos descartarían y por qué? Que escriban la razón.]
+    [Si ya terminaron: ¿cuál de los tres hallazgos descartarían y por qué? Que escriban la razón.]
 
 - tipo: ronda
   bloque: critica
@@ -746,7 +777,7 @@ laminas:
   ronda: 2
   titulo: "Dos correcciones, una a la vez"
   dura: 10
-  pantalla: ["Respaldo a la carpeta datos", "Lo que sea **dato**: a mano, en la torre", "Lo que sea **pantalla**: mensaje «Esperaba… y pasó…»", "La segunda la maneja el Piloto de la próxima clase"]
+  pantalla: ["Respaldo a la carpeta datos", "Lo que sea **dato**: a mano, en la torre", "Lo que sea **pantalla**: mensaje «Esperaba… y pasó…»", "La segunda la escribe el Piloto del lunes"]
   equipo: ["**Datos:** escribe quién trae el próximo dato y qué día", "**Patrocinador:** contesta su pregunta incómoda en una frase", "**Reloj:** escribe qué probó Claude en cada corrección"]
   listo: "una corrección ya se ve en la torre y la otra se ve o quedó anotada."
   chat: |
@@ -754,13 +785,14 @@ laminas:
     Primero, respaldo a la carpeta datos. Lo que sea dato, a mano. Lo que sea pantalla, a Claude con «Esperaba… y pasó…».
     Cada corrección tarda de 2 a 4 minutos. Elijan cambios chicos.
   chat_a: salas
-  operacion: "Minuto 5: «Mitad. La primera ya debe estar pedida o hecha. La segunda la maneja el Piloto de la próxima clase». Minuto 9: «Un minuto. No pidan nada nuevo: lo que falte se anota»."
+  operacion: "Minuto 5: «Mitad. La primera ya debe estar pedida o hecha. Cambien de manos: la segunda la escribe el Piloto del lunes». Minuto 9: «Un minuto. No pidan nada nuevo: lo que falte se anota»."
   guion: |
+    [Avisos a las salas. Minuto 5: «Mitad. La primera ya debe estar pedida o hecha. Cambien de manos: la segunda la escribe el Piloto del lunes». Minuto 9: «Un minuto. No pidan nada nuevo: lo que falte se anota».]
     [Qué mirar: mensajes vagos, como «mejora el diseño». Pregunta: «¿Qué esperabas ver y qué viste?». Si cambian la meta para salir del rojo: «¿Quién aprobó ese cambio?».]
     [Mientras Claude trabaja nadie espera: Datos, Patrocinador y Reloj tienen algo que escribir. Pide verlo.]
     [Si van atrás: una sola corrección, de dato, hecha a mano. Cuenta completa.]
     [Si algo se rompió: escriban /rewind para volver al punto anterior. Si en dos minutos no regresa, carpeta de rescate con su respaldo.]
-    [Si ya terminaron, el reto: pidan a Claude que guarde en MEMORIA.md la regla que habría evitado el error, abran una conversación nueva y pregúntenle cuál es.]
+    [Si ya terminaron, el reto: pidan a Claude que guarde en MEMORIA.md la regla que habría evitado el error, abran una sesión nueva y pregúntenle cuál es.]
 
 - tipo: ronda
   bloque: critica
@@ -778,6 +810,7 @@ laminas:
   chat_a: salas
   operacion: "Minuto 3: «Mitad. Respaldo a la carpeta datos y escriban su frase». Minuto 5: «Un minuto y regresamos». Cierra las salas. Si van tarde, avisa que se salta el micro abierto."
   guion: |
+    [Avisos a las salas. Minuto 3: «Mitad. Respaldo a la carpeta datos y escriban su frase». Minuto 5: «Un minuto y regresamos».]
     [Una corrección puede arreglar una cosa y descomponer otra. Por eso vuelven a mirar la pantalla completa.]
     [Qué mirar: que el dato real haya regresado. Es lo que más se olvida.]
     [Si Claude sigue trabajando o no quedó la segunda: usen esta ronda para terminarla. La prueba del límite solo hace falta si tocaron un indicador.]
@@ -841,24 +874,28 @@ laminas:
   min: 2
   titulo: "Tarea: 30 minutos antes del lunes"
   tarjetas:
-  - ["Datos de dos semanas", "O los que haya. Si falta, quién lo trae y la fecha del primero. **15 min**"]
-  - ["Tres cosas que podrían salir mal", "En su proyecto, una línea cada una. **10 min**"]
+  - ["Entre todos: los datos", "Dos semanas, o las que haya, y los campos que faltan. **12 min**"]
+  - ["Cada quien: tu mensaje a Claude", "Tres cosas que podrían salir mal. Le cuentas una y pegas su pregunta. **13 min**"]
   - ["Entrega de la torre", "Carpeta completa, con el respaldo de hoy, al siguiente Piloto. **5 min**"]
   cierre: "Lunes 25: **¿Qué viene?** Otra persona maneja Claude."
   chat: |
-    Tarea para el lunes 25, 30 minutos por equipo:
-    1. Datos, 15 min: dos semanas de datos en sus tres indicadores, con su fuente. ¿El proyecto apenas empieza? Los que haya. Lo que falte lleva quién lo trae y la fecha del primer dato. No inventen ninguno. Si ya los saben, sumen en ¿Vamos bien? cuánto llevan de su primera entrega y cuánto han gastado.
-    2. Riesgos, 10 min: tres cosas que podrían salir mal en el proyecto, una línea cada una.
+    Tarea para el lunes 25, 30 minutos:
+    1. Entre todos, 12 min: dos semanas de datos en sus tres indicadores, con su fuente, y los campos que faltan de los otros dos. ¿El proyecto apenas empieza? Los que haya. Lo que falte lleva quién lo trae y la fecha del primer dato. No inventen ninguno. Si ya los saben, sumen en ¿Vamos bien? cuánto llevan de su primera entrega y cuánto han gastado.
+    2. Cada persona, 13 min:
+       a. Escribe tres cosas que podrían salir mal en el proyecto, una línea cada una.
+       b. Escoge una y cuéntasela a Claude con tus palabras. Dile de qué trata el proyecto, qué te preocupa y termina así: «Hazme una sola pregunta que no me haya hecho». Sin nombres de personas ni de clientes.
+       c. Pega en el grupo de tu equipo tu mensaje, su pregunta y cómo quedó tu línea después de leerla.
+       Sirve cualquier sesión nueva de Claude; no hace falta la carpeta. ¿No tienes cuenta? Conéctate cinco minutos con alguien de tu equipo y escribe tú.
     3. Entrega de la torre, 5 min:
        a. Quien la tuvo pone el respaldo en la carpeta datos, comprime la carpeta completa y la manda.
        b. Quien será Piloto el lunes la descomprime y la abre en la app de Claude.
        c. Abre torre.html, trae el respaldo en Datos y comprueba que se ve el nombre del proyecto.
     Primero los datos y al final la entrega, para que viaje lo último.
-  operacion: "Pega la tarea y nombra por equipo a quien recibe la carpeta. Si a un equipo le falta Piloto para el lunes, que lo decida antes de salir."
+  operacion: "Pega la tarea y nombra por equipo a quien recibe la carpeta. El domingo pregunta a cada Reloj cuántos mensajes propios hay en el grupo de su equipo: debe haber uno por persona. Si a un equipo le falta Piloto para el lunes, que lo decida antes de salir."
   guion: |
     Tres cosas, media hora en total, antes del lunes 25. Todo está en el chat.
-    Primera: dos semanas de datos en sus tres indicadores. Si su proyecto apenas empieza, los que haya. Lo que falte lleva el nombre de quién lo trae y la fecha del primero. Y si ya lo saben, cuánto llevan de su primera entrega y cuánto han gastado.
-    Segunda: tres cosas que podrían salir mal. Una línea cada una, sin tabla ni calificación. Escriban las que de verdad les quitan el sueño: el lunes esa lista es la materia prima.
+    Primera, entre todos: dos semanas de datos en sus tres indicadores, o los que haya, y los campos que hoy quedaron vacíos. Lo que falte lleva el nombre de quién lo trae y la fecha del primero.
+    Segunda, y esta es de cada persona: escribe tres cosas que podrían salir mal. Las que de verdad te quitan el sueño. Luego escoge una y cuéntasela tú a Claude, con tus palabras, y pídele una sola pregunta que no te hayas hecho. Pega en el grupo del equipo tu mensaje y su pregunta. Hoy escribió Claude con Piloto; de aquí al lunes, le escriben todos.
     Tercera: la entrega. Quien hoy fue Piloto manda la carpeta completa, con el respaldo adentro. Quien la recibe la abre y comprueba que dice el nombre de su proyecto. No lo dejen para el lunes en la noche.
     ¿Quién la recibe en su equipo? Escriban el nombre en el chat antes de irse.
     [espera 15 segundos y nombra a los equipos que falten]

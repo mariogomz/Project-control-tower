@@ -1,18 +1,18 @@
 # Sesión 5: ¿Quién decide?
 
-Al terminar: una petición con fecha, opciones con letra y recomendación; otra persona entiende la vista del patrocinador en 30 segundos.
+Al terminar: una petición con semana límite, opciones con letra y recomendación; otra persona entiende la vista del patrocinador en 30 segundos.
 
 ## Antes de clase
 
-1. Pestaña 1, la torre del curso (la de demostraciones). En «Ver el ejemplo de Faro», clic en «Semana 6», escribe tu nombre y «Traer». Déjala en Inicio: es para la petición de Faro. Después de esa demo, pásala a la semana 12 con el botón de arriba, para «Verde que no es verde».
-2. Pestaña 2, torre-borrador.html, el primer borrador de la torre. Trae Faro, avanza a la semana 12 y déjala en «Ver como patrocinador». No la recargues: al recargar vuelve a la semana 6.
+1. Pestaña 1, la torre del curso: torre-del-curso.html, en la carpeta entrega-modulo4. En «Ver el ejemplo de Faro», clic en «Semana 6», escribe tu nombre y «Traer». Déjala en Inicio: es para la petición de Faro. Después de esa demo, pásala a la semana 12 con el botón de arriba, para «Verde que no es verde».
+2. Pestaña 2, el primer borrador: torre-borrador.html, en la misma carpeta. Trae Faro, avanza a la semana 12 y en ¿Quién decide? da clic en «Ver como patrocinador». Déjala ahí. No la recargues: al recargar vuelve a la semana 6.
 3. App de Claude, pestaña Code: una copia de la carpeta de arranque donde torre.html sea ese primer borrador. Es para la demo «¿Qué te faltaba saber?».
-4. Conversación de reserva en esa misma copia: antes de clase manda los tres mensajes de la lámina «En la sesión nueva, tres mensajes», con el caso de las quejas, y déjala abierta con la respuesta. Si en vivo tarda más de un minuto, enseñas esa.
-5. Archivo de texto aparte con la petición de Faro (viene completa en la lámina «La petición entra a la torre») y con los tres mensajes de la demo. Así solo copias y pegas.
+4. Sesión de reserva en esa misma copia: antes de clase manda los tres mensajes de la lámina «En la sesión nueva, tres mensajes», con el caso de las quejas, y déjala abierta con la respuesta. Si en vivo tarda más de un minuto, enseñas esa.
+5. Archivo de texto aparte con la petición de Faro (viene completa en la lámina «La petición entra a la torre») y con los tres mensajes de la demo. Así solo copias y pegas. Ten abiertas también las tres imágenes M4-S5 de la carpeta reserva.
 6. Tres enlaces probados desde otra computadora: la carpeta de rescate de la Sesión 5, las hojas de sala y el documento del grupo, con una hoja por equipo y permiso para escribir.
-7. Zoom: seis salas con los equipos de siempre. Activa que cada persona pueda elegir su sala; hoy se cambian dos veces. [Comprobar antes de clase: que un participante puede cambiarse solo.] Si no se puede, operación mueve a la gente con la lista de la lámina «Un lector nuevo».
+7. Zoom: seis salas con los equipos de siempre. Activa que cada persona pueda elegir su sala; hoy los equipos 2, 4 y 6 van dos veces a la sala de otro equipo, siempre la misma. Pruébalo con el paso 10 de ENSAYO.md. Si no se puede, operación los mueve.
 8. Lista de Pilotos: quién recibió la torre el miércoles (es Piloto hoy) y a quién se la entrega para el miércoles 3. Si el Piloto de hoy faltó a la sesión pasada, trabaja en pareja con el anterior.
-9. Ensaya una vez cómo sale la vista del patrocinador: ¿Quién decide?, «Imprimir» y guardar como PDF. [Comprobar antes de clase: si una página compartida se abre desde otra cuenta.] Mientras no esté comprobado, a los equipos se les dice foto o PDF.
+9. Ensaya una vez cómo sale la vista del patrocinador: ¿Quién decide?, «Imprimir», «Guardar como PDF» y «Volver». Los equipos la mandan esta noche, a la 1:55. A los equipos se les dice foto o PDF: funciona siempre. La página compartida se ofrece solo si salió bien el paso 11 de ENSAYO.md.
 
 
 ## Las cuatro preguntas · 5 min
@@ -28,11 +28,10 @@ Buenas noches. Qué gusto verlos. Vayan entrando y siéntense con su equipo. Qui
 
 `0:00:30` · 1.5 min
 
-Vamos a empezar por algo que a todos nos pasó. Piensen en una decisión de trabajo que esperaron demasiado: un presupuesto, una firma, un sí o un no. Escríbanla en el chat, sin nombres. Qué era y cuánto esperaron.
-[espera 40 segundos en silencio; lee dos en voz alta]
-[Respuesta probable: «la firma de un contrato, un mes». Si nadie escribe, di: «Un ejemplo común: el proveedor ya está elegido y nadie lo autoriza». Y espera otros 20 segundos.]
-¿Cuántas de esas decisiones alguien las pidió con claridad? No «les comento que vamos tarde», sino «necesito que elijas, para el jueves».
-[espera 5 segundos]
+Piensen en una decisión de trabajo que esperaron demasiado: un presupuesto, una firma, un sí o un no. Escríbanla en el chat, sin nombres.
+[espera 25 segundos en silencio; lee dos en voz alta]
+[Respuesta probable: «la firma de un contrato, un mes». Si nadie escribe, di: «Un ejemplo común: el proveedor ya está elegido y nadie lo autoriza».]
+¿Cuántas de esas alguien las pidió con claridad? No «les comento que vamos tarde», sino «necesito que elijas, para esta semana».
 Muchas veces la decisión llega tarde porque nadie la pidió bien. De eso se trata hoy.
 
 OPERACIÓN: Pega el mensaje a las 7:30. Contesta a cada AYUDA con el enlace de la carpeta de rescate. Regla: si en dos minutos no abrió, se usa la carpeta de rescate con el último respaldo del equipo.
@@ -42,7 +41,7 @@ PEGAR EN EL CHAT:
 ¿Qué decisión de trabajo esperaste de más? Qué era y cuánto esperaste. Sin nombres.
 
 Piloto de hoy (quien recibió la torre el miércoles): ábrela ahora. ¿Arriba se ve el nombre de su proyecto?
-· Si no se ve: entra a Datos, clic en «Abrir archivo» y elige el respaldo que te mandaron.
+· Si no se ve: entra a Datos, clic en «Traer un archivo», elige el respaldo que te mandaron y confirma con «Sí, traerlo». En la torre que construyeron, el botón puede decir algo parecido.
 · Si no abre: escribe AYUDA y el número de tu equipo.
 
 ### 3. Hoy encendemos la cuarta pregunta
@@ -100,15 +99,15 @@ PEGAR EN EL CHAT:
 
 `0:06:30` · 3.5 min
 
-Ahora la pregunta de la sesión pasada, con la torre de verdad en pantalla. Necesito dos equipos. Un minuto y medio cada uno. Compartan su pantalla de cambios y díganme tres cosas: qué cambió, quién lo decidió y qué parte del acta se movió.
+Ahora la pregunta de la sesión pasada, con su torre en pantalla. Necesito dos equipos, poco más de un minuto cada uno. Compartan su pantalla de cambios y díganme tres cosas: qué cambió, quién lo decidió y qué parte del acta se movió.
 [espera; si nadie levanta la mano, elige a un equipo que haya puesto 2 en el chat y a otro que haya puesto 3]
-[Primer equipo: 90 segundos. Corta con amabilidad: «Gracias, ahí lo dejamos».]
+[Primer equipo: 75 segundos. Corta con amabilidad: «Gracias, ahí lo dejamos».]
 [Escucha si dicen quién decidió. Si dicen «se decidió», pregunta: «¿Quién? Dame un puesto, no un comité».]
-[Segundo equipo: 90 segundos.]
+[Segundo equipo: 75 segundos.]
 [Si un equipo no puede compartir pantalla, que lo cuente de palabra.]
-Fíjense en lo que preguntamos siempre: quién. Un cambio sin una persona que lo decidió no es un cambio. Es algo que pasó. Con eso entramos al tema de hoy.
+Siempre preguntamos lo mismo: quién. Un cambio sin una persona que lo decidió no es un cambio. Es algo que pasó.
 
-OPERACIÓN: Mientras hablan los dos equipos, ayuda por mensaje directo a los Pilotos que escribieron AYUDA. Lleva el reloj: 90 segundos por equipo.
+OPERACIÓN: Mientras hablan los dos equipos, ayuda por mensaje directo a los Pilotos que escribieron AYUDA. Lleva el reloj: 75 segundos por equipo.
 
 PEGAR EN EL CHAT:
 Piloto: escribe el número de tu equipo y «lista» cuando veas el nombre de su proyecto en la torre. Si no lo ves, escribe AYUDA.
@@ -133,8 +132,8 @@ Eres la Dirección de Experiencia del Cliente de Faro y abres esta pantalla. ¿Q
 
 `0:11:30` · 1 min
 
-Esta es la pantalla que contesta quién decide. La parte de arriba está vacía. Y miren el primer renglón de abajo: se cumplió la condición de corte que el propio equipo firmó en su acta. Otro asunto lleva en rojo desde la semana cuatro. Nadie levantó la mano.
-[Señala el primer renglón de «Lo que se salió de su margen»: «Se cumplió una condición de corte».]
+Esta es la pantalla que contesta quién decide. La parte de arriba está vacía. Y miren el primer renglón de abajo, los avisos. Lleva en rojo desde la semana cuatro. Y ahí mismo dice que se cumplió la condición de corte que el propio equipo firmó en su acta. Nadie levantó la mano.
+[Señala el primer renglón de «Lo que se salió de su margen» y, dentro, la frase «Se cumplió una condición de corte».]
 ¿Les suena? El reporte sale puntual cada viernes, con el rojo bien pintado. Todos lo vieron. Todos supusieron que alguien más estaba en eso. Un reporte informa. Una petición le pone nombre y fecha a la respuesta.
 
 ### 11. Una petición trae cinco cosas
@@ -143,9 +142,9 @@ Esta es la pantalla que contesta quién decide. La parte de arriba está vacía.
 
 Piensen en un buen mesero. El malo llega y dice: «Tenemos un problema en la cocina». Y se queda parado. El bueno dice: «Se acabó el pescado. Le puedo traer pollo ahora, o pescado en cuarenta minutos. Yo le recomiendo el pollo. ¿Qué le traigo?». Es la misma mala noticia. Con el segundo contestas en cinco segundos.
 Eso es una petición. Lo que pido va con signos de interrogación, y las opciones, con letra.
-Dos detalles que casi siempre faltan. Uno: «no hacer nada» también es una opción, y tiene costo. Si no lo escribes, el patrocinador cree que esperar es gratis. Dos: la fecha. No es «lo antes posible». Es un día, y va dentro de la pregunta.
+Dos detalles que casi siempre faltan. Uno: «no hacer nada» también es una opción, y tiene costo. Si no lo escribes, el patrocinador cree que esperar es gratis. Dos: para cuándo. No es «lo antes posible». Es una semana, y va dentro de la pregunta.
 ¿Cuál de las cinco creen que falta más en su trabajo? Un número en el chat, del uno al cinco.
-[espera 15 segundos; respuesta probable: 3 o 4. Si nadie contesta, di: «Les propongo una: la fecha. Búsquenla en el último correo que mandaron»]
+[espera 15 segundos; respuesta probable: 3 o 4. Si nadie contesta, di: «Les propongo una: para cuándo. Búsquenlo en el último correo que mandaron»]
 Bien. Vamos a escribir la de Faro entre todos.
 
 ### 12. Escriban la petición de Faro
@@ -166,7 +165,7 @@ OPERACIÓN: Pega el molde antes de que empiece el reloj. Lleva dos minutos y avi
 PEGAR EN EL CHAT:
 Completa y espera la señal para enviar:
 
-¿Autorizas ___ antes del ___?
+¿Autorizas ___ antes de que cierre la semana ___?
 A. No hacer nada: ___
 B. Cambiar el aviso: ___
 C. Parar aquí: ___
@@ -177,32 +176,32 @@ Recomiendo ___ porque ___
 `0:17:30` · 3 min
 
 [Pestaña 1: torre del curso, Faro, semana 6. Clic en ¿Quién decide? y luego en Pedir una decisión, el botón verde de arriba.]
-La torre ya puso a quién y para qué semana, porque salen del acta. Voy a guardar sin escribir nada.
+A quién y para qué semana ya vienen puestos. Voy a guardar sin escribir nada.
 [Clic en Guardar. Debe verse «Falta este dato».]
 No me deja. Una petición a medias no entra.
 [Copia y pega el modelo que está abajo, en tres partes: la pregunta en el primer campo; las opciones, un renglón cada una y sin letra; la recomendación.]
 [Clic en Guardar. En «Lo que pido» deben verse las opciones con A, B y C. Clic en Ver como patrocinador.]
-Esto ve la Dirección. Lo primero ya no es el problema: es la pregunta. Debajo, tres letras y lo que recomendamos. La primera es la más honesta: no hacer nada también cuesta. El pronóstico ya va en 500 mil y las llamadas casi no bajan.
+Esto ve la Dirección. Lo primero ya no es el problema: es la pregunta. Debajo, tres letras y lo que recomendamos. La A es la más honesta: no hacer nada también cuesta.
 ¿Cambió el color?
 [espera 5 segundos; respuesta probable: «no». Si nadie contesta, señala «Fuera de tolerancia»]
-Sigue en rojo. Pedir no arregla el número. Ahora alguien tiene que contestar, y tiene fecha.
-[Clic en Volver y luego en Inicio. En ¿Quién decide? debe verse «1 petición espera respuesta. 9 asuntos críticos siguen sin petición.» si la petición se apoya en el indicador de avisos.]
-Y una petición no tapa lo demás. Los otros asuntos críticos siguen contados.
-[Ve a Datos, Historial, y clic en Deshacer en «Agregó la petición».]
-[Si falla: comparte las imágenes de reserva M4-S5-peticion-guardada.png y M4-S5-inicio-con-peticion.png, y pasa a la siguiente lámina.]
+Sigue en rojo. Pedir no arregla el número. Pero ahora alguien tiene que contestar, y sabe para cuándo.
+[Clic en Volver y luego en Inicio. En ¿Quién decide? debe verse «1 petición espera respuesta. 7 asuntos críticos siguen sin petición.» si la petición se apoya en el indicador de avisos.]
+Y una petición no tapa lo demás. Los otros siete siguen contados.
+[Más tarde, al abrir las salas: Datos, Historial, y clic en Deshacer en «Agregó la petición».]
+[Si falla: comparte, de la carpeta reserva, M4-S5-peticion-guardada.png y M4-S5-inicio-con-peticion.png, y pasa a la siguiente lámina.]
 
 OPERACIÓN: Pega el modelo cuando la petición ya esté guardada en pantalla, no antes. Les sirve de ejemplo en su sala.
 
 PEGAR EN EL CHAT:
 Así quedó la petición de Faro:
 
-¿Autorizas, antes del viernes de la semana 7, cambiar el aviso para que diga fecha estimada y siguiente paso?
+¿Autorizas, antes de que cierre la semana 7, cambiar el aviso para que diga fecha estimada y siguiente paso?
 
 No hacer nada: el pronóstico ya va en 500 mil y las llamadas casi no bajan.
 Cambiar el aviso: 520 mil y avisos completos en la semana 11.
 Parar aquí: se deja de gastar y los clientes siguen llamando.
 
-Cambiar el aviso, porque con los primeros datos de la prueba las llamadas bajan 31%; con el aviso de hoy, 9%.
+Cambiar el aviso, porque con los primeros datos de la prueba las llamadas bajan casi un tercio; con el aviso de hoy, 9%.
 
 ### 14. Semana 7: ya se decidió
 
@@ -230,7 +229,7 @@ Abran la hoja que está en el chat y entren.
 
 OPERACIÓN: Treinta segundos antes de abrir, arrastra al chat la hoja de sala «Pide una decisión y ensaya la respuesta». Pega el mensaje con los dos enlaces y abre las seis salas por 25 minutos.
 Visitas: quien da la clase, salas 1 a 3; tú, salas 4 a 6. Un minuto por sala.
-Con las salas abiertas, quien da la clase pasa la pestaña 1 a la semana 12.
+Con las salas abiertas, quien da la clase deshace la petición de Faro en la pestaña 1 y la pasa a la semana 12.
 
 PEGAR EN EL CHAT:
 Pide una decisión y ensaya la respuesta · escojan su ruta
@@ -238,46 +237,49 @@ Pide una decisión y ensaya la respuesta · escojan su ruta
 · Si van atrás: la petición escrita en el documento, aunque no entre hoy a la torre.
 · Si ya terminaron: una segunda petición, la que su patrocinador no querría recibir. O la tarjeta: un arreglo, el que más estorba.
 
-Hoja de su equipo: [enlace al documento del grupo]
+Para compartir su petición: escríbanla aquí, en el chat, con el nombre de su equipo
 Si se atoran: 1) lean la hoja de sala; 2) pregúntenle a Claude «¿qué me falta?»; 3) pidan ayuda en Zoom.
-Dos minutos atorados: carpeta de rescate con el respaldo de su equipo: [enlace a la carpeta de rescate]
+Dos minutos atorados: carpeta de rescate con el respaldo de su equipo: escribe AYUDA y te la mandamos por mensaje directo
 La carpeta de rescate no trae su tarjeta propia. No la rehagan hoy: para pedir una decisión no hace falta.
 
 ### 16. Escriban la petición
 
 `0:23:30` · 8 min
 
-Arranca la ronda uno. Primero escriban en el documento, no en la torre. Es más fácil discutir sobre una hoja.
+Arranca la ronda uno. Primero escriban en el documento, no en la torre. Es más fácil discutir sobre una hoja. A la mitad cambia quien escribe.
+[Operación avisa. Minuto 4: «Mitad de la ronda 1. Cambia quien escribe. Ya deberían tener qué piden y a quién». Minuto 7: «Un minuto. Escriban la recomendación, aunque no todos estén de acuerdo».]
 [Qué mirar: si la petición es una pregunta. Si dice «informar que…», pregunta: «¿Y qué quieres que haga?».]
 [Si las opciones son la misma con otras palabras, pregunta: «¿Cuánto cuesta cada una?».]
 [Si no tienen el costo: que escriban «por confirmar» y quién lo consigue. No se inventa un número.]
 [Si abrieron en rojo y se desaniman: «¿Qué tendría que pasar para salir de rojo?». La respuesta suele ser la petición.]
 [Si a un equipo le falta la pantalla: Piloto abre una sesión nueva en Code y envía /construir decidir. En nuestras pruebas una parte tardó entre 5 y 10 minutos. Si no terminó al empezar la ronda 2, pasan a la carpeta de rescate con su respaldo.]
 
-OPERACIÓN: Minuto 4, anuncio: «Mitad de la ronda 1. Ya deberían tener qué piden y a quién».
+OPERACIÓN: Minuto 4, anuncio: «Mitad de la ronda 1. Cambia quien escribe. Ya deberían tener qué piden y a quién».
 Minuto 7, anuncio: «Un minuto. Escriban la recomendación, aunque no todos estén de acuerdo».
 
 ANUNCIO A TODAS LAS SALAS:
-Ronda 1, 8 minutos. Escriban la petición en su hoja del documento: una pregunta con fecha, tres opciones con letra y una recomendación.
+Ronda 1, 8 minutos. Escriban la petición en su hoja del documento: una pregunta con semana límite, tres opciones con letra y una recomendación.
 
 ### 17. Guárdenla y mírenla como patrocinador
 
 `0:31:30` · 8 min
 
-Ronda dos. Lo que escribieron entra a la torre. Los botones de su torre pueden llamarse distinto a los de Faro; busquen el que agrega una petición.
+Ronda dos. Lo que escribieron entra a la torre. Los botones de su torre pueden llamarse distinto a los de Faro; busquen el que agrega una petición. A la mitad escribe otra persona.
+[Operación avisa. Minuto 4: «Mitad de la ronda 2. Cambia quien escribe: pide control remoto en Zoom, o dicta y Piloto teclea. La petición ya debería estar guardada». Minuto 6: el mensaje de la siguiente lámina. Minuto 7: «Un minuto. Patrocinador, lee en voz alta qué te piden. Piloto, descarga el respaldo».]
 [Qué mirar: que abran la vista del patrocinador, no solo el formulario.]
-[Si la petición no aparece primero, o el color cambió solo por pedir, es algo que corregir: usen el mensaje «Si algo no quedó», que está en su hoja de sala.]
+[Si la vista no dice para qué semana es la respuesta, o el color cambió solo por pedir, es algo que corregir: usen el mensaje «Si algo no quedó», que está en su hoja de sala.]
 [Si en la vista el «Por qué» habla de otra cosa, revisen «En qué se apoya»: ahí se elige el indicador del que habla la petición.]
 [Si alguien quiere mover un límite para que el rojo desaparezca, di: «El límite lo firmaron ustedes. Si está mal, es un cambio al acta, no un retoque».]
 [Si la construcción de un equipo no terminó: carpeta de rescate, con su respaldo, y sigan ahí.]
 [Si Claude terminó rápido: segunda vuelta con otra persona de Piloto, y otra cosa que no quedó.]
 
-OPERACIÓN: Minuto 4, anuncio: «Mitad de la ronda 2. La petición ya debería estar guardada».
+OPERACIÓN: Minuto 4, anuncio: «Mitad de la ronda 2. Cambia quien escribe: pide control remoto en Zoom, o dicta y Piloto teclea. La petición ya debería estar guardada».
 Minuto 6, manda el anuncio de la siguiente lámina, «Si algo no quedó».
 Minuto 7, anuncio: «Un minuto. Patrocinador, lee en voz alta qué te piden. Piloto, descarga el respaldo».
 
 ANUNCIO A TODAS LAS SALAS:
 Ronda 2, 8 minutos. La petición entra a la torre. Los botones de su torre pueden llamarse distinto a los de Faro: busquen el que agrega una petición y el que abre la vista del patrocinador.
+Para cuándo es una semana: la que cierra cuando ya necesitan la respuesta. Arriba de su torre dice qué día cierra.
 
 ### 18. Si algo no quedó, así se pide
 
@@ -294,6 +296,7 @@ OPERACIÓN: Copia el mensaje y mándalo como anuncio a todas las salas, no al ch
 `0:40:30` · 8 min
 
 Ronda tres: ensayen la respuesta. El Patrocinador contesta con una letra y dice por qué. Si no puede, la petición todavía no está lista.
+[Operación avisa. Minuto 4: «Mitad de la ronda 3. Ya deberían tener la letra y el porqué». Minuto 7: «Un minuto. Deshagan el ensayo: la petición se queda abierta. Descarguen el respaldo».]
 [La base: letra, motivo, indicador y semana. Luego se deshace, porque es un ensayo: la de verdad la contesta su patrocinador.]
 [Qué mirar: si todos quieren la misma letra, pide que alguien defienda otra durante un minuto.]
 [Si van atrás: contesten de palabra y escriban la letra en el documento. Lo que no puede faltar es la petición guardada.]
@@ -336,45 +339,54 @@ No siempre es mentira. Muchas veces nadie mintió: todos miraron el número que 
 
 ### 22. Avisos en 94% y quejas subiendo
 
-`0:51:30` · 3.5 min
+`0:51:30` · 2.5 min
 
 [Pestaña 1, torre del curso, Faro en la semana 12. Si no está ahí, clic en «Semana 12», arriba. Clic en ¿Vamos bien?]
-Semana doce. Los avisos, que eran el problema, ya van en 94%. Las llamadas bajaron. Uno diría: listo, aplausos.
-Ahora vamos a suponer algo que en Faro no pasó. Los avisos llegan, pero con fechas que no se cumplen, y la gente se queja más.
+Semana doce. Los avisos, que eran el problema, ya van en 94%. Uno diría: listo, aplausos.
+Supongamos algo que en Faro no pasó: los avisos llegan con fechas que no se cumplen, y la gente se queja más.
 [En el renglón Quejas formales por semana, clic en Registrar dato. Valor: 52. Guardar. La torre avisa que la semana 12 ya tiene 31 quejas; clic en Reemplazar.]
-[El renglón pasa a «Fuera de tolerancia». Antes de cambiar de pantalla, pregunta:]
 Los avisos siguen en 94%. ¿De qué color está el proyecto? Al chat.
 [espera 10 segundos; respuesta probable: dividida entre ámbar y rojo. Si nadie contesta, sigue]
 [Clic en Inicio. Debe verse «Fuera de tolerancia» y «No. 1 de 5 indicadores en rojo».]
-Rojo. Un solo rojo basta. Y este nadie lo buscaba, porque todos miraban los avisos. Y abajo avisa que un asunto crítico sigue sin petición.
-[Clic en ¿Quién decide? y en Ver como patrocinador. Baja despacio.]
-Aquí se ve todo: arriba, en «Por qué», las quejas; abajo, en «Los números», los cinco indicadores.
-[Cambia a la pestaña 2, el primer borrador, misma vista.]
-Pero así salió la primera versión de esta torre. En «Los números» hay cuatro indicadores y las quejas no están. Con el proyecto dentro de tolerancia, nadie habría notado que subían. Guárdense ese detalle. Lo usamos después del break.
-[Regresa a la pestaña 1. Clic en Volver. Datos, Historial, Deshacer en «Registró el dato de la semana 12».]
-[Si falla: enseña la siguiente lámina y cuenta el supuesto de palabra.]
+Rojo. Un solo rojo basta. Y este nadie lo buscaba, porque todos miraban los avisos.
+[Cambia a la pestaña 2, el primer borrador, en la vista del patrocinador. Baja a «Los números».]
+Así salió la primera versión de esta torre. Hay cuatro indicadores, y las quejas no están. Nadie habría notado que subían. Guárdense ese detalle. Lo usamos después del break.
+[En el break, regresa a la pestaña 1: Datos, Historial, Deshacer en «Registró el dato de la semana 12».]
+[Si falla: cuenta el supuesto de palabra y pasa a la siguiente lámina.]
 
 OPERACIÓN: Pega la pregunta cuando el renglón de las quejas ya esté en rojo y antes de que se cambie de pantalla. Cuenta los votos en voz alta.
 
 PEGAR EN EL CHAT:
 Avisos en 94%. Quejas en 52. ¿De qué color está el proyecto? verde · ámbar · rojo
 
-### 23. Tres verdes que hay que abrir
+### 23. Engaña a tu torre
 
-`0:55:00` · 3 min
+`0:54:00` · 4 min
 
-Tres formas en que un verde engaña sin que nadie quiera engañar.
-La primera es la de Faro que acabamos de ver. La segunda es muy humana: el número no llega, y alguien relaja el límite. A veces está bien. Pero entonces es un cambio, con decisión y versión nueva.
-La tercera es la más elegante. Hubo reunión, hubo acuerdo, y pintamos de verde. Por eso en su torre decidir no cambia el color. El color solo lo cambia el siguiente dato.
-¿Cuál de las tres han visto más? Uno, dos o tres.
-[espera 10 segundos; lee el resultado. Si nadie contesta, di: «Les dejo la tres para pensarla: se decidió, y nadie volvió a ver el número»]
-Ahora su proyecto. Un minuto, en el chat. ¿Qué cosa no debe empeorar mientras ustedes persiguen su meta? Quién la mide hoy. Y la pregunta que duele: ¿se ve en su torre, o solo la saben ustedes?
-[espera 50 segundos en silencio]
-[Pide un ejemplo en voz alta. Respuesta probable: «la calidad», «la carga del equipo». Pregunta: «¿Con qué número lo notarías?». Si nadie contesta, di: «Un ejemplo: horas extra del equipo por semana».]
-Si no está en su torre, anótenlo. Es buen candidato para la siguiente tarjeta. Vamos al break.
+Ahora ustedes son los tramposos. Tienen dos minutos para lograr un verde que no merecen. Muevan un límite o inventen un dato. Si no tienen nada en rojo, háganlo con lo que esté en ámbar.
+Piloto, primero descarga el respaldo: con ese regresas todo. Los demás, propongan el truco en el chat.
+[En la carpeta de rescate: «¿Vamos bien?», «Editar» en el indicador, cambiar «Ámbar desde» y «Rojo desde», «Guardar». O «Registrar dato».]
+[Operación avisa. Minuto 1: «¿Ya descargaron su respaldo? Ahora sí, engáñenla». Minuto 2 y medio: «Regresen todo como estaba. Traigan su respaldo».]
+[espera 2 minutos; lee los trucos en voz alta conforme llegan]
+Regresen todo como estaba. ¿A quién sí lo delató su torre?
+[espera 10 segundos; respuesta probable: el límite movido se nota, el dato inventado no. Si nadie contesta, cuenta la prueba con Faro: al mover el límite, la torre de rescate escribió «Se movió un límite… Sin decisión registrada»]
+Un límite movido deja huella. Un dato inventado, no: la torre no sabe que es falso. Por eso cada número lleva de dónde salió y una persona que responde por él.
+Y el engaño más común es el de Faro: nadie miente, solo nadie mira lo que se rompe al lado. ¿Qué no debe empeorar en su proyecto? Si no se ve en su torre, es su siguiente tarjeta. Vamos al break.
+[Si un equipo no pudo traer su respaldo: que use «Deshacer», o que lo resuelva operación en el break.]
+
+OPERACIÓN: Pega el mensaje al empezar. Lleva el reloj en voz alta.
+Minuto 1: «¿Ya descargaron su respaldo? Ahora sí, engáñenla».
+Minuto 2 y medio: «Regresen todo como estaba. Traigan su respaldo».
+Si un equipo no puede regresar, anótalo y ayúdalo en el break.
 
 PEGAR EN EL CHAT:
-Equipo ___ · Lo que no debe empeorar: ___ · Hoy se ve en nuestra torre: sí / no
+Engaña a tu torre · 4 minutos, aquí mismo
+1. Antes de tocar nada, Piloto: descarga tu respaldo.
+2. En «¿Vamos bien?», cambia un límite o registra un dato inventado, hasta que algo rojo o ámbar salga verde.
+3. Abre Inicio. ¿Se nota?
+4. Regresa todo: Datos, «Traer un archivo», ese respaldo y «Sí, reemplazar».
+
+Contesten: Equipo ___ · Truco: ___ · Salió verde: sí / no · ¿La torre lo delató?: sí / no
 
 
 ## Pausa · 5 min · no se corta
@@ -384,15 +396,15 @@ Equipo ___ · Lo que no debe empeorar: ___ · Hoy se ve en nuestra torre: sí / 
 `0:58:00` · 5 min
 
 Cinco minutos. Levántense de verdad: agua, estirarse, mirar por la ventana. No se queden arreglando la torre.
-[Durante el break: abre en Code la copia de la carpeta para la demo y confirma que la conversación de reserva sigue ahí.]
+[Durante el break: deshaz el dato de las quejas en la pestaña 1, abre en Code la copia de la carpeta para la demo y confirma que la sesión de reserva sigue ahí.]
 
 OPERACIÓN: Pon un temporizador visible de 5 minutos. Mientras corre, revisa las salas para pares: el equipo 2 entrará a la sala 1, el 4 a la 3 y el 6 a la 5. Confirma que cada persona puede elegir sala.
 Minuto 4: di en voz alta que vamos regresando.
 
 
-## Dos strikes y sesión nueva · 8 min
+## Dos intentos y sesión nueva · 8 min
 
-### 25. Dos strikes y sesión nueva
+### 25. Dos intentos y sesión nueva
 
 `1:03:00` · 1.5 min
 
@@ -401,8 +413,7 @@ Bienvenidos de vuelta. ¿A quién le pasó hoy que le pidió lo mismo a Claude d
 Lo natural es insistir. «No, así no. Te dije que arriba». Pero Claude está leyendo toda la conversación, con sus dos intentos fallidos incluidos. Cada intento agrega ruido.
 La documentación oficial de Claude Code recomienda justo esto: a la segunda corrección fallida, empieza limpio y escribe un mejor mensaje. No pierden nada: la torre y los archivos siguen en su carpeta. Lo único que se borra es la discusión.
 Quédense con esta frase: si corrijo dos veces lo mismo, me falta una regla escrita.
-Y si Claude empeoró la torre, escriban /rewind y elijan un punto anterior.
-[Comprobar antes de clase: que /rewind aparece en la pestaña Code y qué opciones ofrece. Si no, se usa el último respaldo.]
+Y si Claude empeoró la torre, hay regreso: escriban /rewind y elijan un punto anterior. Si no les aparece, díganle a Claude qué cambió y pídanle que lo deje como estaba. Sus datos están en su último respaldo.
 
 ### 26. En la sesión nueva, tres mensajes
 
@@ -421,7 +432,7 @@ OPERACIÓN: Pega los tres mensajes en el chat en cuanto aparezca la lámina. A l
 `1:06:30` · 4.5 min
 
 [Comparte la app de Claude, pestaña Code, con la copia de la carpeta. Abre una sesión nueva. Los tres mensajes están en tu archivo de texto.]
-[Comprobar antes de clase: dónde está el botón de sesión nueva, cuánto tarda en contestar y cómo se abre MEMORIA.md desde la app.]
+[Si MEMORIA.md no se abre desde la app: ábrelo desde la carpeta de tu computadora. Tenla a la vista antes de empezar.]
 Recuerden el primer borrador: en la vista del patrocinador, «Los números» no enseñaba las quejas. Supongamos que ya lo pedimos dos veces y no quedó.
 [Pega: Esperaba ver las quejas en «Los números» de la vista del patrocinador y pasó que solo salen los primeros cuatro indicadores. Lo hice así: abrí la semana 12 y entré a la vista. Ya se corrigió dos veces y no quedó. No cambies nada todavía.]
 [Luego pega: ¿Qué te faltaba saber para hacerlo bien a la primera?]
@@ -432,7 +443,7 @@ Mientras contesta, háganlo ustedes. ¿Qué regla le escribirían? Una línea en
 [Pega: Guarda esa regla en MEMORIA.md para que no vuelva a pasar.]
 [Abre MEMORIA.md y enseña el renglón nuevo.]
 Ahí está. Mañana, otra persona de su equipo abre la carpeta y Claude ya lo sabe.
-[Si tarda más de un minuto: abre la conversación de reserva y lee esa respuesta. Si tampoco sirve: abre MEMORIA.md en un editor de texto y escribe tú el renglón: «En la vista del patrocinador siempre se ve lo que no debe empeorar, aunque haya muchos indicadores. Si no, un verde esconde el daño». Funciona igual: es un archivo de texto.]
+[Si tarda más de un minuto: abre la sesión de reserva y lee esa respuesta. Si tampoco sirve: abre MEMORIA.md en un editor de texto y escribe tú el renglón: «En la vista del patrocinador siempre se ve lo que no debe empeorar, aunque haya muchos indicadores. Si no, un verde esconde el daño». Funciona igual: es un archivo de texto.]
 
 OPERACIÓN: Pega la pregunta mientras Claude contesta. Lleva el reloj: si pasa un minuto sin respuesta, dile a quien da la clase «reserva».
 
@@ -455,10 +466,9 @@ Un minuto para prepararse. Piloto, abre la vista del patrocinador y déjala arri
 Si su torre no está lista, abran la carpeta de rescate con su respaldo. Y si no tienen petición, enseñen la vista así, sin petición: va a salir mal, y eso también enseña. Empieza el equipo de número menor. Abran la hoja que está en el chat.
 
 OPERACIÓN: Treinta segundos antes, arrastra al chat la hoja de sala «Treinta segundos» y pega el mensaje.
-Hoy hay tres acomodos de salas en 25 minutos:
+Las salas se abren dos veces:
 1) Pares, 8 minutos: equipos 1 y 2 en la sala 1; 3 y 4 en la sala 3; 5 y 6 en la sala 5. Cierra y todos regresan 90 segundos.
-2) Equipos de siempre, 16 minutos: cada equipo en su sala.
-3) Sin cerrar, en el minuto 11, solo se mueve Reloj.
+2) Equipos de siempre, 16 minutos. En el minuto 11, sin cerrar, los equipos 2, 4 y 6 vuelven a la misma sala de antes: 1, 3 y 5.
 Si falta un equipo, haz una sala de tres equipos con turnos de dos minutos y medio.
 Visitas: se cambian. Quien da la clase, equipos 4 a 6; tú, equipos 1 a 3.
 
@@ -477,6 +487,7 @@ El equipo que lee contesta de memoria:
 `1:14:00` · 8 min
 
 [Entra a las salas 5 y 3. Operación entra a la 1.]
+[Operación avisa. Minuto 4: «Cambio. Ahora enseña el otro equipo». Minuto 7: «Un minuto. Den las gracias y llévense su lista».]
 [Qué mirar: si el equipo dueño empieza a explicar, pon la mano y di: «Anótalo. El lunes no vas a estar».]
 [Si el equipo que lee dice «está muy bien», pregunta: «¿Qué te piden, exactamente? ¿Para cuándo?».]
 [Si no pueden contestar qué se pide, no los rescates. Es el hallazgo.]
@@ -496,49 +507,48 @@ Ronda 1, 8 minutos. Treinta segundos de pantalla y se quita. El otro equipo cont
 [Todos de vuelta en la sala principal. Minuto y medio aquí antes de abrir salas.]
 ¿Qué entendió el otro equipo que ustedes no esperaban? Uno en voz alta.
 [espera 10 segundos; respuesta probable: «pensaron que todo iba bien» o «no vieron la fecha». Si nadie habla, di: «Escríbanlo en el chat, con las palabras del otro equipo»]
-Antes de corregir, pidan una segunda opinión. La skill crítica revisa la torre como alguien que no la construyó. Pero Claude lee su carpeta, no su página. Por eso el orden importa. Uno: descargan el respaldo. Dos: lo mueven a la carpeta datos. Tres: barra crítica. Si se saltan el dos, critica la torre de la semana pasada.
-Y antes de leer lo que diga, apuesten: ¿qué tres hallazgos va a traer? Después eligen uno solo. Los demás no son órdenes: tú decides, la IA solo propone.
-[Qué mirar: que Claude haya dicho qué respaldo leyó. Si no lo dijo, pregúntenle: «¿Qué archivo leíste y de qué fecha es?».]
+Antes de corregir, pidan una segunda opinión. La skill crítica revisa la torre como alguien que no la construyó. Pero Claude lee su carpeta, no su página. Por eso el orden importa. Uno: dejan en pantalla la semana que van a enseñar y descargan el respaldo. Dos: lo mueven a la carpeta datos. Tres: barra crítica. Si se saltan el dos, critica la torre de la semana pasada. La primera línea les dice qué leyó.
+Y antes de leer lo que diga, apuesten: ¿qué tres hallazgos va a traer? Después eligen uno solo. Los demás no son órdenes: tú decides, la IA solo propone. En once minutos vuelve el mismo equipo a leer.
+[Operación avisa. Al abrir: «Un arreglo. El que haría que el otro equipo conteste bien». Minuto 5: «Mitad. Cambia quien escribe: pide control remoto en Zoom, o dicta y Piloto teclea. Ya deberían haber elegido uno».]
+[Qué mirar: la primera línea de la crítica. Si el archivo o la semana no son los de hoy, falta mover el respaldo a datos.]
 [Muchas confusiones son de palabras, no de pantalla. Pregunta: «¿Esto necesita a Claude, o una frase más corta?».]
 [La base: un arreglo, hecho con palabras o con Claude, y la vista abierta otra vez.]
 [Si van atrás: olviden la crítica. Reescriban la petición en una frase de menos de veinte palabras y guárdenla.]
 [Si ya terminaron: segundo arreglo, con otra persona de Piloto. O quiten algo: la crítica dice qué no cambia ninguna decisión, y quitar cuesta más que agregar.]
 [Si algo falla dos veces: sesión nueva y los tres mensajes. No hay tercera corrección.]
-[Mientras Claude trabaja: Patrocinador lee la petición en voz alta, Datos compara su apuesta con el otro equipo, Reloj escribe la frase que esperan oír del siguiente lector. En nuestras pruebas la crítica tardó alrededor de un minuto; un arreglo, de uno y medio a poco más de tres.]
+[Mientras Claude trabaja: Patrocinador lee la petición en voz alta, Datos compara su apuesta con el otro equipo, Reloj escribe la frase que esperan oír del otro equipo. En nuestras pruebas la crítica tardó alrededor de un minuto; un arreglo, de uno y medio a poco más de tres.]
 
 OPERACIÓN: Pega el mensaje cuando quien da la clase diga «apuesten». Abre las seis salas de equipo por 16 minutos: 11 de esta ronda y 5 de la siguiente.
 Al abrir, anuncio: «Un arreglo. El que haría que el otro equipo conteste bien».
-Minuto 5, anuncio: «Mitad. Ya deberían haber elegido uno».
-Minuto 8, anuncio con la lista de cambio de sala de la siguiente lámina, para que cada Reloj sepa a dónde va.
-Minuto 11: pasa a la ronda 3 sin cerrar las salas.
+Minuto 5, anuncio: «Mitad. Cambia quien escribe: pide control remoto en Zoom, o dicta y Piloto teclea. Ya deberían haber elegido uno».
+Minuto 11: sin cerrar las salas, manda el anuncio de la siguiente lámina.
 
 PEGAR EN EL CHAT:
 Ronda 2, 11 minutos. En este orden:
-1. Torre → Datos → «Descargar respaldo».
+1. Torre → Datos → «Descargar respaldo». Antes, deja en pantalla la semana que van a enseñar: el respaldo la guarda.
 2. Mueve ese archivo de Descargas a la carpeta datos de tu equipo.
-3. Sesión nueva en Claude: /critica
+3. Sesión nueva en Claude: /critica. Su primera línea dice qué respaldo leyó, de qué fecha y qué semana.
 Antes de leer la respuesta, apuesten tres hallazgos. Luego elijan uno.
 
-Si no dice qué respaldo leyó, pregúntenle: ¿Qué archivo de datos leíste y de qué fecha es?
-
-### 31. Un lector nuevo
+### 31. El mismo lector vuelve
 
 `1:34:30` · 5 min
 
-[Entra a una sala que no hayas visitado.]
-[Qué mirar: si el lector nuevo dice qué, a quién y para cuándo, ya quedó. Si falla en la fecha, casi siempre está muy abajo o dice «pronto».]
-[Si a un equipo le falta tiempo: que el lector lea solo la petición, en el documento.]
-[Si un lector no pudo cambiarse: que lea la vista la persona del equipo que menos la haya mirado.]
-[Si ya terminaron: Piloto guarda la vista como foto o PDF. Es la que mandan de tarea.]
+[Entra a la sala 1. Operación entra a la 3 y a la 5.]
+[Operación avisa. Al empezar: «Equipos 2, 4 y 6, vuelvan a la sala donde leyeron». Minuto 2 y medio: «Cambio. Ahora enseña el otro equipo». Minuto 4 y medio: «Descarguen su respaldo. Cierro las salas».]
+[Qué mirar: si el mismo lector ahora dice qué, a quién y para cuándo, el arreglo funcionó. Si falla en la semana, casi siempre está muy abajo o dice «pronto».]
+[Si a un equipo le falta tiempo: que el otro lea solo la petición, en el documento.]
+[Si no les dio tiempo de corregir: digan de palabra qué frase cambiarían, y el otro equipo contesta si así se entiende.]
+[Si ya terminaron: Piloto guarda la vista como foto o PDF. Es la que mandan esta noche.]
 
-OPERACIÓN: El anuncio de abajo se manda antes, en el minuto 8 de la ronda 2. Al empezar esta ronda, anuncio: «Relojes, cámbiense ahora. Los demás se quedan. Son 5 minutos». Ten abierta la ventana de salas y mueve tú a quien no pueda cambiarse. Si falta un equipo, su lector se salta a la sala siguiente.
-Minuto 3, anuncio: «Relojes, den su consejo y regresen con su equipo».
+OPERACIÓN: Manda el anuncio de arriba al empezar, sin cerrar las salas. Ten abierta la ventana de salas y mueve tú a quien no pueda cambiarse.
+Minuto 2 y medio, anuncio: «Cambio. Ahora enseña el otro equipo».
 Minuto 4 y medio, anuncio: «Descarguen su respaldo. Cierro las salas».
 
 ANUNCIO A TODAS LAS SALAS:
-Reloj, esta es tu sala para la ronda 3. Espera el aviso de «Cámbiense»:
-del 1 al 3 · del 2 al 4 · del 3 al 5 · del 4 al 6 · del 5 al 1 · del 6 al 2
-Al llegar, lee 30 segundos y di: qué piden, a quién, para cuándo y qué letra contestas.
+Ronda 3, 5 minutos. Equipos 2, 4 y 6: vuelvan a la sala donde leyeron. El 2 a la sala 1, el 4 a la 3, el 6 a la 5. Los demás se quedan.
+Enseñen la vista corregida 30 segundos, en silencio. El mismo equipo de antes dice: qué piden, a quién, para cuándo, qué letra contesta y qué entendió ahora que antes no.
+A los dos minutos y medio, cambien.
 
 ### 32. ¿Pasó la prueba?
 
@@ -574,7 +584,7 @@ Tú eres el patrocinador. ¿Qué letra contestas, y por qué? Una frase.
 
 `1:47:00` · 3 min
 
-Cerramos la pregunta de hoy con sus seis torres. Una persona por equipo, una sola frase. Le pedimos a tal puesto que elija entre esto y esto, antes de tal día. Sin contexto y sin explicación.
+Cerramos la pregunta de hoy con sus seis torres. Una persona por equipo, una sola frase. Le pedimos a tal puesto que elija entre esto y esto, antes de que cierre tal semana. Sin contexto y sin explicación.
 Tienen quince segundos para prepararla.
 [espera 15 segundos]
 [Llama a los equipos en orden, del 1 al 6. Unos veinte segundos cada uno. No comentes entre uno y otro: deja que se oigan seguidos.]
@@ -584,7 +594,7 @@ Tienen quince segundos para prepararla.
 [espera 5 segundos; respuesta probable: «una hora». Si nadie contesta, sonríe y sigue]
 
 PEGAR EN EL CHAT:
-Le pedimos a [puesto] que elija entre [A] y [B] antes del [día].
+Le pedimos a [puesto] que elija entre [A] y [B] antes de que cierre la semana [n].
 
 
 ## Qué nos faltaba decirle · 5 min
@@ -611,30 +621,42 @@ OPERACIÓN: Pega el molde y el enlace. Mira el documento y dile a quien da la cl
 
 PEGAR EN EL CHAT:
 Nuestra regla: ___, porque ___.
-Escríbanla en la hoja de su equipo: [enlace al documento del grupo]
+Compártanla con el grupo: escríbanla aquí, en el chat, con el nombre de su equipo
 Piloto: cuando esté lista, envíala a Claude y agrega: Guarda esa regla en MEMORIA.md para que no vuelva a pasar.
 
 
-## Ideas y tarea · 5 min · no se corta
+## La petición sale, y tarea · 5 min · no se corta
 
-### 36. Tres ideas para llevarte
+### 36. La petición sale esta noche
 
-`1:55:00` · 1.5 min
+`1:55:00` · 2 min
 
-Tres ideas. La primera la pueden usar mañana, sin torre y sin Claude: el próximo correo que empiece con «les comento que», bórrenlo y empiecen con «necesito que elijas».
-La segunda es una pregunta para su siguiente reunión de seguimiento, sobre todo cuando todo va bien.
-La tercera es para ustedes con Claude, aunque sirve igual con personas. Si algo sale mal dos veces, falta información, no ganas.
-¿Cuál van a usar primero? Un número en el chat, del uno al tres.
-[espera 10 segundos; lee el resultado. Si nadie contesta, di: «Me apunto a la uno»]
+Antes de la tarea, una cosa que se hace ahora. Su petición sale esta noche.
+Piloto, guarda la vista en PDF o tómale una foto, y pásala a tu equipo. Quien tenga a ese jefe la manda. ¿Es tarde para escribirle? Déjenla programada para mañana temprano, pero déjenla lista ya.
+Si no pueden mandarla, que vaya a alguien que conozca el proyecto.
+[espera 70 segundos; lee en voz alta cada «salió». Si nadie escribe, pregunta por equipo: «¿A qué puesto se la mandan?»]
+[Si «Imprimir» no abre nada: foto de la pantalla.]
+Y mañana, sin torre y sin Claude: el próximo correo que empiece con «les comento que», bórrenlo y escriban «necesito que elijas».
+
+OPERACIÓN: Pega el mensaje al empezar. Cuenta en voz alta los «salió». A quien no pueda, dile: foto de la pantalla con el celular.
+
+PEGAR EN EL CHAT:
+La petición sale ahora:
+1. Piloto: en «¿Quién decide?», clic en «Imprimir» y elige «Guardar como PDF». Si tu torre no tiene ese botón, toma una foto de la vista del patrocinador. Pásala a tu equipo.
+2. Quien tenga a ese jefe la manda con esta línea:
+
+Necesito que elijas. ¿Con qué letra me contestas, y por qué?
+
+3. Escribe aquí: Equipo ___ · salió.
 
 ### 37. Tarea para el miércoles 3
 
-`1:56:30` · 2 min
+`1:57:00` · 1.5 min
 
-Son cuarenta minutos entre todo el equipo. Tres encargos.
-Uno: manden su petición a un jefe de verdad. Una foto de la vista, o el PDF, y una sola línea: «¿Con qué letra me contestas?». Traigan la letra. Si no pueden mandarla, pregúntenle a alguien que conozca el proyecto.
+Son treinta minutos entre todo el equipo.
+Uno: traigan la letra de su jefe, y por qué la eligió.
 Dos: de dos a tres mensajes reales: un correo, una minuta, un chat. Quiten nombres y datos personales: «Laura Pérez» se vuelve «Finanzas». Si dudan de que algo pueda salir de su empresa, no lo traigan: hay mensajes de práctica en la carpeta.
-Tres: entreguen la torre a quien será Piloto el miércoles, hoy mismo. Los pasos están en el chat, y quien la recibe comprueba que se ve el nombre del proyecto.
+Tres: entreguen la torre a quien será Piloto el miércoles, hoy mismo. Los pasos están en el chat.
 ¿Alguna duda?
 [espera 10 segundos; pregunta probable: «¿puede ser inventado?». Respuesta: «Real, sin nombres. Si de plano no hay, usen los de práctica»]
 [Si preguntan por la tarjeta: es opcional. Un arreglo, el que más estorba.]
@@ -642,22 +664,22 @@ Tres: entreguen la torre a quien será Piloto el miércoles, hoy mismo. Los paso
 OPERACIÓN: Pega la tarea completa. Revisa en tu lista que cada equipo tenga a alguien que recibe la torre.
 
 PEGAR EN EL CHAT:
-Tarea para el miércoles 3 · 40 minutos entre todo el equipo
+Tarea para el miércoles 3 · 30 minutos entre todo el equipo
 
-1. LA PETICIÓN (10 min). En su torre, abran la vista del patrocinador. Tomen una foto de la pantalla, o impriman y guarden como PDF. Mándenla mañana martes temprano a un jefe real, con esta línea: «¿Con qué letra me contestas, y por qué?». Traigan la letra.
+1. LA LETRA. Traigan qué contestó la persona que recibió su petición, y por qué. Si el martes no ha contestado, recuérdenselo una vez.
 
 2. LOS MENSAJES (20 min). De dos a tres mensajes reales de la misma semana, sin nombres de clientes ni de personas, sin teléfonos ni correos. Un archivo por mensaje, en la carpeta datos/mensajes.
 
 3. LA TORRE (10 min).
 · Quien la tuvo hoy: descarga el respaldo, ponlo en la carpeta datos, comprime la carpeta completa y mándala.
-· Quien la recibe: descomprime la carpeta y ábrela en la app de Claude. Abre la torre, entra a Datos, «Abrir archivo», y elige el respaldo.
+· Quien la recibe: descomprime la carpeta y ábrela en la app de Claude. Abre la torre, entra a Datos, «Traer un archivo», elige el respaldo y confirma con «Sí, traerlo».
 · Comprueba: arriba se ve el nombre de su proyecto.
 
 ### 38. Una semana real, de principio a fin
 
 `1:58:30` · 1.5 min
 
-El miércoles es la última. Abrimos con una pregunta: ¿con qué letra les contestó su jefe? Después entran sus mensajes reales, la torre propone qué cambió, ustedes aprueban o corrigen, y sale la petición de la semana. Al final, cada equipo tiene tres minutos para enseñar su torre contestando las cuatro preguntas en voz alta. Vayan pensando quién habla.
+El miércoles es la última. Abrimos con una pregunta: ¿con qué letra les contestó su jefe? Después entran sus mensajes reales, la torre propone qué cambió, ustedes aprueban o corrigen, y sale la petición de la semana. Al final viene alguien de fuera que autoriza dinero y no conoce el curso. Cada equipo le enseña su torre y tiene setenta y cinco segundos para pedirle una decisión. Vayan pensando quién habla.
 Si algo de su torre quedó roto, escríbanlo en el grupo, no lo carguen solos.
 [espera 10 segundos por si hay preguntas; si no hay, despide]
 Hoy dejaron que otra gente leyera su trabajo sin defenderlo. No es fácil, y menos a esta hora. Gracias. Descansen.

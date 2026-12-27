@@ -44,21 +44,21 @@ Las sesiones 2 a 6 no «construyen lo que falta»: usan la torre con datos del e
 
 | id | Bloque | min | Qué pasa |
 |---|---|---|---|
-| llegada | Bienvenida | 5 | Chat: «el último reporte que hiciste y nadie leyó» |
-| mapa | Mapa del módulo | 5 | Seis sesiones, seis entregas; quién ya tiene la carpeta lista |
-| preguntas | Las cuatro preguntas | 12 | Faro, semana 6, en vivo. El grupo vota si va bien antes de ver el color |
-| como | Cómo trabaja Claude | 8 | Entrevista en vivo: dos preguntas, se abre `SPEC.md` |
-| entrevista | Actividad: la entrevista | 18 | manos · `/entrevista`; el equipo contesta, corrige lo que Claude entendió mal |
-| lanzar | Lanzar la construcción | 4 | manos · sesión nueva, `/construir todo`; todos al mismo tiempo |
-| invitado | Invitado | 20 | Una torre real y la vez que avisó a tiempo. Claude construye mientras |
-| pausa | Pausa | 5 | |
-| tolerancia | Qué significa ir bien | 8 | Meta y tolerancia; ejemplo Faro 90 / 80 / 60 |
-| abrir | Actividad: ábrela y pruébala | 25 | manos · abrir, traer `datos/mi-torre.json` con su proyecto, escribir una tolerancia, cruzarla a propósito, descargar respaldo |
-| compartir | Un equipo comparte | 5 | |
-| cierre | Ideas y tarea | 5 | |
+| llegada | Bienvenida | 5 | En el chat: el último reporte que hiciste y nadie leyó. |
+| mapa | Mapa del módulo | 5 | Seis sesiones, seis entregas. Quién ya tiene la carpeta lista. |
+| preguntas | Las cuatro preguntas | 12 | Faro, semana 6, en vivo. El grupo vota si va bien antes de ver el color. |
+| como | Cómo trabaja Claude | 8 | Entrevista en vivo: dos preguntas y se abre la hoja que escribió Claude. |
+| entrevista | Actividad: la entrevista | 18 | manos · Claude pregunta. El equipo contesta y corrige lo que entendió mal. |
+| lanzar | Lanzar la construcción | 4 | manos · Sesión nueva y un solo mensaje. Todos al mismo tiempo. |
+| invitado | Invitado | 20 | La mano en alto: un proyecto real, semana por semana. Cada quien levanta la mano cuando habría avisado. Claude construye mientras. |
+| pausa | Pausa | 5 | Break de cinco minutos. |
+| tolerancia | Qué significa ir bien | 8 | Meta y tolerancia, con el ejemplo de Faro: 90, 80 y 60. |
+| abrir | Actividad: ábrela y pruébala | 25 | manos · A la de tres, todas las torres se abren al mismo tiempo. Traer el proyecto, escribir una tolerancia, cruzarla a propósito y descargar el respaldo. |
+| compartir | Un equipo comparte | 5 | Contesta ¿vamos bien? en voz alta, con su torre. |
+| cierre | Ideas y tarea | 5 | Tres ideas y 30 minutos de tarea. |
 
-**Tarea (30 min):** conseguir el dato real de dos indicadores y anotar de dónde sale. Quien no terminó de construir, construye por partes.
-**Si no hay invitado:** la persona que da la clase cuenta un proyecto propio que se salió de tolerancia. El bloque no se quita: es el tiempo de Claude.
+**Tarea (30 min):** el dato real de dos indicadores, con su fuente, y la entrega de la torre al siguiente Piloto. Quien no terminó de construir, construye por partes.
+**Si no hay invitado:** la persona que da la clase lee la historia de reserva del guion y dice que es un caso inventado. El bloque no se quita: es el tiempo de Claude.
 
 ## Sesión 2 · 20 ene · ¿Vamos bien?
 
@@ -67,20 +67,20 @@ Las sesiones 2 a 6 no «construyen lo que falta»: usan la torre con datos del e
 
 | id | Bloque | min | Qué pasa |
 |---|---|---|---|
-| llegada | Las cuatro preguntas | 5 | Un dato sin contexto en pantalla: ¿es bueno? |
-| repaso | De la sesión pasada a hoy | 5 | Quién abrió su torre, quién trae dato real |
-| indicadores | Un número que decide | 12 | Adelantado y rezagado; meta, tolerancia, límite, lo que no debe empeorar |
-| verificar | Que Claude lo pruebe | 8 | En vivo: se cruza un límite, se pide que lo pruebe como persona |
-| tus-indicadores | Actividad: tus tres indicadores | 28 | manos |
-| compartir | Un equipo comparte | 5 | |
-| pausa | Pausa | 5 | |
-| enganan | Números que engañan | 8 | Dato viejo, promedio que esconde, meta sin línea base |
-| borrador | El primer resultado es un borrador | 6 | En vivo: `/critica` |
-| critica | Actividad: critica y corrige | 26 | manos · elegir dos hallazgos, corregir, volver a probar |
-| micro | Micro abierto | 7 | |
-| cierre | Ideas y tarea | 5 | |
+| llegada | Las cuatro preguntas | 5 | Un dato sin contexto en pantalla: ¿es bueno? El grupo vota y descubre que falta la meta. |
+| repaso | De la sesión pasada a hoy | 5 | Quién recibió la torre, quién la pudo abrir y quién trae dato real. Objetivos y agenda. |
+| indicadores | Un número que decide | 12 | Línea base, meta, tolerancia y límites en Faro. Antes del minuto 20, cada persona escribe su primer límite. Adelantado, rezagado y lo que no debe empeorar. |
+| verificar | Que Claude lo pruebe | 8 | En vivo: se cruza un límite en Faro y cambian color, estado e inicio. Luego se le pide a Claude que lo pruebe como persona. |
+| tus-indicadores | Actividad: tus tres indicadores | 28 | manos · Una ficha completa y dos con cinco campos, captura en la torre y cruce de un límite a propósito. |
+| compartir | Un equipo comparte | 5 | Un equipo cruza su límite frente al grupo y dice qué decisión dispara. |
+| pausa | Pausa | 5 | Cámaras apagadas. |
+| enganan | Números que engañan | 8 | Tres casos de Faro: dato viejo, promedio que esconde y meta sin línea base. Cada equipo le hace las tres preguntas a un número suyo. |
+| borrador | El primer resultado es un borrador | 6 | Treinta segundos como patrocinador y luego /critica en vivo. |
+| critica | Actividad: critica y corrige | 26 | manos · Pedir la crítica, elegir dos hallazgos, corregir y volver a probar. |
+| micro | Micro abierto | 7 | Preguntas del grupo. Es lo primero que se corta si la actividad se alarga. |
+| cierre | Ideas y tarea | 5 | Tres ideas, respuesta en voz alta a ¿vamos bien?, tarea y entrega de la torre. |
 
-**Tarea (30 min):** cargar dos semanas de datos. Lista de tres cosas que podrían salir mal.
+**Tarea (30 min):** entre todos: datos de dos semanas, o los que haya, y los campos que faltan de los tres indicadores. Cada persona: tres cosas que podrían salir mal en el proyecto y un mensaje propio a Claude sobre una de ellas, pegado en el grupo del equipo. Entregar la torre a quien será Piloto la próxima clase.
 
 ## Sesión 3 · 25 ene · ¿Qué viene?
 
@@ -89,80 +89,82 @@ Las sesiones 2 a 6 no «construyen lo que falta»: usan la torre con datos del e
 
 | id | Bloque | min | Qué pasa |
 |---|---|---|---|
-| llegada | Las cuatro preguntas | 5 | |
-| repaso | ¿Vamos bien? con sus datos | 5 | |
-| riesgo | Del bloqueo al riesgo | 12 | Bloqueo ya pasó; riesgo puede pasar; la señal avisa antes |
-| tus-riesgos | Actividad: tus tres riesgos | 25 | manos |
-| escalar | Escalar por excepción | 8 | Se escala cuando se prevé salir de tolerancia, no cuando ya salió |
-| pausa | Pausa | 5 | |
-| propone | La IA lee y propone | 10 | En vivo: mensaje → propuesta → cita → aprobar o rechazar. Una cita falsa no entra |
-| mensaje | Actividad: lee un mensaje y decide | 28 | manos · primero la minuta de Faro, que trae una trampa; luego un mensaje propio |
-| compartir | Un equipo comparte | 7 | La trampa: ¿quién la vio? |
-| micro | Micro abierto | 10 | |
-| cierre | Ideas y tarea | 5 | |
+| llegada | Las cuatro preguntas | 5 | Chat de entrada con la tarea: algo que podría salir mal. Hoy se enciende ¿Qué viene? |
+| repaso | ¿Vamos bien? con sus datos | 5 | Cada equipo contesta en el chat con un indicador, su color y su fuente. Objetivos y agenda. |
+| riesgo | Del bloqueo al riesgo | 12 | Bloqueo ya pasó, riesgo puede pasar, la señal avisa antes. Votación y demo de Faro, semanas 6 y 7. |
+| tus-riesgos | Actividad: tus tres riesgos | 25 | manos · Escribir tres riesgos, que Claude cuestione las señales y registrarlos en la torre. |
+| escalar | Escalar por excepción | 8 | Se escala cuando se prevé salir de tolerancia, no cuando ya salió. Faro, semana 4. Cada equipo escribe su aviso en una frase. |
+| pausa | Pausa | 5 | Cámaras apagadas |
+| propone | La IA lee y propone | 10 | En vivo con el correo del Despacho Ríos: mensaje, propuesta, cita, decisión. Una cita falsa no entra. |
+| mensaje | Actividad: lee un mensaje y decide | 28 | manos · Ronda 1 con la minuta de Faro, en la carpeta de rescate. No anunciar lo que trae. Ronda 2 con un mensaje propio y /semana. |
+| compartir | Un equipo comparte | 7 | Se revela la trampa de la minuta: quién la vio y qué habría pasado. |
+| micro | Micro abierto | 10 | Preguntas del grupo y ¿Qué viene? en voz alta. Aquí se recorta si algo se alargó. |
+| cierre | Ideas y tarea | 5 | Tres ideas y la tarea para el miércoles |
 
-**Tarea (30 min):** un cambio que alguien ya pidió en su proyecto: qué pide y quién.
+**Tarea (30 min):** un cambio que alguien ya pidió en su proyecto: qué pide y quién lo pide.
 
 ## Sesión 4 · 27 ene · ¿Qué cambia?
 
-**Al terminar:** un cambio con impactos y decisión, el acta en versión 2 y la primera tarjeta propia construida.
+**Al terminar:** un cambio con impactos y decisión (el acta cambia de versión solo si sale del margen) y la primera tarjeta propia construida.
 **Hábito:** di el resultado y la razón, no los pasos; mira el plan antes de construir; enseña en vez de describir.
 
 | id | Bloque | min | Qué pasa |
 |---|---|---|---|
-| llegada | Las cuatro preguntas | 5 | |
-| repaso | ¿Qué viene? con sus datos | 5 | |
-| acta | El acta viva | 12 | Ningún cambio entra sin impacto, decisión y versión nueva |
-| cambio | Actividad: un cambio de principio a fin | 25 | manos |
-| compartir | Un equipo comparte | 5 | |
-| pausa | Pausa | 5 | |
-| autoridad | Hasta dónde llega la IA | 8 | Puede, pregunta, nunca; los cuatro criterios para delegar |
-| tarjeta-demo | Una tarjeta que cambia una decisión | 10 | En vivo: `/tarjeta`, la entrevista corta y el plan |
-| tarjeta | Actividad: tu primera tarjeta | 32 | manos · mientras Claude construye, el equipo llena sus permisos y prepara el dato de prueba |
-| micro | Micro abierto | 8 | |
-| cierre | Ideas y tarea | 5 | |
+| llegada | Las cuatro preguntas | 5 | Chat de entrada: el cambio que se coló. Hoy se enciende ¿Qué cambia? |
+| repaso | ¿Qué viene? con sus datos | 5 | Un equipo contesta con su torre. Objetivos, agenda y puestos. |
+| acta | El acta viva | 12 | Ningún cambio sin decisión; versión nueva solo si sale del margen. Demo de Faro, semana 8. |
+| cambio | Actividad: un cambio de principio a fin | 25 | manos · Registrar la solicitud, medir cinco impactos, decidir y ver si el acta cambia de versión. |
+| compartir | Un equipo comparte | 5 | Un cambio en dos minutos y la dirección contesta en el chat. |
+| pausa | Pausa | 5 | Cámaras apagadas. |
+| autoridad | Tu tarjeta en papel | 8 | Vuelven del descanso dibujando. Después, hasta dónde llega la IA antes de pedirle que construya. |
+| tarjeta-demo | Una tarjeta que cambia una decisión | 10 | El filtro: ¿qué decisión cambia? En vivo, Claude construye uno de los dibujos del grupo. |
+| tarjeta | Actividad: tu primera tarjeta | 32 | manos · Mientras Claude construye, el equipo llena sus permisos y prepara el dato de prueba. |
+| micro | La galería | 8 | Las seis tarjetas, un minuto cada una: el grupo adivina qué decisión cambia. Aquí se recorta si algo se alargó. |
+| cierre | Ideas y tarea | 5 | ¿Qué cambia? en voz alta, tres ideas y la tarea. |
 
-**Tarea (30 min):** usar la tarjeta con un dato real y anotar qué no sirvió.
+**Tarea (30 min):** usar la tarjeta con un dato real y anotar qué no sirvió. Quitar el ensayo y entregar la torre a quien será Piloto el lunes.
 
 ## Sesión 5 · 1 feb · ¿Quién decide?
 
 **Al terminar:** una petición con fecha, opciones y recomendación; otra persona entiende la vista del patrocinador en 30 segundos.
-**Hábito:** a la segunda corrección fallida, sesión nueva; pregunta qué le faltaba saber y guárdalo.
+**Hábito:** a la segunda corrección que no sirve, sesión nueva; pregunta qué le faltaba saber y guárdalo.
 
 | id | Bloque | min | Qué pasa |
 |---|---|---|---|
-| llegada | Las cuatro preguntas | 5 | |
-| repaso | ¿Qué cambia? con sus datos | 5 | |
+| llegada | Las cuatro preguntas | 5 | Bienvenida, la pregunta de hoy y la agenda |
+| repaso | ¿Qué cambia? con sus datos | 5 | Dos equipos cuentan qué pasó al usar su tarjeta con un dato real |
 | peticion | De estatus a decisión | 12 | Faro, semana 6: falta pedir una decisión. El grupo la escribe; se compara con la semana 7 |
-| pedir | Actividad: pide una decisión y ensaya la respuesta | 28 | manos |
-| verde | Verde que no es verde | 8 | Avisos en 94% y quejas subiendo |
-| pausa | Pausa | 5 | |
-| reiniciar | Dos strikes y sesión nueva | 8 | En vivo: qué te faltaba saber → `MEMORIA.md` |
-| treinta | Actividad: treinta segundos | 30 | manos · otro equipo lee la pantalla sin explicación; se corrige lo que no entendió |
-| micro | Micro abierto | 9 | |
+| pedir | Actividad: pide una decisión y ensaya la respuesta | 28 | manos · Cada equipo escribe su petición, la ve como patrocinador y ensaya la respuesta con letra |
+| verde | Verde que no es verde | 8 | Avisos en 94% y quejas subiendo. Luego cada equipo intenta un verde que no merece |
+| pausa | Pausa | 5 | Break |
+| reiniciar | Dos intentos y sesión nueva | 8 | En vivo: qué te faltaba saber, guardado en MEMORIA.md |
+| treinta | Actividad: treinta segundos | 30 | manos · Otro equipo lee la pantalla sin explicación; se corrige lo que no entendió y el mismo equipo vuelve a leer |
+| micro | Micro abierto | 9 | Dos equipos, y un tercero si alcanza, cuentan qué entendió el otro; todos contestan quién decide |
 | falto | Qué nos faltaba decirle | 5 | Cada equipo escribe una regla |
-| cierre | Ideas y tarea | 5 | |
+| cierre | La petición sale, y tarea | 5 | La petición sale esta noche a un jefe real; la tarea y lo que sigue |
 
-**Tarea (40 min):** juntar de dos a tres mensajes o minutas reales de su proyecto, sin nombres de clientes ni datos personales.
+**Tarea (30 min):** traer la letra del jefe al que le mandaron la petición esa noche, juntar de dos a tres mensajes reales sin datos personales y entregar la torre al siguiente Piloto.
 
 ## Sesión 6 · 3 feb · Una semana real
 
-**Al terminar:** una semana completa cerrada con mensajes reales y tres lecciones guardadas como reglas.
+**Al terminar:** una semana completa cerrada con mensajes reales, una receta propia probada por otra persona y una decisión contestada por alguien de fuera.
 **Hábito:** lo que repites se vuelve skill.
 
 | id | Bloque | min | Qué pasa |
 |---|---|---|---|
-| llegada | Las cuatro preguntas | 5 | |
-| repaso | ¿Quién decide? con sus datos | 5 | |
-| aprender | ¿Funcionó la decisión? | 10 | Faro, semana 7 contra semana 12 |
-| skill | De procedimiento a skill | 8 | En vivo: `/semana` |
-| semana | Actividad: una semana completa | 35 | manos · mensajes → propuestas → aprobar → estado → petición |
-| pausa | Pausa | 5 | |
-| lecciones | Actividad: tres lecciones | 15 | manos · dos para el proyecto, una para Claude en `MEMORIA.md` |
-| muestra | Las torres | 20 | Por pares, en tres salas: tres minutos por equipo; el otro escribe la decisión que entendió y contesta con una letra |
-| sigue | Qué sigue | 4 | La torre el próximo lunes; el taller War Room va aparte |
-| evaluacion | Evaluación y encuesta | 8 | |
-| cierre | Cierre y foto | 5 | |
+| llegada | Las cuatro preguntas | 5 | La torre cambia de manos y abre. Qué cambió en su forma de dar seguimiento. |
+| repaso | ¿Quién decide? con sus datos | 5 | Con qué letra contestó su patrocinador. Objetivos, agenda y puestos. |
+| aprender | ¿Sirvió la decisión? | 10 | Faro, semana 7 contra semana 12, en vivo. Mejoró no siempre quiere decir que fue por eso. |
+| skill | De procedimiento a skill | 8 | En vivo: /semana lee una minuta de Faro y prepara propuestas. |
+| semana | Actividad: una semana completa | 35 | manos · Un mensaje, sus propuestas, la petición y una decisión con fecha de revisión. |
+| pausa | Pausa | 5 | Break de cinco minutos. |
+| receta | Actividad: su propia receta | 15 | manos · Algo que el equipo repite cada semana se vuelve skill. Otra persona la usa en una sesión nueva. |
+| silla | La silla de quien decide | 21 | Alguien de fuera contesta con una letra a los seis equipos. Sin invitado, contesta otro equipo ante todos. |
+| metodo | Tu método | 7 | Siete pasos y «Mi siguiente problema es…». |
+| lunes | El próximo lunes | 3.5 | Quién cierra la semana, la tarea y la encuesta por correo. El War Room va aparte. |
+| cierre | Aplauso y foto | 5.5 | Un aplauso con nombre y la foto. |
+
+**Tarea:** Lunes 8 de febrero: cerrar la semana real con la torre, usarla en la reunión del proyecto y mandar al grupo la petición, o la frase «esta semana no pedimos nada».
 
 ## Minutos con las manos en la torre
 

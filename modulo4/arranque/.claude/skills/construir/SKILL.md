@@ -11,7 +11,7 @@ Parte pedida: $ARGUMENTS (si está vacío, `todo`).
 3. Trabaja en este orden: cálculos en `window.Torre`; `#datos` con la ficha y la importación, para tener con qué probar; la pantalla pedida con sus formularios; el inicio, que la resume.
    - `indicadores`: indicadores, mediciones, entregas y dinero.
    - `riesgos`: riesgos, supuestos y señales.
-   - `cambios`: solicitudes, resolución, «Pedir esta decisión» y versiones del acta.
+   - `cambios`: solicitudes, resolución con «¿Cabe en el margen del equipo?», «Pedir esta decisión» y versiones del acta.
    - `decidir`: alertas, peticiones y su respuesta, decisiones, «¿Sirvió?», deshacer, resumen y vista del patrocinador.
    - `mensajes`: instrucción para copiar, pegar la respuesta, revisar, aprobar o corregir, permisos.
    - `todo`: las cinco, en ese orden.

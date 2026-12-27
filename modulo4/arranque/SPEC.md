@@ -24,14 +24,14 @@ Los `[POR CONFIRMAR]` los llena la entrevista. Lo demás ya está decidido para 
 
 ## Pantallas
 
-1. **Inicio.** Estado general y las cuatro respuestas primero. Después: decisiones por revisar («¿Sirvió?»), qué cambió esta semana, de dónde a dónde vamos con las entregas en una línea de tiempo, y qué no puede ver todavía la torre.
+1. **Inicio.** Estado general y las cuatro respuestas primero, visibles sin bajar en una laptop de 1366 por 650. Después: decisiones por revisar («¿Sirvió?»), qué cambió esta semana (también los límites que se movieron), de dónde a dónde vamos con las entregas en una línea de tiempo, y qué no puede ver todavía la torre.
 2. **¿Vamos bien?** Indicadores con valor, meta, límites, tendencia, fuente y dueño. Entregas y dinero.
 3. **¿Qué viene?** Riesgos con señal temprana, dueño, respuesta y tamaño. Supuestos y señales recibidas.
 4. **¿Qué cambia?** Solicitudes con sus cinco impactos, resolución y versiones del acta.
 5. **¿Quién decide?** Lo que pido, lo que se salió de su margen, decisiones tomadas y resumen para enviar.
 6. **Mensajes.** Se pega un correo o una minuta, Claude propone qué registrar y una persona decide. Permisos de la IA.
 7. **Datos.** Ficha del proyecto, condiciones de corte, respaldo, traer un respaldo, un bloque POS o el ejemplo, y borrar todo.
-8. **Vista del patrocinador.** Una pantalla: estado, qué necesito de ti, por qué, los números.
+8. **Vista del patrocinador.** Una pantalla: estado, qué necesito de ti con sus opciones, las cuatro respuestas y los números.
 
 Un selector de semana arriba cambia todas las pantallas. Cada lista se puede agregar y editar con un formulario. Se ve bien en teléfono.
 
@@ -50,13 +50,14 @@ Usuarios y contraseñas, avisos automáticos por correo, conexión en vivo con o
 2. Registro un dato que cruza el límite y cambia el color, el estado general y la respuesta del inicio.
 3. Escribo «400 mil», «1.250,50» y «0,5» y la página entiende los tres. «2 de 5» propone 40 y espera mi sí.
 4. Agrego un riesgo sin señal temprana y la torre avisa que no se puede vigilar.
-5. Registro un cambio y no puedo aprobarlo hasta llenar sus cinco impactos, quién lo decidió y cómo queda el acta. Lo apruebo y nace la versión 2 del acta; la semana anterior sigue mostrando el plan viejo.
-6. Pido una decisión con una pregunta y opciones con letra; la vista del patrocinador la muestra primero. Si el dato cambia después, avisa. La respuesta cierra la petición y el cambio que la pidió.
+5. Registro un cambio y no puedo aprobarlo hasta llenar sus cinco impactos, quién lo decidió y si cabe en el margen del equipo. «Por confirmar» no cuenta. Si cabe, queda la decisión y el acta sigue igual. Si no cabe, pide cómo queda el acta y nace la versión 2; la semana anterior sigue mostrando el plan viejo.
+6. Pido una decisión con una pregunta y opciones con letra; la vista del patrocinador la muestra justo después del estado. Sin petición y con algo en rojo, nunca dice «no necesitamos nada de ti». Si el dato cambia después, avisa. La respuesta cierra la petición y el cambio que la pidió.
 7. Pego un mensaje, apruebo una propuesta y queda guardada; una con cita falsa no aparece. Rechazar me pide el motivo y «Deshacer» regresa la última decisión.
-8. Descargo el respaldo, borro todo, lo traigo de vuelta y no se perdió nada.
+8. Descargo el respaldo, borro todo, lo traigo de vuelta y no se perdió nada. Abre en la semana que estaba viendo.
 9. La revisión de `#revision` sale sin fallas y con el ejemplo Faro en la semana 7 el estado es rojo.
 10. Agrego un indicador solo con línea base: gris, «Todavía no se puede saber», y el estado general también.
 11. Capturo un dato en otra semana y el anterior sigue en la suya.
+12. Muevo el rojo de un indicador y el inicio lo dice: «Se movió un límite», con su decisión o sin ella.
 
 ## Casos raros
 

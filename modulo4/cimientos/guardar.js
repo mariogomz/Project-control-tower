@@ -167,12 +167,13 @@ const Guardar = (() => {
     if (!db) return alFallar(new Error('Esta vista no puede abrir los datos compartidos. Entra a claude.ai con tu cuenta y vuelve a abrir el enlace.'));
     COLS.forEach(escuchar);
   }
-  const respaldo = () => ({ formato: 'torre-1', fecha: new Date().toISOString(), datos: Object.fromEntries(COLS.map(c => [c, copia(D[c])])) });
+  // semana: la que está en pantalla, para que quien lea el respaldo sepa de qué semana se habla.
+  const respaldo = semana => ({ formato: 'torre-1', fecha: new Date().toISOString(), ...(Number.isFinite(semana) && { semana }), datos: Object.fromEntries(COLS.map(c => [c, copia(D[c])])) });
   // Respaldo a un archivo. Dentro de claude.ai el navegador no deja descargar: ahí se copia el texto.
-  function descargar(nombre = Ayuda.nombreRespaldo(D.ficha.proyecto)) {
+  function descargar(semana) {
     if (window.claude?.use) return false;
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(respaldo(), null, 1)], { type: 'application/json' })); a.download = nombre;
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(respaldo(semana), null, 1)], { type: 'application/json' })); a.download = Ayuda.nombreRespaldo(D.ficha.proyecto);
     document.body.append(a); a.click(); a.remove(); return true;
   }
   return { abrir, guardar, crear, borrar, decidir, ultima, deshacer, reemplazar, respaldo, descargar, Conflicto, get datos() { return D; }, get modo() { return modo; }, version: (c, id) => enD(c, id)?._v || 0 };

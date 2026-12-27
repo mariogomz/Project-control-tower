@@ -67,6 +67,50 @@ const Ayuda = (() => {
     return alertas.some(a => a.gravedad === 'critica') ? 'rojo' : alertas.length ? 'ambar' : 'verde';
   }
 
+  // ---- riesgos y asuntos
+  // Un golpe de 5 nunca es menor que medio, aunque sea poco probable.
+  const nivelRiesgo = (probabilidad, impacto) => vacio(probabilidad) || vacio(impacto) ? 'sin_evaluar' : probabilidad * impacto >= 15 ? 'alto' : probabilidad * impacto >= 6 || impacto >= 5 ? 'medio' : 'bajo';
+  // Un asunto = un registro (o el dinero). Si algo tiene dos motivos, queda el más grave y el otro se lee en su detalle.
+  // Cada aviso: {gravedad, refs, titulo, detalle}. Los de señales traen además senales: los identificadores de esas señales.
+  function juntar(avisos) {
+    const peso = { critica: 2, atencion: 1 }, salen = [], punto = t => junto(t).replace(/[.]*$/, '.');
+    for (const x of [...avisos.filter(a => !a.senales), ...avisos.filter(a => a.senales)]) {
+      const ya = salen.find(a => a.refs[0] === x.refs[0]);
+      if (!ya) { salen.push({ ...x, refs: [...x.refs] }); continue; }
+      const [manda, otro] = peso[x.gravedad] > peso[ya.gravedad] ? [x, ya] : [ya, x];
+      Object.assign(ya, { ...manda, refs: ya.refs, corte: !!(ya.corte || x.corte), detalle: junto(`${manda.detalle} Además: ${punto(otro.titulo)} ${otro.detalle}`) });
+      if (!ya.corte) delete ya.corte;
+      if (!x.senales) delete ya.senales; else ya.mezcla = true;
+    }
+    // Las mismas señales pueden tocar dos registros sin otro aviso: es un solo asunto.
+    const solas = salen.filter(a => a.senales && !a.mezcla).sort((a, b) => b.senales.length - a.senales.length), fuera = new Set();
+    solas.forEach((a, n) => { const g = solas.slice(0, n).find(b => !fuera.has(b) && a.senales.every(k => b.senales.includes(k))); if (g) { g.refs.push(...a.refs); fuera.add(a); } });
+    return salen.filter(a => !fuera.has(a)).map(({ mezcla, ...a }) => a);
+  }
+
+  // ---- metas y límites que se mueven
+  const LIMITES = { meta: 'la meta', ambar: 'un límite: ámbar', rojo: 'un límite: rojo', desde_semana: 'un límite: cuenta desde la semana' };
+  // Se llama antes de guardar un indicador que ya existía. Devuelve el registro con lo que se movió anotado; semana: la que está en pantalla.
+  function anotarLimites(antes, despues, { semana, quien } = {}) {
+    const movio = Object.keys(LIMITES).filter(k => !vacio(antes?.[k]) && antes[k] !== (vacio(despues[k]) ? null : despues[k])).map(k => ({ semana, cuando: hoy(), campo: k, antes: antes[k], despues: vacio(despues[k]) ? null : despues[k], quien: quien || '' }));
+    const todos = [...(antes?.limites_movidos || []), ...movio];
+    return todos.length ? { ...despues, limites_movidos: todos } : despues;
+  }
+  // Una decisión respalda el movimiento solo si nombra al indicador y habla del límite o la meta. Otra decisión de esa semana no cuenta.
+  const HABLA_DE_LIMITES = /\b(limites?|metas?|umbral(es)?|tolerancias?|ambar|rojo)\b/;
+  // Lo que se movió esa semana, con la decisión que lo respalda o la falta de ella. Si volvió a su lugar, no se cuenta.
+  function limitesMovidos(datos, semana) {
+    return lista(datos.indicadores).flatMap(i => {
+      const de = (i.limites_movidos || []).filter(x => x.semana === semana);
+      return Object.keys(LIMITES).flatMap(k => {
+        const xs = de.filter(x => x.campo === k); if (!xs.length || xs[0].antes === xs.at(-1).despues) return [];
+        const d = lista(datos.decisiones).filter(x => x.semana === semana && [...(x.refs || []), x.indicador].includes(i.id) && HABLA_DE_LIMITES.test(llano(`${x.decision} ${x.por_que}`))).at(-1) || null;
+        const texto = `Se movió ${LIMITES[k]}${k === 'meta' ? ':' : ''} de ${xs[0].antes} a ${xs.at(-1).despues ?? 'vacío'}.`;
+        return [{ indicador: i.id, nombre: i.nombre, campo: k, decision: d, texto: `${texto} ${d ? `Decisión: ${junto(d.decision).replace(/[.]*$/, '.')}` : 'Sin decisión registrada.'}` }];
+      });
+    });
+  }
+
   // ---- decidir
   // Las opciones se escriben una por línea; la letra sale del orden y no se guarda.
   const opciones = t => String(t || '').split('\n').map(x => junto(x).replace(/^(?:opci[oó]n\s+)?[a-h][).:]\s+/i, '').replace(/^[-•]\s*/, '')).filter(Boolean).map((texto, i) => ({ letra: String.fromCharCode(65 + i), texto }));
@@ -80,8 +124,10 @@ const Ayuda = (() => {
     return { indicador: id, valor: antes.valor, semana: antes.semana, ahora: ahora?.valor ?? null, semana_ahora: ahora?.semana ?? null, cambio: !!ahora && ahora.valor !== antes.valor };
   }
   // Qué le falta a un cambio para poder aprobarse. Lista vacía: ya se puede.
-  const FALTAN = { impacto_alcance: 'el impacto en el alcance', impacto_tiempo: 'el impacto en el tiempo', impacto_costo: 'el impacto en el costo', impacto_riesgo: 'el impacto en el riesgo', impacto_valor: 'el impacto en el valor', decide: 'quién lo decidió', acta: 'cómo queda el acta' };
-  const faltaParaAprobar = c => Object.entries(FALTAN).filter(([k]) => !junto(c?.[k])).map(([, t]) => t);
+  // «Por confirmar» cuenta como vacío; «No cambia» sí vale. Si cabe en el margen del equipo, el acta no cambia y no se pide cómo queda.
+  const sinDecir = v => !junto(v) || /^[\s(«"]*por confirmar/i.test(junto(v));
+  const FALTAN = { impacto_alcance: 'el impacto en el alcance', impacto_tiempo: 'el impacto en el tiempo', impacto_costo: 'el impacto en el costo', impacto_riesgo: 'el impacto en el riesgo', impacto_valor: 'el impacto en el valor', decide: 'quién lo decidió', cabe: 'si cabe en el margen del equipo', acta: 'cómo queda el acta' };
+  const faltaParaAprobar = c => Object.entries(FALTAN).filter(([k]) => sinDecir(c?.[k]) && !(k === 'acta' && c?.cabe !== 'no')).map(([, t]) => t);
 
   const abiertas = (datos, semana) => lista(datos.peticiones).filter(p => (p.semana ?? 0) <= semana && (p.estado !== 'decidida' || (p.semana_cierre ?? 0) > semana));
   // «¿Quién decide?» del inicio. calculado: lo que devuelve Torre.calcular. Una petición abierta no esconde los demás asuntos críticos.
@@ -89,7 +135,22 @@ const Ayuda = (() => {
     const piden = abiertas(datos, semana), refs = new Set(piden.flatMap(p => p.refs || []));
     const sin_pedir = calculado.alertas.filter(a => a.gravedad === 'critica' && !a.atendida && !(a.refs || []).some(k => refs.has(k)));
     const n = piden.length, m = sin_pedir.length, a = n ? `${n} ${n === 1 ? 'petición espera' : 'peticiones esperan'} respuesta.` : '', b = m ? `${m} ${m === 1 ? 'asunto crítico sigue' : 'asuntos críticos siguen'} sin petición.` : '';
-    return { abiertas: piden, sin_pedir, frase: [a, b].filter(Boolean).join(' ') || 'Nada espera respuesta.', color: m ? 'rojo' : n ? 'ambar' : calculado.estado === 'sin_datos' ? 'sin_datos' : 'verde' };
+    const al = calculado.alertas, hechas = al.filter(x => x.gravedad === 'critica').length, asuntos = x => `${x} ${x === 1 ? 'asunto' : 'asuntos'}`;
+    // Si nada espera respuesta, dice quién lo tiene en sus manos. Con algo encendido nunca queda en verde.
+    const calma = hechas ? ['ambar', 'Ya se decidió. Falta ver si sirve.', `${asuntos(hechas)} ${hechas === 1 ? 'crítico tiene' : 'críticos tienen'} decisión tomada.`]
+      : al.length ? ['ambar', 'El equipo, dentro de su margen.', `${asuntos(al.length)} en atención que el equipo puede resolver.`]
+      : calculado.estado === 'sin_datos' ? ['sin_datos', 'Todavía no se puede saber.', 'Primero hace falta un indicador con sus límites y un dato.'] : ['verde', 'Nadie, por ahora.', 'Todo sigue en tolerancia: no hay nada que escalar.'];
+    if (!n && !m) return { abiertas: piden, sin_pedir, color: calma[0], frase: calma[1], dato: calma[2] };
+    return { abiertas: piden, sin_pedir, color: m || piden.some(p => p.para_cuando < semana) ? 'rojo' : 'ambar', frase: [a, b].filter(Boolean).join(' '), dato: n ? `${piden[0].a_quien}, semana ${piden[0].para_cuando}: ${piden[0].pido}` : `${String(sin_pedir[0].titulo).replace(/\.$/, '')}. Prepara la petición o registra lo que ya se decidió.` };
+  }
+  // Lo que lee el patrocinador si no hay petición abierta. «No necesitamos nada» solo sale si no hay nada crítico ni entregas atrasadas.
+  // vigilar: los asuntos que van en la lista, a la vista. calculado: lo que devuelve Torre.calcular.
+  function paraPatrocinador(datos, calculado, semana) {
+    const piden = abiertas(datos, semana), n = calculado.alertas.length;
+    const algo = calculado.alertas.some(a => a.gravedad === 'critica' || datos.hitos?.[a.refs?.[0]]);
+    const ya = lista(datos.peticiones).some(p => p.estado === 'decidida' && p.semana_cierre === semana);
+    const frase = piden.length ? '' : !algo ? 'Esta semana no necesitamos nada de ti.' : `${ya ? 'Ya respondiste lo que te pedimos.' : 'Todavía no te pedimos nada.'} Vigilamos ${n} ${n === 1 ? 'asunto' : 'asuntos'}.`;
+    return { abiertas: piden, frase, vigilar: !piden.length && !algo ? [] : calculado.alertas };
   }
   // Decisiones que ya toca revisar: el inicio pregunta «¿Sirvió?». Con «todavía no» vuelve a preguntar la semana siguiente.
   const porRevisar = (datos, semana) => lista(datos.decisiones).filter(x => !vacio(x.revisar) && x.semana <= semana && x.revisar <= semana && (vacio(x.sirvio) || x.sirvio_semana > semana || (x.sirvio === 'todavia_no' && x.sirvio_semana < semana)))
@@ -147,5 +208,5 @@ ${mensaje}
   // El caso Aseguradora Faro, listo para Guardar.reemplazar(Ayuda.ejemplo(), …).
   const ejemplo = () => JSON.parse(document.getElementById('ejemplo-faro').textContent).datos;
   const nombreRespaldo = proyecto => `respaldo-${llano(proyecto || 'torre').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'torre'}-${hoy()}.json`;
-  return { leerNumero, cierre, fecha, semanaDeHoy, rotuloSemana, GRISES, color, porQueGris, estado, opciones, esPregunta, ultimoDato, datoDe, faltaParaAprobar, quienDecide, porRevisar, datosDelicados, instruccion, leerRespuesta, ejemplo, nombreRespaldo };
+  return { leerNumero, cierre, fecha, semanaDeHoy, rotuloSemana, GRISES, color, porQueGris, estado, nivelRiesgo, juntar, anotarLimites, limitesMovidos, opciones, esPregunta, ultimoDato, datoDe, sinDecir, faltaParaAprobar, quienDecide, paraPatrocinador, porRevisar, datosDelicados, instruccion, leerRespuesta, ejemplo, nombreRespaldo };
 })();

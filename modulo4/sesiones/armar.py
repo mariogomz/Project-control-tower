@@ -7,7 +7,8 @@
 
 Sale en sesiones/listo/: la presentación (.pptx, con el guion en las notas), el guion (.md), la hoja
 de operación (.md, con todo lo que se pega), las hojas de sala (hojas/*.png) y, al armar las seis, el
-minuto a minuto (.xlsx). Hace falta python-pptx, PyYAML, openpyxl, Pillow y Node con Playwright.
+minuto a minuto (.xlsx). Los datos que faltan (enlaces, nombres) se escriben en fuente/enlaces.yaml;
+mientras no estén, sale su texto de reserva y al final se dice cuántos faltan. Hace falta python-pptx, PyYAML, openpyxl, Pillow y Node con Playwright.
 """
 import json
 import re
@@ -368,8 +369,28 @@ def reloj(m):
 def palabras_dichas(g):
     return len(re.sub(r'\[[^\]]*\]', ' ', g).split())
 
+def datos():
+    """Los datos por llenar, de fuente/enlaces.yaml."""
+    return yaml.safe_load((FUENTE / 'enlaces.yaml').read_text('utf8'))
+
+def dato(d):
+    return str(d.get('valor') or '').strip() or str(d['reserva']).strip()
+
+def llenar(x, ds, usadas, avisos, n):
+    """Cambia cada {{clave}} por su valor o, si todavía no hay, por su texto de reserva."""
+    if isinstance(x, dict): return {k: llenar(v, ds, usadas, avisos, n) for k, v in x.items()}
+    if isinstance(x, list): return [llenar(v, ds, usadas, avisos, n) for v in x]
+    if not isinstance(x, str): return x
+    if re.search(r'\[comprobar antes', x, re.I): avisos.append(f'S{n}: queda un «[Comprobar antes…]» en: {x.strip()[:60]}')
+    def una(m):
+        if m[1] not in ds: avisos.append(f'S{n}: {{{{{m[1]}}}}} no está en enlaces.yaml'); return m[0]
+        if m[1] not in usadas: usadas.append(m[1])
+        return dato(ds[m[1]])
+    return re.sub(r'\{\{\s*(\w+)\s*\}\}', una, x)
+
 def leer(n):
-    ses = yaml.safe_load((FUENTE / f's{n}.yaml').read_text('utf8')); avisos = []
+    avisos, usadas = [], []
+    ses = llenar(yaml.safe_load((FUENTE / f's{n}.yaml').read_text('utf8')), datos(), usadas, avisos, n); ses['datos'] = usadas
     bloques = {b['id']: b for b in ses['bloques']}; t = 0; suma = {k: 0 for k in bloques}; orden = []
     for i, l in enumerate(ses['laminas'], 1):
         d = f'S{n} lámina {i} ({l.get("tipo")})'
@@ -404,7 +425,11 @@ def hora(m):
 def operacion(ses):
     """La hoja de quien opera la clase: preparación, qué hacer y qué pegar, en orden y con hora."""
     n = ses['sesion']; md = [f'# Sesión {n}: {ses["titulo"]} · hoja de operación\n', '## Antes de clase\n']
-    md += [f'{i}. {p}' for i, p in enumerate(ses.get('preparar', []), 1)] + ['\n## Durante la clase\n']
+    md += [f'{i}. {p}' for i, p in enumerate(ses.get('preparar', []), 1)]
+    if ses.get('datos'):
+        ds = datos(); md.append('\n## Datos de esta sesión\n\nSe llenan en `fuente/enlaces.yaml`. Donde dice FALTA, sale el texto de reserva.\n')
+        md += [f'- {ds[k]["que"]} ' + (f'**{dato(ds[k])}**' if str(ds[k].get("valor") or "").strip() else f'**FALTA.** Lo da: {ds[k]["quien"]}. Reserva: «{dato(ds[k])}»') for k in ses['datos']]
+    md.append('\n## Durante la clase\n')
     for d in ses['laminas']:
         texto = d.get('chat') or (d.get('prompt') if d.get('tipo') == 'prompt' else None)
         if not texto and not d.get('operacion'): continue
@@ -488,4 +513,6 @@ if __name__ == '__main__':
               f'{sum(b["min"] for b in s["bloques"] if b.get("manos")):g} min de manos a la obra, {len(av)} avisos')
         for a in av: print('  -', a)
     if len(nums) == 6 and '--revisar' not in sys.argv: minuto_a_minuto(todas)
+    faltan = [k for k, d in datos().items() if not str(d.get('valor') or '').strip()]
+    print(f'Datos por llenar en fuente/enlaces.yaml: {len(faltan)}' + (f' ({", ".join(faltan)}). Mientras tanto sale su texto de reserva.' if faltan else '.'))
     sys.exit(1 if malos else 0)

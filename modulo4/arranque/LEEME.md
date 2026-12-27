@@ -16,6 +16,7 @@ Abre `torre.html` con doble clic cuando quieras: hoy dice «Tu torre está vací
 | `CLAUDE.md` | Lo que Claude lee al empezar cada sesión |
 | `MEMORIA.md` | Lo que tu equipo le enseña cuando se equivoca |
 | `tu-lunes.md` | Tu rutina de 15 minutos, cada semana |
+| `tu-metodo.md` | El método en una página, para tu siguiente problema |
 | `.claude/skills/` | Los procedimientos que llamas con `/` |
 | `referencia/` | Reglas de cálculo, nombres de los datos y una muestra de cómo se ve |
 | `datos/` | El caso de ejemplo, los mensajes y lo de tu equipo |

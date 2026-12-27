@@ -145,7 +145,7 @@
    },
    "R2": {
     "id": "R2",
-    "riesgo": "El despacho sigue tardando 23 días.",
+    "riesgo": "El despacho no baja a 10 días antes de la semana 12.",
     "senal_temprana": "Menos de 45% de los siniestros dentro del SLA de 10 días.",
     "probabilidad": 4,
     "impacto": 5,

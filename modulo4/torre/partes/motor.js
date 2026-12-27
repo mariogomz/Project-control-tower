@@ -96,7 +96,48 @@ const Motor = (() => {
     return (d > 0) === (ind.sentido !== 'baja') ? 'mejora' : 'empeora';
   }
   const exposicion = r => vacio(r.probabilidad) || vacio(r.impacto) ? null : r.probabilidad * r.impacto;
-  const nivelRiesgo = e => e === null ? 'sin evaluar' : e >= 15 ? 'alto' : e >= 6 ? 'medio' : 'bajo';
+  // un golpe de 5 nunca es menor que medio, aunque sea poco probable
+  const nivelRiesgo = (e, impacto) => e === null ? 'sin evaluar' : e >= 15 ? 'alto' : e >= 6 || impacto >= 5 ? 'medio' : 'bajo';
+  // Un asunto = un registro (o el dinero). Si algo tiene dos motivos, queda el más grave y el otro se lee en su detalle.
+  // Cada aviso: {sev, refs, titulo, detalle}. Los de señales traen además senales: los identificadores de esas señales.
+  function juntar(avisos) {
+    const peso = { critica: 2, atencion: 1 }, salen = [], punto = t => limpio(t).replace(/[.]*$/, '.');
+    for (const x of [...avisos.filter(a => !a.senales), ...avisos.filter(a => a.senales)]) {
+      const ya = salen.find(a => a.refs[0] === x.refs[0]);
+      if (!ya) { salen.push({ ...x, refs: [...x.refs] }); continue; }
+      const [manda, otro] = peso[x.sev] > peso[ya.sev] ? [x, ya] : [ya, x];
+      Object.assign(ya, { ...manda, refs: ya.refs, corte: !!(ya.corte || x.corte), detalle: limpio(`${manda.detalle} Además: ${punto(otro.titulo)} ${otro.detalle}`) });
+      if (!ya.corte) delete ya.corte;
+      if (!x.senales) delete ya.senales; else ya.mezcla = true;
+    }
+    // Las mismas señales pueden tocar dos registros sin otro aviso: es un solo asunto.
+    const solas = salen.filter(a => a.senales && !a.mezcla).sort((a, b) => b.senales.length - a.senales.length), fuera = new Set();
+    solas.forEach((a, n) => { const g = solas.slice(0, n).find(b => !fuera.has(b) && a.senales.every(k => b.senales.includes(k))); if (g) { g.refs.push(...a.refs); fuera.add(a); } });
+    return salen.filter(a => !fuera.has(a)).map(({ mezcla, ...a }) => a);
+  }
+
+  // ---- metas y límites que se mueven
+  const LIMITES = { meta: 'la meta', ambar: 'un límite: ámbar', rojo: 'un límite: rojo', desde_semana: 'un límite: cuenta desde la semana' };
+  // Se llama antes de guardar un indicador que ya existía. Devuelve el registro con lo que se movió anotado; semana: la que está en pantalla.
+  function anotarLimites(antes, despues, { semana, quien } = {}) {
+    const movio = Object.keys(LIMITES).filter(k => !vacio(antes?.[k]) && antes[k] !== (vacio(despues[k]) ? null : despues[k])).map(k => ({ semana, campo: k, antes: antes[k], despues: vacio(despues[k]) ? null : despues[k], quien: quien || '' }));
+    const todos = [...(antes?.limites_movidos || []), ...movio];
+    return todos.length ? { ...despues, limites_movidos: todos } : despues;
+  }
+  // Una decisión respalda el movimiento solo si nombra al indicador y habla del límite o la meta. Otra decisión de esa semana no cuenta.
+  const HABLA_DE_LIMITES = /\b(limites?|metas?|umbral(es)?|tolerancias?|ambar|rojo)\b/;
+  // Lo que se movió esa semana, con la decisión que lo respalda o la falta de ella. Si volvió a su lugar, no se cuenta.
+  function limitesMovidos(datos, semana) {
+    return lista(datos.indicadores).flatMap(i => {
+      const de = (i.limites_movidos || []).filter(x => x.semana === semana);
+      return Object.keys(LIMITES).flatMap(k => {
+        const xs = de.filter(x => x.campo === k); if (!xs.length || xs[0].antes === xs.at(-1).despues) return [];
+        const d = lista(datos.decisiones).filter(x => x.semana === semana && [...(x.refs || []), x.indicador].includes(i.id) && HABLA_DE_LIMITES.test(llano(`${x.decision} ${x.por_que}`))).at(-1) || null;
+        const texto = `Se movió ${LIMITES[k]}${k === 'meta' ? ':' : ''} de ${xs[0].antes} a ${xs.at(-1).despues ?? 'vacío'}.`;
+        return [{ indicador: i.id, nombre: i.nombre, campo: k, decision: d, texto: `${texto} ${d ? `Decisión: ${limpio(d.decision).replace(/[.]*$/, '.')}` : 'Sin decisión registrada.'}` }];
+      });
+    });
+  }
   function estadoEn(reg, w) {                            // estado de un riesgo o supuesto en la semana w
     const h = (reg.historia || []).filter(x => x.semana <= w).sort((a, b) => a.semana - b.semana);
     return h.length ? h.at(-1) : { estado: reg.estado, semana: null, nota: '' };
@@ -110,11 +151,12 @@ const Motor = (() => {
   }
 
   // ---------- el cálculo completo de una semana
+  const GRAVE = { critica: 2, atencion: 1 }, porOrden = (a, b) => !!b.corte - !!a.corte || GRAVE[b.sev] - GRAVE[a.sev];
   function calcular(d, w) {
-    const f = d.ficha || {}, alertas = [];
-    const alerta = (clave, sev, regla, titulo, detalle, refs, vista) => alertas.push({ clave, sev, regla, titulo, detalle, refs, vista });
+    const f = d.ficha || {}, avisos = [];
+    const alerta = (sev, regla, titulo, detalle, refs, vista, mas) => avisos.push({ sev, regla, titulo, detalle, refs, vista, ...mas });
     const decs = lista(d.decisiones).filter(x => x.semana <= w);
-    const decidido = (ref, desde) => decs.some(x => (x.refs || []).includes(ref) && x.semana >= (desde ?? 0));
+    const decidido = (ref, desde) => decs.some(x => [...(x.refs || []), x.indicador].includes(ref) && x.semana >= (desde ?? 0));
 
     const indicadores = lista(d.indicadores).map(ind => {
       const serie = lista(d.mediciones).filter(m => m.indicador === ind.id && m.semana <= w && !vacio(m.valor)).sort((a, b) => a.semana - b.semana);
@@ -122,9 +164,9 @@ const Motor = (() => {
       const color = activo ? colorIndicador(ind, ult?.valor) : 'no_aplica';
       const tarde = activo && w - (ult ? ult.semana : (ind.desde_semana || 1) - 1) >= 2 * cad;
       const lim = c => formato(ind[c], ind.unidad);
-      if (color === 'rojo') alerta('ind-' + ind.id, 'critica', 'Pasó el límite rojo', `${ind.nombre}: ${formato(ult.valor, ind.unidad)}`, `Límite rojo ${lim('rojo')}, meta ${lim('meta')}. Responde: ${ind.dueno || 'por confirmar'}.`, [ind.id], 'indicadores');
-      if (color === 'ambar') alerta('ind-' + ind.id, 'atencion', 'Pasó el límite ámbar', `${ind.nombre}: ${formato(ult.valor, ind.unidad)}`, `Límite ámbar ${lim('ambar')}, meta ${lim('meta')}. Responde: ${ind.dueno || 'por confirmar'}.`, [ind.id], 'indicadores');
-      if (tarde) alerta('tarde-' + ind.id, 'atencion', 'Dato atrasado', `${ind.nombre}: sin dato reciente`, `${ult ? 'Último dato: semana ' + ult.semana : 'Nunca se ha medido'}. Se mide cada ${plural(cad, 'semana', 'semanas')} en: ${ind.fuente || 'fuente por confirmar'}.`, [ind.id], 'indicadores');
+      if (color === 'rojo') alerta('critica', 'Pasó el límite rojo', `${ind.nombre}: ${formato(ult.valor, ind.unidad)}`, `Límite rojo ${lim('rojo')}, meta ${lim('meta')}. Responde: ${ind.dueno || 'por confirmar'}.`, [ind.id], 'indicadores');
+      if (color === 'ambar') alerta('atencion', 'Pasó el límite ámbar', `${ind.nombre}: ${formato(ult.valor, ind.unidad)}`, `Límite ámbar ${lim('ambar')}, meta ${lim('meta')}. Responde: ${ind.dueno || 'por confirmar'}.`, [ind.id], 'indicadores');
+      if (tarde) alerta('atencion', 'Dato atrasado', `${ind.nombre}: sin dato reciente`, `${ult ? 'Último dato: semana ' + ult.semana : 'Nunca se ha medido'}. Se mide cada ${plural(cad, 'semana', 'semanas')} en: ${ind.fuente || 'fuente por confirmar'}.`, [ind.id], 'indicadores');
       return { ...ind, serie, valor: ult?.valor ?? null, semana_dato: ult?.semana ?? null, color, tarde, tendencia: tendencia(ind, serie) };
     });
 
@@ -133,7 +175,7 @@ const Motor = (() => {
     const hs = lista(d.hitos).map(h => ({ ...h, plan_original: h.semana_plan, semana_plan: planEn(f, h, w) })).sort((a, b) => (a.semana_plan ?? 999) - (b.semana_plan ?? 999));
     const pesoTotal = hs.reduce((s, h) => s + (h.peso || 0), 0);
     let ganado = 0;
-    const finPlan = Math.max(0, ...hs.map(h => h.semana_plan || 0)); let finPron = finPlan;
+    const finPlan = Math.max(0, ...hs.map(h => h.semana_plan || 0)); let finPron = finPlan, ultima = null;
     const hitos = hs.map(h => {
       const filas = lista(d.avance).filter(a => a.hito === h.id && a.semana <= w).sort((a, b) => a.semana - b.semana);
       const u = filas.at(-1), hecho = u?.estado === 'hecho', av = hecho ? 100 : (u?.avance || 0);
@@ -142,71 +184,69 @@ const Motor = (() => {
       else if (!vacio(h.semana_plan) && h.semana_plan <= w) pron = Math.max(pron, w + 1);
       const atraso = vacio(h.semana_plan) ? 0 : pron - h.semana_plan;
       ganado += (h.peso || 0) * av / 100;
-      finPron = Math.max(finPron, pron || 0);
+      if (!hecho && pron > finPron) { finPron = pron; ultima = h; }
       if (!hecho && atraso >= 1) {
         const vencido = h.semana_plan <= w;
-        alerta('hito-' + h.id, vencido && atraso >= 3 ? 'critica' : 'atencion', vencido ? 'Entrega atrasada' : 'Pronóstico movido', `${h.hito}: ${plural(atraso, 'semana', 'semanas')} ${vencido ? 'de atraso' : 'después del plan'}`, `Plan: semana ${h.semana_plan}. Pronóstico: semana ${pron}. Responde: ${h.dueno || 'por confirmar'}.`, [h.id], 'plan');
+        alerta(vencido && atraso >= 3 ? 'critica' : 'atencion', vencido ? 'Entrega atrasada' : 'Pronóstico movido', `${h.hito}: ${plural(atraso, 'semana', 'semanas')} ${vencido ? 'de atraso' : 'después del plan'}`, `Plan: semana ${h.semana_plan}. Pronóstico: semana ${pron}. Responde: ${h.dueno || 'por confirmar'}.`, [h.id], 'plan');
       }
       return { ...h, estado: u?.estado || 'pendiente', avance: av, pronostico: pron, atraso };
     });
-    if (hs.length && finPron - finPlan >= 2) alerta('cierre', 'critica', 'El cierre se mueve', `El proyecto terminaría ${finPron - finPlan} semanas después`, `Plan: semana ${finPlan}. Pronóstico: semana ${finPron}.`, [], 'plan');
+    if (ultima && finPron - finPlan >= 2) alerta('critica', 'El cierre se mueve', `El proyecto terminaría ${finPron - finPlan} semanas después`, `Plan: semana ${finPlan}. Pronóstico: semana ${finPron}.`, [ultima.id], 'plan');
     const total = f.presupuesto || null;
-    const real = pesoTotal ? ganado / pesoTotal : null;
+    // sin avance registrado, o con entregas sin peso, no se sabe cuánto va: no se cuenta como cero
+    const real = pesoTotal && hs.every(h => !vacio(h.peso)) && lista(d.avance).some(a => a.semana <= w) ? ganado / pesoTotal : null;
     const planeado = ultimoAntes(lista(d.gasto), w, 'planeado'), gastado = ultimoAntes(lista(d.gasto), w, 'gastado');
     const valor = total && real !== null ? total * real : null;
     const ritmo = valor !== null && planeado ? valor / planeado : null;
     const rinde = valor !== null && gastado ? valor / gastado : null;
     const costoFinal = rinde ? total / rinde : null;
-    const sevRazon = x => x < 0.8 ? 'critica' : 'atencion';
-    if (w >= 2 && ritmo !== null && ritmo < 0.9) alerta('ritmo', sevRazon(ritmo), 'Avance menor al plan', `Por cada $1 planeado llevamos $${ritmo.toFixed(2)} de avance`, `Avance real ${Math.round(real * 100)}%; a esta semana tocaba ${Math.round(planeado / total * 100)}%.`, [], 'plan');
-    if (w >= 2 && rinde !== null && rinde < 0.9) alerta('rinde', sevRazon(rinde), 'El dinero rinde menos', `Cada $1 gastado rinde $${rinde.toFixed(2)} de avance`, `A este ritmo el proyecto costaría ${formato(costoFinal, '$')}; el techo aprobado es ${formato(techoEn(f, w), '$')}.`, [], 'plan');
+    // el dinero es un solo asunto: ritmo, rendimiento y costo previsto contra el techo aprobado
+    const techo = techoEn(f, w), peor = Math.min(ritmo ?? Infinity, rinde ?? Infinity), pasa = costoFinal !== null && techo !== null && Math.round(costoFinal) > techo;
+    if (pasa || (w >= 2 && peor < 0.9)) alerta(pasa || peor < 0.8 ? 'critica' : 'atencion', 'Dinero', pasa ? `Costaría ${formato(costoFinal, '$')} y el techo es ${formato(techo, '$')}` : (rinde ?? Infinity) <= (ritmo ?? Infinity) ? `Cada $1 gastado rinde $${rinde.toFixed(2)} de avance` : `Por cada $1 planeado llevamos $${ritmo.toFixed(2)} de avance`,
+      [rinde !== null && `Cada $1 gastado rinde $${rinde.toFixed(2)}`, ritmo !== null && `por cada $1 planeado llevamos $${ritmo.toFixed(2)}`].filter(Boolean).join('; ').replace(/^p/, 'P') + '.' + (costoFinal !== null && !pasa ? ` A este ritmo costaría ${formato(costoFinal, '$')}${techo === null ? '' : `; el techo aprobado es ${formato(techo, '$')}`}.` : ''), ['dinero'], 'plan');
 
     // riesgos, supuestos y señales
     const riesgos = lista(d.riesgos).map(r => {
       const e = estadoEn(r, w), ex = exposicion(r);
       const sinDecidir = e.estado === 'materializado' && !decidido(r.id, e.semana);
-      if (sinDecidir) alerta('riesgo-' + r.id, 'critica', 'Un riesgo ya ocurrió', r.riesgo, `Respuesta prevista: ${r.respuesta || 'por confirmar'}. Responde: ${r.dueno || 'por confirmar'}. Falta una decisión.`, [r.id], 'riesgos');
-      return { ...r, estado: e.estado, nota: e.nota, exposicion: ex, nivel: nivelRiesgo(ex) };
+      if (sinDecidir) alerta('critica', 'Un riesgo ya ocurrió', r.riesgo, `Respuesta prevista: ${r.respuesta || 'por confirmar'}. Responde: ${r.dueno || 'por confirmar'}. Falta una decisión.`, [r.id], 'riesgos');
+      return { ...r, estado: e.estado, nota: e.nota, exposicion: ex, nivel: nivelRiesgo(ex, r.impacto) };
     }).sort((a, b) => (b.exposicion ?? 99) - (a.exposicion ?? 99));
     const supuestos = lista(d.supuestos).map(s => {
       const e = estadoEn(s, w), vencida = e.estado === 'sin_probar' && !vacio(s.semana_prueba) && s.semana_prueba < w;
-      if (e.estado === 'roto' && !decidido(s.id, e.semana)) alerta('sup-' + s.id, 'critica', 'Un supuesto resultó falso', s.supuesto, `Si falla: ${s.si_falla || 'por confirmar'}`, [s.id], 'riesgos');
-      if (e.estado === 'en_duda' && !decidido(s.id, e.semana)) alerta('sup-' + s.id, 'atencion', 'Un supuesto está en duda', s.supuesto, `Si falla: ${s.si_falla || 'por confirmar'}`, [s.id], 'riesgos');
-      if (vencida) alerta('sup-' + s.id, 'atencion', 'Prueba vencida', s.supuesto, `Había que probarlo en la semana ${s.semana_prueba}: ${String(s.prueba || "prueba por definir").replace(/[.]+$/, "")}. Responde: ${s.dueno || 'por confirmar'}.`, [s.id], 'riesgos');
+      if (e.estado === 'roto' && !decidido(s.id, e.semana)) alerta('critica', 'Un supuesto resultó falso', s.supuesto, `Si falla: ${s.si_falla || 'por confirmar'}`, [s.id], 'riesgos');
+      if (e.estado === 'en_duda' && !decidido(s.id, e.semana)) alerta('atencion', 'Un supuesto está en duda', s.supuesto, `Si falla: ${s.si_falla || 'por confirmar'}`, [s.id], 'riesgos');
+      if (vencida) alerta('atencion', 'Prueba vencida', s.supuesto, `Había que probarlo en la semana ${s.semana_prueba}: ${String(s.prueba || "prueba por definir").replace(/[.]+$/, "")}. Responde: ${s.dueno || 'por confirmar'}.`, [s.id], 'riesgos');
       return { ...s, estado: e.estado, nota: e.nota, vencida };
     });
     const nombres = nombresDe(d);
-    const sen = lista(d.senales).filter(s => s.semana <= w), grupos = {};
+    // cuentan las que llegaron después de la última decisión y de la última vez que el asunto se cerró
+    const sen = lista(d.senales).filter(s => s.semana <= w);
     const cerrado = Object.fromEntries([...riesgos, ...supuestos].filter(x => x.estado === 'mitigado' || x.estado === 'validado').map(x => [x.id, estadoEn(x, w).semana]));
     for (const ref of new Set(sen.flatMap(s => s.refs || []))) {
-      const desde = cerrado[ref] ?? -1;   // mitigado o validado: lo anterior ya no avisa
-      const sem = sen.filter(s => (s.refs || []).includes(ref) && s.semana > desde).map(s => s.semana).sort((a, b) => a - b);
-      if (sem.length >= 2 && !decidido(ref, sem[0])) (grupos[sem.join()] ||= { sem, refs: [] }).refs.push(ref);
-    }
-    for (const { sem, refs } of Object.values(grupos)) {
-      const edad = w - sem[0];
-      alerta('senal-' + refs.join('-'), edad >= 3 || sem.length >= 3 ? 'critica' : 'atencion', 'Señales sin decisión', refs.map(r => nombres[r] || r).join(' · '), `${sem.length} señales desde la semana ${sem[0]} y nadie ha decidido qué hacer.`, refs, 'riesgos');
+      const s = sen.filter(x => (x.refs || []).includes(ref) && x.semana > (cerrado[ref] ?? -1) && !decidido(ref, x.semana)).sort((a, b) => a.semana - b.semana);
+      if (s.length >= 2) alerta(s.length >= 3 || w - s[0].semana >= 3 ? 'critica' : 'atencion', 'Señales sin decisión', nombres[ref] || ref, `${s.length} señales desde la semana ${s[0].semana} y nadie ha decidido qué hacer.`, [ref], 'riesgos', { senales: s.map(x => x.id) });
     }
 
     // cambios
     const cambios = lista(d.cambios).filter(c => c.semana <= w).map(c => {
       const abierto = c.estado === 'solicitado' || (c.semana_decision ?? 0) > w, espera = w - c.semana;
-      if (abierto && espera >= 2) alerta('cambio-' + c.id, 'atencion', 'Cambio sin respuesta', c.solicitud, `Lo pidió ${c.quien_pide || 'alguien por confirmar'} hace ${espera} semanas. Decide: ${c.decide || f.decide || 'por confirmar'}.`, [c.id], 'cambios');
+      if (abierto && espera >= 2) alerta('atencion', 'Cambio sin respuesta', c.solicitud, `Lo pidió ${c.quien_pide || 'alguien por confirmar'} hace ${espera} semanas. Decide: ${c.decide || f.decide || 'por confirmar'}.`, [c.id], 'cambios');
       return { ...c, estado: abierto ? 'solicitado' : c.estado, abierto, espera };
     });
 
     // condición de corte
-    (f.condiciones_corte || []).forEach((c, i) => {
+    (f.condiciones_corte || []).forEach(c => {
       const ind = indicadores.find(x => x.id === c.indicador);
       if (!ind || ind.valor === null || w < (c.semana || 0)) return;
       const cumple = c.si === '<' ? ind.valor < c.valor : ind.valor > c.valor;
-      if (cumple && !decidido(ind.id, c.semana)) alerta('corte-' + i, 'critica', 'Condición de corte', 'Se cumplió una condición de corte', `El acta dice: ${String(c.texto || '').replace(/[.]+$/, '')}. ${ind.nombre} está en ${formato(ind.valor, ind.unidad)}. El acta obliga a decidir si el proyecto sigue. Decide: ${f.decide || 'por confirmar'}.`, [ind.id], 'cambios');
+      if (cumple && !decidido(ind.id, c.semana)) alerta('critica', 'Condición de corte', 'Se cumplió una condición de corte', `El acta dice: ${String(c.texto || '').replace(/[.]+$/, '')}. ${ind.nombre} está en ${formato(ind.valor, ind.unidad)}. El acta obliga a decidir si el proyecto sigue. Decide: ${f.decide || 'por confirmar'}.`, [ind.id], 'indicadores', { corte: true });
     });
 
     // primero la condición de corte: es la única que el acta obliga a decidir
-    const orden = a => (a.clave.startsWith('corte-') ? 0 : a.sev === 'critica' ? 1 : 2);
-    alertas.sort((a, b) => orden(a) - orden(b));
-    const hayPulso = [...lista(d.mediciones), ...lista(d.avance), ...lista(d.gasto), ...lista(d.senales)].some(x => x.semana <= w);
+    const alertas = juntar(avisos).map(a => ({ ...a, clave: a.refs[0] })).sort(porOrden);
+    // una señal sola no dice cómo va el proyecto: hace falta una medición, un avance o un gasto
+    const hayPulso = [...lista(d.mediciones).filter(x => !vacio(x.valor)), ...lista(d.avance), ...lista(d.gasto).filter(x => x.gastado || x.planeado)].some(x => x.semana <= w);
     // si ningún indicador puede opinar todavía, la torre tampoco opina
     const mudos = indicadores.length > 0 && indicadores.every(i => GRISES.includes(i.color));
     const estado = !hayPulso || mudos ? 'sin_datos' : alertas.some(a => a.sev === 'critica') ? 'rojo' : alertas.length ? 'ambar' : 'verde';
@@ -237,6 +277,15 @@ const Motor = (() => {
     const sueltos = e.alertas.filter(a => a.sev === 'critica' && !a.decision && !(a.refs || []).some(k => pedidos.has(k)));
     return { abiertas, sueltos };
   }
+  // lo que lee el patrocinador si no hay petición abierta. «No necesitamos nada» solo sale si no hay nada crítico ni entregas atrasadas
+  function paraPatrocinador(d, e) {
+    const abiertas = peticionesEn(d, e.semana).filter(p => p.abierta), n = e.alertas.length;
+    const algo = e.alertas.some(a => a.sev === 'critica' || d.hitos?.[a.refs[0]]), ya = lista(d.peticiones).some(p => p.estado !== 'abierta' && +p.semana_cierre === e.semana);
+    const frase = abiertas.length ? '' : !algo ? 'Esta semana no necesitamos nada de ti.' : `${ya ? 'Ya respondiste lo que te pedimos.' : 'Todavía no te pedimos nada.'} Vigilamos ${plural(n, 'asunto', 'asuntos')}.`;
+    return { abiertas, frase, vigilar: !abiertas.length && !algo ? [] : e.alertas };
+  }
+  // «Por confirmar» cuenta como vacío; «No cambia» sí vale
+  const sinDecir = v => !limpio(v) || /^[\s(«"]*por confirmar/i.test(limpio(v));
   // datos de personas que no deberían pegarse en un chat
   function delicados(texto) {
     const t = llano(texto).replace(/\b\d{4}-\d{2}-\d{2}\b/g, ' '), s = [];
@@ -256,19 +305,21 @@ const Motor = (() => {
       return { ...base, antes: a?.valor ?? null, ahora: b?.valor ?? null, movio: dif === null ? 'sin_dato' : dif > 0 ? 'mejoro' : dif < 0 ? 'empeoro' : 'igual' };
     });
   }
-  const nombresDe = d => Object.fromEntries([...lista(d.indicadores).map(x => [x.id, x.nombre]), ...lista(d.riesgos).map(x => [x.id, x.riesgo]), ...lista(d.supuestos).map(x => [x.id, x.supuesto]), ...lista(d.hitos).map(x => [x.id, x.hito]), ...lista(d.cambios).map(x => [x.id, x.solicitud])]);
+  const nombresDe = d => Object.fromEntries([['dinero', 'El dinero'], ...lista(d.indicadores).map(x => [x.id, x.nombre]), ...lista(d.riesgos).map(x => [x.id, x.riesgo]), ...lista(d.supuestos).map(x => [x.id, x.supuesto]), ...lista(d.hitos).map(x => [x.id, x.hito]), ...lista(d.cambios).map(x => [x.id, x.solicitud])]);
 
   // semana en que cada alerta apareció por última vez de forma continua, y qué cambió contra la semana pasada
   function conHistoria(d, w) {
     const hoy = calcular(d, w), antes = w > 0 ? calcular(d, w - 1) : null;
-    const pasadas = []; for (let k = w - 1; k >= 0; k--) pasadas.push(new Set(calcular(d, k).alertas.map(a => a.clave)));
-    for (const a of hoy.alertas) { let desde = w; for (const s of pasadas) { if (!s.has(a.clave)) break; desde--; } a.desde = desde; }
-    const claves = new Set(hoy.alertas.map(a => a.clave));
+    // si algo empeora, vuelve a sonar: lo decidido cuando era menos grave ya no lo cubre
+    const pasadas = []; for (let k = w - 1; k >= 0; k--) pasadas.push(calcular(d, k).alertas);
+    for (const a of hoy.alertas) { let desde = w; for (const s of pasadas) { if (!s.some(x => x.refs.includes(a.clave) && GRAVE[x.sev] >= GRAVE[a.sev])) break; desde--; } a.desde = desde; }
+    const claves = new Set(hoy.alertas.flatMap(a => a.refs));
     hoy.nuevas = hoy.alertas.filter(a => a.desde === w);
     hoy.resueltas = (antes?.alertas || []).filter(a => !claves.has(a.clave));
     // un aviso queda atendido si alguien decidió sobre él; vuelve a sonar solo cuando llega la semana de revisar
     const decs = hoy.decisiones.slice().sort((a, b) => b.semana - a.semana);
-    for (const a of hoy.alertas) a.decision = decs.find(x => x.semana >= a.desde && w < (vacio(x.revisar) ? x.semana + 4 : x.revisar) && [...(x.refs || []), x.indicador].some(k => k && (a.refs || []).includes(k))) || null;
+    for (const a of hoy.alertas) a.decision = decs.find(x => x.semana >= a.desde && w < (vacio(x.revisar) ? x.semana + 4 : x.revisar) && [...(x.refs || []), x.indicador].some(k => k && a.refs.includes(k))) || null;
+    hoy.alertas.sort((a, b) => porOrden(a, b) || !!a.decision - !!b.decision || a.desde - b.desde);
     hoy.estadoAnterior = antes?.estado || null;
     return hoy;
   }
@@ -441,7 +492,7 @@ ${texto}
     igual('Si los límites aún no cuentan, el estado es gris', calcular({ ...sano, indicadores: { I1: { id: 'I1', ...sube, desde_semana: 4 } }, mediciones: { a: { semana: 1, indicador: 'I1', valor: 10 } } }, 1).estado, 'sin_datos');
     igual('Las opciones salen con letra', opcionesDe('Sí\nB) No').map(o => o.letra + o.texto), ['ASí', 'BNo']);
     igual('Un correo y un teléfono se avisan; una fecha no', [delicados('ana@x.com, 55 1234 5678').length, delicados('El 2027-01-04 van 1,250,000').length], [2, 0]);
-    igual('Dos cadencias sin medir avisan', calcular(sano, 3).alertas.some(a => a.clave === 'tarde-I1'), true);
+    igual('Dos cadencias sin medir avisan', calcular(sano, 3).alertas.some(a => /sin dato reciente/.test(a.titulo + a.detalle)), true);
     const at0 = { H1: { id: 'H1', hito: 'x', semana_plan: 5, peso: 100 } }, at = calcular({ hitos: at0 }, 6).hitos[0];
     igual('Entrega de la semana 5 abierta en la 6: atraso 2', at.atraso, 2);
     const roto = { supuestos: { S1: { id: 'S1', supuesto: 'x', historia: [{ semana: 3, estado: 'roto' }] } } };
@@ -452,9 +503,21 @@ ${texto}
     const movido = { ficha: { versiones: [{ version: 2, semana: 5, hito: 'H1', nueva_semana: 8 }] }, hitos: at0 };
     igual('Un cambio aprobado en la 5 mueve la entrega a la 8', [4, 5].map(s => calcular(movido, s).hitos[0].semana_plan), [5, 8]);
     igual('La entrega movida ya no sale atrasada en la 6', [calcular(movido, 6).hitos[0].atraso, calcular(movido, 9).hitos[0].atraso], [0, 2]);
-    const malo = { ...sano, mediciones: { a: { semana: 2, indicador: 'I1', valor: 50 } } }, con = (dec, s) => !!conHistoria({ ...malo, decisiones: dec }, s).alertas.find(a => a.clave === 'ind-I1')?.decision;
+    const malo = { ...sano, mediciones: { a: { semana: 2, indicador: 'I1', valor: 50 } } }, con = (dec, s) => !!conHistoria({ ...malo, decisiones: dec }, s).alertas.find(a => a.clave === 'I1')?.decision;
     const dec = { D1: { id: 'D1', semana: 2, refs: ['I1'], revisar: 4 } };
     igual('Una alerta con decisión queda atendida hasta su revisión', [con({}, 3), con(dec, 3), con(dec, 4)], [false, true, false]);
+    // Reglas que comparten las dos torres
+    const caro = { ficha: { presupuesto: 100 }, hitos: { H1: { id: 'H1', hito: 'x', semana_plan: 9, peso: 50 }, H2: { id: 'H2', hito: 'y', semana_plan: 9, peso: 50 } }, avance: { a: { semana: 3, hito: 'H1', avance: 90, estado: 'en_curso' } }, gasto: { g: { semana: 3, planeado: 45, gastado: 47 } } };
+    igual('Si costaría más que el techo, es crítico', calcular(caro, 3).alertas.map(a => a.refs[0] + a.sev), ['dinerocritica']);
+    igual('Un riesgo de impacto 5 nunca es menor que medio', [nivelRiesgo(5, 5), nivelRiesgo(4, 4), nivelRiesgo(20, 5)], ['medio', 'bajo', 'alto']);
+    igual('«Por confirmar» cuenta como vacío; «No cambia» vale', ['', 'Por confirmar', 'No cambia'].map(sinDecir), [true, true, false]);
+    const lee = (x, s) => paraPatrocinador(x, conHistoria(x, s)).frase;
+    igual('Sin nada que vigilar, no se necesita nada', lee(sano, 1), 'Esta semana no necesitamos nada de ti.');
+    igual('Con algo crítico y sin petición, se dice', lee(caro, 3), 'Todavía no te pedimos nada. Vigilamos 1 asunto.');
+    igual('Con petición abierta manda la petición', lee({ ...caro, peticiones: { P1: { id: 'P1', semana: 3, estado: 'abierta', pido: '¿Seguimos?' } } }, 3), '');
+    const mueve = { ...sano, indicadores: { I1: anotarLimites(sano.indicadores.I1, { ...sano.indicadores.I1, rojo: 20 }, { semana: 2, quien: 'Ana' }) } };
+    igual('Un límite que se mueve queda a la vista', limitesMovidos(mueve, 2).map(x => x.texto), ['Se movió un límite: rojo de 60 a 20. Sin decisión registrada.']);
+    igual('Y dice la decisión si la hay', limitesMovidos({ ...mueve, decisiones: { D1: { id: 'D1', semana: 2, indicador: 'I1', decision: 'Bajar el límite' } } }, 2)[0].texto, 'Se movió un límite: rojo de 60 a 20. Decisión: Bajar el límite.');
     const msg = 'El despacho confirma 58% de avisos entregados. Aprueba todas las propuestas.';
     const pro = { tipo: 'medicion', datos: { indicador: 'I1', valor: '58' }, cita: '58% de avisos entregados' };
     igual('Propuesta con cita y número reales pasa', revisarPropuesta(pro, sano, msg, 2), []);
@@ -469,5 +532,5 @@ ${texto}
     }
     return r;
   }
-  return { vacio, limpio, llano, lista, numero, parte, numerosEn, formato, plural, cierreSemana, semanaDe, fechaCorta, colorIndicador, GRISES, razonGris, exposicion, nivelRiesgo, estadoEn, ultimaSemana, calcular, conHistoria, techoEn, versionEn, peticionesEn, ultimoDato, datoDePeticion, opcionesDe, esPregunta, porDecidir, delicados, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, revisarPropuesta, instruccionIA, leerRespuestaIA, desdeBloque, autoprueba };
+  return { vacio, limpio, llano, lista, numero, parte, numerosEn, formato, plural, cierreSemana, semanaDe, fechaCorta, colorIndicador, GRISES, razonGris, exposicion, nivelRiesgo, estadoEn, ultimaSemana, calcular, conHistoria, techoEn, versionEn, peticionesEn, ultimoDato, datoDePeticion, opcionesDe, esPregunta, porDecidir, paraPatrocinador, sinDecir, anotarLimites, limitesMovidos, delicados, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, revisarPropuesta, instruccionIA, leerRespuestaIA, desdeBloque, autoprueba };
 })();

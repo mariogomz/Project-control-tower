@@ -12,7 +12,7 @@ h3{font-size:16px;color:#03F;margin:14px 0 4px}ol{padding-left:24px}li{margin:5p
 .eq h3{color:#0A1045}.listo{margin-top:14px;font-weight:700}.men{border:2px solid #03F}.men p{white-space:pre-wrap;font-size:17px;margin-top:8px}
 footer{padding:6px 28px 26px;font-size:17px;color:#0A1045}</style>
 <header><small>Sesión ${h.sesion} · hoja de sala</small><h1>${esc(h.titulo)}</h1><p>${esc(h.dura)} minutos en total</p></header>
-${h.partes.map(p => p.prompt ? `<section class=men><h2>Mensaje para Claude</h2><p>${esc(p.prompt)}</p></section>` :
+${h.partes.map(p => p.prompt ? `<section class=men><h2>Mensaje para Claude</h2>${p.titulo ? `<h3>${esc(p.titulo)}</h3>` : ''}<p>${esc(p.prompt)}</p></section>` :
 `<section><h2>${esc(p.ronda)}. ${esc(p.titulo)}<span>${esc(p.dura)} min</span></h2><h3>${esc(p.pantalla_titulo || 'Piloto, comparte pantalla')}</h3>${lista(p.pantalla)}
 <div class=eq><h3>${esc(p.equipo_titulo || 'El resto, al mismo tiempo')}</h3>${lista(p.equipo)}</div><p class=listo>Listo cuando: ${esc(p.listo)}</p></section>`).join('')}
 <footer><b>¿Atorados?</b> 1) Esta hoja. 2) Pregúntale a Claude «¿qué me falta?». 3) Pide ayuda en Zoom.<br>Dos minutos atorados y pasan a la carpeta de rescate.</footer>`;

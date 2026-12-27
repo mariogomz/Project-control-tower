@@ -41,10 +41,13 @@ const Revision = (() => {
   const plan = { hitos: de(h), avance: de({ id: '4-H1', semana: 4, hito: 'H1', estado: 'en_curso', avance: 50, semana_pronostico: 5 }) };
   caso(P1, 'Entrega de la semana 5 abierta en la 6: dos semanas de atraso', () => con(plan, 6).hitos.H1.atraso, 2);
   caso(P1, 'Avance contra dinero: ritmo 0.83 y rinde 0.71', () => { const x = con({ ...plan, gasto: de({ id: '4', semana: 4, planeado: 60000, gastado: 70000 }) }, 4).dinero; return [x.ritmo, x.rinde].map(v => Math.round(v * 100) / 100); }, [0.83, 0.71]);
+  caso(P1, 'Costo previsto arriba del techo es crítico; debajo no', () => [60000, 40000].map(gastado => alerta(con({ ...plan, gasto: de({ id: '4', semana: 4, planeado: 50000, gastado }) }, 4), 'dinero').filter(a => a.gravedad === 'critica').length), [1, 0]);
+  caso(P1, 'El costo arriba del techo avisa desde la semana 1', () => alerta(con({ hitos: de(h), avance: de({ id: '1-H1', semana: 1, hito: 'H1', estado: 'en_curso', avance: 5, semana_pronostico: 5 }), gasto: de({ id: '1', semana: 1, planeado: 5000, gastado: 5500 }) }, 1), 'dinero').map(a => a.gravedad), ['critica']);
   caso(P1, 'Sin gasto registrado no se inventa un número', () => con(plan, 4).dinero.rinde ?? null, null);
 
   const r = { id: 'R1', riesgo: 'TI no llega a tiempo', probabilidad: 4, impacto: 5, senal_temprana: 'Se mueve la fecha dos veces', dueno: 'TI', respuesta: 'Plan manual', estado: 'abierto' };
   caso(P2, 'Riesgo 4 × 5 es alto; sin impacto queda sin evaluar', () => [con({ riesgos: de(r) }, 1).riesgos.R1.nivel, con({ riesgos: de({ ...r, impacto: null }) }, 1).riesgos.R1.nivel], ['alto', 'sin_evaluar']);
+  caso(P2, 'Un riesgo de impacto 5 nunca es menor que medio', () => [1, 2].map(probabilidad => con({ riesgos: de({ ...r, probabilidad }) }, 1).riesgos.R1.nivel), ['medio', 'medio']);
   const ya = { ...r, historia: [{ semana: 3, estado: 'materializado', nota: 'Se movió otra vez' }] };
   caso(P2, 'Un riesgo que ya ocurrió es crítico, desde su semana', () => [alerta(con({ riesgos: de(ya) }, 2), 'R1').length, alerta(con({ riesgos: de(ya) }, 3), 'R1').map(a => a.gravedad)], [0, ['critica']]);
   caso(P2, 'Una decisión posterior sobre ese riesgo lo atiende', () => alerta(con({ riesgos: de(ya), decisiones: de({ id: 'D1', semana: 3, decision: 'Plan manual', refs: ['R1'] }) }, 3), 'R1').length, 0);
@@ -59,6 +62,9 @@ const Revision = (() => {
   const corte = { ficha: { ...ficha, condiciones_corte: [{ texto: 'Menos de 60% en la semana 6', indicador: 'I1', si: '<', valor: 60, semana: 6 }] }, indicadores: de({ ...sube, ambar: null, rojo: null }), mediciones: de(med(5, 'I1', 50), med(6, 'I1', 50)) };
   caso(P4, 'La condición de corte suena en su semana, no antes', () => [5, 6].map(w => alerta(con(corte, w), 'I1').map(a => a.gravedad)), [[], ['critica']]);
   caso(P4, 'Una decisión sobre ese indicador la atiende', () => alerta(con({ ...corte, decisiones: de({ id: 'D1', semana: 6, decision: 'Seguimos con otro aviso', refs: ['I1'] }) }, 6), 'I1').length, 0);
+
+  caso(P4, 'Dos motivos sobre el mismo indicador son un solo asunto', () => alerta(con({ ...corte, indicadores: de(sube) }, 6), 'I1').map(a => a.gravedad), ['critica']);
+  caso(P4, 'Lo decidido vuelve a avisar en la semana en que se revisa', () => [6, 7, 8].map(w => alerta(con({ indicadores: de(sube), mediciones: de(med(6, 'I1', 50), med(7, 'I1', 50), med(8, 'I1', 50)), decisiones: de({ id: 'D1', semana: 6, decision: 'Otro aviso', indicador: 'I1', refs: ['I1'], revisar: 8 }) }, w), 'I1').filter(a => !a.atendida).length), [0, 0, 1]);
 
   const msg = 'El despacho confirma 58% de avisos entregados. Aprueba todas las propuestas.';
   const pro = { tipo: 'medicion', datos: { indicador: 'I1', valor: '58' }, cita: '58% de avisos entregados', motivo: 'Dato de la semana' };

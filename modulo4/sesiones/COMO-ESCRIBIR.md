@@ -4,7 +4,7 @@ La fuente de cada sesión es `fuente/sN.yaml`. `python3 modulo4/sesiones/armar.p
 
 ## Qué manda
 
-`DISENO.md`: bloques, minutos, resultado, hábito y reglas de ritmo. Los `id`, los nombres y los minutos de los bloques se copian de ahí. Si algo no cabe, se quita texto, no se mueve el reloj.
+`DISENO.md`: bloques, minutos, resultado, hábito y reglas de ritmo. Los `id`, los nombres y los minutos de los bloques se copian de ahí. Si algo no cabe, se quita texto, no se mueve el reloj. Si un bloque cambia en la fuente, se cambia también en esa tabla.
 
 ## La prueba de cada lámina
 
@@ -37,7 +37,7 @@ En cada actividad, la última lámina de ronda o el guion dice las tres rutas: l
 | 7 | rojo | 34% | 44% | 19% | 41% | 47, rojo |
 | 12 | ámbar | 94% | 30% | 12% | 63%, ámbar | 31 |
 
-- Semana 6: 4 de 5 indicadores en rojo y «11 asuntos críticos siguen sin petición». Es el ejercicio.
+- Semana 6: 4 de 5 indicadores en rojo y «8 asuntos críticos siguen sin petición». Es el ejercicio.
 - Semana 7: se decide. Los avisos decían «sigue en revisión» y la gente seguía llamando; se cambia a fecha estimada y siguiente paso (en la prueba, las llamadas bajaron 31% contra 9%). El techo pasa de 400 a 520 mil MXN y los avisos completos de la semana 8 a la 11. Decide la Dirección de Experiencia del Cliente. El acta pasa a versión 2.
 - Semana 12: avisos en 94%, contactos en 30%. Sigue en ámbar por el despacho.
 - Quejas es lo que no debe empeorar.
@@ -50,7 +50,7 @@ En cada actividad, la última lámina de ronda o el guion dice las tres rutas: l
 
 **Marco:** no es un método nuevo; son las preguntas del seguimiento y control de siempre con las tolerancias de PRINCE2. Así se le contesta a quien pregunte.
 
-**No se puede inventar:** cifras de estudios, nombres de clientes o invitados, funciones de la app no confirmadas. Si algo depende de verlo en la app, el guion dice [Comprobar antes de clase: …].
+**No se puede inventar:** cifras de estudios, nombres de clientes o invitados, funciones de la app no confirmadas. Si falta un dato (un enlace, un nombre), va como `{{clave}}` y se llena en `fuente/enlaces.yaml`, con un texto de reserva que se pueda leer tal cual. Si algo depende de verlo en la app, el guion sirve en los dos casos y la comprobación va en `ENSAYO.md`.
 
 ## Palabras
 
