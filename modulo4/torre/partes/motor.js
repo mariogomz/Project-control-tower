@@ -75,6 +75,14 @@ const Motor = (() => {
   }
 
   // ---------- reglas de color
+  // Un indicador que se acumula (tiendas abiertas, casos cerrados) no puede medirse en la semana 1 contra la meta
+  // del final: sus límites avanzan parejo desde la línea base hasta la semana de la meta.
+  function metasEn(ind, semana) {
+    const { meta, ambar, rojo } = ind, fin = numero(ind.semana_meta).valor, base = numero(ind.linea_base).valor ?? 0, desde = ind.desde_semana || 1;
+    if (ind.acumula !== 'si' || fin === null || fin < desde || semana >= fin) return { meta, ambar, rojo, parcial: false };
+    const parte = Math.max(0, (semana - desde + 1) / (fin - desde + 1)), va = v => vacio(v) ? v : Math.round((base + (v - base) * parte) * 10) / 10;
+    return { meta: va(meta), ambar: va(ambar), rojo: va(rojo), parcial: true };
+  }
   function colorIndicador(ind, valor) {
     if (vacio(valor)) return 'sin_dato';
     if (vacio(ind.meta)) return 'sin_meta';
@@ -161,13 +169,13 @@ const Motor = (() => {
     const indicadores = lista(d.indicadores).map(ind => {
       const serie = lista(d.mediciones).filter(m => m.indicador === ind.id && m.semana <= w && !vacio(m.valor)).sort((a, b) => a.semana - b.semana);
       const ult = serie.at(-1), activo = w >= (ind.desde_semana || 1), cad = ind.cadencia_semanas || 1;
-      const color = activo ? colorIndicador(ind, ult?.valor) : 'no_aplica';
+      const hoy = metasEn(ind, ult?.semana ?? w), color = activo ? colorIndicador({ ...ind, ...hoy }, ult?.valor) : 'no_aplica';
       const tarde = activo && w - (ult ? ult.semana : (ind.desde_semana || 1) - 1) >= 2 * cad;
-      const lim = c => formato(ind[c], ind.unidad);
+      const lim = c => formato(hoy[c], ind.unidad) + (hoy.parcial && c === 'meta' ? ` para la semana ${ult?.semana ?? w} (al final, ${formato(ind.meta, ind.unidad)})` : '');
       if (color === 'rojo') alerta('critica', 'Pasó el límite rojo', `${ind.nombre}: ${formato(ult.valor, ind.unidad)}`, `Límite rojo ${lim('rojo')}, meta ${lim('meta')}. Responde: ${ind.dueno || 'por confirmar'}.`, [ind.id], 'indicadores');
       if (color === 'ambar') alerta('atencion', 'Pasó el límite ámbar', `${ind.nombre}: ${formato(ult.valor, ind.unidad)}`, `Límite ámbar ${lim('ambar')}, meta ${lim('meta')}. Responde: ${ind.dueno || 'por confirmar'}.`, [ind.id], 'indicadores');
       if (tarde) alerta('atencion', 'Dato atrasado', `${ind.nombre}: sin dato reciente`, `${ult ? 'Último dato: semana ' + ult.semana : 'Nunca se ha medido'}. Se mide cada ${plural(cad, 'semana', 'semanas')} en: ${ind.fuente || 'fuente por confirmar'}.`, [ind.id], 'indicadores');
-      return { ...ind, serie, valor: ult?.valor ?? null, semana_dato: ult?.semana ?? null, color, tarde, tendencia: tendencia(ind, serie) };
+      return { ...ind, serie, valor: ult?.valor ?? null, semana_dato: ult?.semana ?? null, color, tarde, hoy, tendencia: tendencia(ind, serie) };
     });
 
     // plan, avance y dinero
@@ -281,7 +289,7 @@ const Motor = (() => {
   function paraPatrocinador(d, e) {
     const abiertas = peticionesEn(d, e.semana).filter(p => p.abierta), n = e.alertas.length;
     const algo = e.alertas.some(a => a.sev === 'critica' || d.hitos?.[a.refs[0]]), ya = lista(d.peticiones).some(p => p.estado !== 'abierta' && +p.semana_cierre === e.semana);
-    const frase = abiertas.length ? '' : !algo ? 'Esta semana no necesitamos nada de ti.' : `${ya ? 'Ya respondiste lo que te pedimos.' : 'Todavía no te pedimos nada.'} Vigilamos ${plural(n, 'asunto', 'asuntos')}.`;
+    const frase = abiertas.length ? '' : !algo ? 'Esta semana no necesitamos nada de ti.' : `${ya ? 'Ya respondiste lo que te pedimos.' : e.alertas.some(a => a.sev === 'critica') ? 'El equipo prepara qué pedirte.' : 'Todavía no te pedimos nada.'} Vigilamos ${plural(n, 'asunto', 'asuntos')}.`;
     return { abiertas, frase, vigilar: !abiertas.length && !algo ? [] : e.alertas };
   }
   // «Por confirmar» cuenta como vacío; «No cambia» sí vale
@@ -504,7 +512,7 @@ FUERA DEL PROYECTO: ${String(f.fuera || '').split('\n').map(limpio).filter(Boole
 INDICADORES\n${fila(e.indicadores, i => `${i.id} · ${i.nombre} (${i.unidad || ''}) último: ${formato(i.valor, i.unidad)}`)}
 RIESGOS\n${fila(e.riesgos, r => `${r.id} · ${r.riesgo} · señal temprana: ${r.senal_temprana || ''} · ${r.estado}`)}
 SUPUESTOS\n${fila(e.supuestos, s => `${s.id} · ${s.supuesto} · ${s.estado}`)}
-ENTREGAS\n${fila(e.hitos, h => `${h.id} · ${h.hito} · ${h.estado} ${h.avance}% · plan semana ${h.semana_plan}`)}
+ENTREGAS\n${fila(e.hitos, h => `${h.id} · ${h.hito} · ${h.estado} ${h.avance}% · ${vacio(h.semana_plan) ? 'sin semana en el plan' : `plan semana ${h.semana_plan}`}`)}
 CAMBIOS\n${fila(e.cambios, c => `${c.id} · ${c.solicitud} · ${c.estado}`)}
 PETICIONES ABIERTAS (ya se pidieron; si el mensaje las contesta, dilo en "pregunta": la respuesta la registra una persona)\n${fila(peticionesEn(d, w).filter(p => p.abierta), p => `${p.id} · ${p.pido} · a: ${p.a_quien || 'por confirmar'} · para: ${p.para_cuando || 'por confirmar'}`)}
 
@@ -560,6 +568,10 @@ ${texto}
     igual('Justo en el límite ámbar queda verde', colorIndicador(sube, 80), 'verde');
     igual('Si menos es mejor, 41 contra 40 es rojo', colorIndicador(baja, 41), 'rojo');
     igual('Sin dato no hay color', colorIndicador(sube, null), 'sin_dato');
+    const junta = { sentido: 'sube', linea_base: 0, meta: 12, ambar: 10, rojo: 8, acumula: 'si', semana_meta: 12 };
+    igual('Lo que se acumula no es rojo en la semana 1', colorIndicador({ ...junta, ...metasEn(junta, 1) }, 1), 'verde');
+    igual('Lo que se acumula sí es rojo si va atrás de su ritmo', colorIndicador({ ...junta, ...metasEn(junta, 6) }, 3), 'rojo');
+    igual('Al final manda la meta completa', metasEn(junta, 12).meta, 12);
     igual('Sin límites no hay color', colorIndicador({ sentido: 'sube', meta: 90 }, 5), 'sin_limites');
     igual('Sin meta no hay color', colorIndicador({ sentido: 'sube', ambar: 80, rojo: 60 }, 5), 'sin_meta');
     igual('«2 de 5» se propone como 40', parte('2 de 5')?.valor, 40);
@@ -595,7 +607,7 @@ ${texto}
     igual('«Por confirmar» cuenta como vacío; «No cambia» vale', ['', 'Por confirmar', 'No cambia'].map(sinDecir), [true, true, false]);
     const lee = (x, s) => paraPatrocinador(x, conHistoria(x, s)).frase;
     igual('Sin nada que vigilar, no se necesita nada', lee(sano, 1), 'Esta semana no necesitamos nada de ti.');
-    igual('Con algo crítico y sin petición, se dice', lee(caro, 3), 'Todavía no te pedimos nada. Vigilamos 1 asunto.');
+    igual('Con algo crítico y sin petición, se dice', lee(caro, 3), 'El equipo prepara qué pedirte. Vigilamos 1 asunto.');
     igual('Con petición abierta manda la petición', lee({ ...caro, peticiones: { P1: { id: 'P1', semana: 3, estado: 'abierta', pido: '¿Seguimos?' } } }, 3), '');
     const mueve = { ...sano, indicadores: { I1: anotarLimites(sano.indicadores.I1, { ...sano.indicadores.I1, rojo: 20 }, { semana: 2, quien: 'Ana' }) } };
     igual('Un límite que se mueve queda a la vista', limitesMovidos(mueve, 2).map(x => x.texto), ['Se movió un límite: rojo de 60 a 20. Sin decisión registrada.']);
@@ -630,5 +642,5 @@ ${texto}
     }
     return r;
   }
-  return { vacio, limpio, llano, lista, numero, parte, numerosEn, formato, plural, cierreSemana, semanaDe, fechaCorta, colorIndicador, GRISES, razonGris, exposicion, nivelRiesgo, estadoEn, ultimaSemana, calcular, conHistoria, techoEn, versionEn, peticionesEn, ultimoDato, datoDePeticion, opcionesDe, esPregunta, porDecidir, paraPatrocinador, sinDecir, anotarLimites, limitesMovidos, delicados, salud, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, ajustarPropuesta, revisarPropuesta, instruccionIA, fueraDeAlcance, leerRespuestaIA, desdeBloque, autoprueba };
+  return { vacio, limpio, llano, lista, numero, parte, numerosEn, formato, plural, cierreSemana, semanaDe, fechaCorta, colorIndicador, metasEn, GRISES, razonGris, exposicion, nivelRiesgo, estadoEn, ultimaSemana, calcular, conHistoria, techoEn, versionEn, peticionesEn, ultimoDato, datoDePeticion, opcionesDe, esPregunta, porDecidir, paraPatrocinador, sinDecir, anotarLimites, limitesMovidos, delicados, salud, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, ajustarPropuesta, revisarPropuesta, instruccionIA, fueraDeAlcance, leerRespuestaIA, desdeBloque, autoprueba };
 })();

@@ -149,7 +149,7 @@ const Ayuda = (() => {
     const piden = abiertas(datos, semana), n = calculado.alertas.length;
     const algo = calculado.alertas.some(a => a.gravedad === 'critica' || datos.hitos?.[a.refs?.[0]]);
     const ya = lista(datos.peticiones).some(p => p.estado === 'decidida' && p.semana_cierre === semana);
-    const frase = piden.length ? '' : !algo ? 'Esta semana no necesitamos nada de ti.' : `${ya ? 'Ya respondiste lo que te pedimos.' : 'Todavía no te pedimos nada.'} Vigilamos ${n} ${n === 1 ? 'asunto' : 'asuntos'}.`;
+    const frase = piden.length ? '' : !algo ? 'Esta semana no necesitamos nada de ti.' : `${ya ? 'Ya respondiste lo que te pedimos.' : calculado.alertas.some(a => a.gravedad === 'critica') ? 'El equipo prepara qué pedirte.' : 'Todavía no te pedimos nada.'} Vigilamos ${n} ${n === 1 ? 'asunto' : 'asuntos'}.`;
     return { abiertas: piden, frase, vigilar: !piden.length && !algo ? [] : calculado.alertas };
   }
   // Decisiones que ya toca revisar: el inicio pregunta «¿Sirvió?». Con «todavía no» vuelve a preguntar la semana siguiente.

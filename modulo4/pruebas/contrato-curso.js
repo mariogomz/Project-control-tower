@@ -92,7 +92,7 @@ const caso = (que, ok, nota) => { ok ? bien++ : mal++; console.log((ok ? 'bien  
     await tarj('62 de cada').getByRole('button', { name: /^Rechazar/ }).click(); await p.waitForTimeout(150); await guardar(p); caso('4 · Rechazar pide el motivo', await p.locator('#cajon form').count() === 1 && (await datos(p)).propuestas.X2.estado === 'pendiente');
     await p.locator('#cajon textarea, #cajon input[type=text]').first().fill('El número es de otra oficina'); await guardar(p); caso('4 · Guarda el motivo', /otra oficina/.test((await datos(p)).propuestas.X2.por_que));
     await foto(p, 'mensajes-deshacer', true); await clic(p, 'Deshacer la última decisión'); caso('4 · Deshacer regresa la rechazada', (await datos(p)).propuestas.X2.estado === 'pendiente');
-    const previo = (await datos(p)).mediciones['9-I1']?.valor; await tarj('61 de cada').getByRole('button', { name: /^Aprobar/ }).click(); await p.waitForTimeout(300); if (await p.locator('#cajon form').count()) await guardar(p);
+    const previo = (await datos(p)).mediciones['9-I1']?.valor; await tarj('61 de cada').or(p.locator('#vista .tarjeta,#vista article,#vista li').filter({ has: p.locator('#sem-X1') })).filter({ has: p.locator('#sem-X1') }).last().getByRole('button', { name: /^Aprobar/ }).click(); await p.waitForTimeout(300); if (await p.locator('#cajon form').count()) await guardar(p);
     caso('9 · Entra en la semana elegida', (await datos(p)).mediciones['9-I1']?.valor === 61, (await datos(p)).mediciones['9-I1']);
     await clic(p, 'Deshacer la última decisión'); const D = await datos(p); caso('4 · Deshacer regresa la aprobada y el dato', D.propuestas.X1.estado === 'pendiente' && D.mediciones['9-I1']?.valor === previo, [D.propuestas.X1.estado, D.mediciones['9-I1'], previo]);
   });

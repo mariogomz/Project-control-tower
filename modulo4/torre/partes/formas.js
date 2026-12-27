@@ -5,10 +5,11 @@ const FORMAS = {
     { c: 'a', t: 'Dónde estamos hoy (A)', tipo: 'largo' }, { c: 'b', t: 'A dónde queremos llegar (B)', tipo: 'largo' },
     { c: 'sponsor', t: 'Patrocinador' }, { c: 'decide', t: 'Quién decide', ayuda: 'El cargo de la persona que puede aprobar cambios y dinero' }, { c: 'pm', t: 'Quién lleva el proyecto' },
     { c: 'vetos', t: 'Quién puede frenar', tipo: 'largo', ayuda: 'Uno por renglón' },
-    { c: 'inicio', t: 'Primer lunes del proyecto', tipo: 'fecha' }, { c: 'semanas', t: 'Cuántas semanas dura', tipo: 'numero', min: 1 },
+    { c: 'inicio', t: 'Primer lunes del proyecto', tipo: 'fecha', ayuda: 'La torre cuenta las semanas de lunes a domingo desde aquí' }, { c: 'semanas', t: 'Cuántas semanas dura', tipo: 'numero', min: 1 },
     { c: 'moneda', t: 'Moneda', ayuda: 'Por ejemplo USD o MXN' }, { c: 'presupuesto', t: 'Techo de presupuesto original', tipo: 'numero', dinero: 1, min: 0 },
     { c: 'dentro', t: 'Dentro del alcance', tipo: 'largo', ayuda: 'Uno por renglón' }, { c: 'fuera', t: 'Fuera del alcance', tipo: 'largo', ayuda: 'Uno por renglón' },
-    { c: 'restricciones', t: 'Restricciones', tipo: 'largo', ayuda: 'Una por renglón' }] },
+    { c: 'restricciones', t: 'Restricciones', tipo: 'largo', ayuda: 'Una por renglón' }],
+    revisar: x => /^\d{4}-\d{2}-\d{2}$/.test(x.inicio || '') && new Date(x.inicio + 'T12:00:00Z').getUTCDay() !== 1 ? { inicio: 'Esa fecha no es lunes. Elige el lunes de esa semana.' } : null },
   corte: { nombre: 'Condición de corte', campos: [
     { c: 'texto', t: 'Paramos a decidir si…', tipo: 'largo', req: 1, ayuda: 'Escríbelo como lo leería el patrocinador' }, { c: 'indicador', t: 'Indicador que lo muestra', tipo: 'uno', de: 'indicadores', req: 1 },
     { c: 'si', t: 'Se cumple cuando el dato es', tipo: 'opcion', op: { '<': 'menor que', '>': 'mayor que' }, req: 1 }, { c: 'valor', t: 'Este número', tipo: 'numero', req: 1 }, { c: 'semana', t: 'Desde la semana', tipo: 'numero', min: 1, req: 1 }] },
@@ -19,8 +20,11 @@ const FORMAS = {
     { c: 'ambar', t: 'Ámbar desde', tipo: 'numero', ayuda: 'Desde este número avisamos' }, { c: 'rojo', t: 'Rojo desde', tipo: 'numero', ayuda: 'Desde este número pedimos una decisión' }, { c: 'si_rojo', t: 'Si se pone rojo pedimos que…', tipo: 'largo', ayuda: 'Acuérdenlo ahora, en verde: después cuesta más' },
     { c: 'fuente', t: 'De dónde sale el dato', ayuda: 'El reporte, sistema o persona' }, { c: 'dueno', t: 'Quién responde por este dato', ayuda: 'Un cargo, no un área' },
     { c: 'tipo', t: 'Qué clase de indicador es', tipo: 'opcion', op: { adelantado: 'Adelantado: avisa antes', rezagado: 'Rezagado: confirma después' } },
-    { c: 'cadencia_semanas', t: 'Cada cuántas semanas se mide', tipo: 'numero', min: 1, pre: 1 }, { c: 'desde_semana', t: 'Los límites cuentan desde la semana…', tipo: 'numero', min: 1, pre: 1, ayuda: 'Antes de esa semana el dato se guarda, pero sale gris' }, { c: 'plazo', t: 'Para cuándo es la meta' }],
+    { c: 'cadencia_semanas', t: 'Cada cuántas semanas se mide', tipo: 'numero', min: 1, pre: 1 }, { c: 'desde_semana', t: 'Los límites cuentan desde la semana…', tipo: 'numero', min: 1, pre: 1, ayuda: 'Antes de esa semana el dato se guarda, pero sale gris' }, { c: 'plazo', t: 'Para cuándo es la meta' },
+    { c: 'acumula', t: '¿El número se va sumando semana a semana?', tipo: 'opcion', op: { no: 'No: se compara siempre con la meta', si: 'Sí: la meta es para el final' }, ayuda: 'Por ejemplo tiendas abiertas o casos cerrados. Así la semana 1 no sale en rojo por no tenerlo todo' },
+    { c: 'semana_meta', t: 'En qué semana debe llegar a la meta', tipo: 'numero', min: 1, ayuda: 'Solo si se va sumando' }],
     revisar(x) {
+      if (x.acumula === 'si' && Motor.vacio(x.semana_meta)) return { semana_meta: 'Si se va sumando, di en qué semana debe llegar a la meta.' };
       const { ambar: a, rojo: r, meta: m, sentido: s } = x, k = s === 'baja' ? -1 : 1, mayor = (p, q) => (p - q) * k > 0, hay = v => !Motor.vacio(v);
       if (hay(a) && hay(r) && mayor(r, a)) return { rojo: s === 'baja' ? 'Aquí mejor es menos: el rojo debe ser igual o mayor que el ámbar.' : 'Aquí mejor es más: el rojo debe ser igual o menor que el ámbar.' };
       if (hay(a) && hay(m) && mayor(a, m)) return { ambar: s === 'baja' ? 'El ámbar no puede ser más exigente que la meta: debe ser igual o mayor.' : 'El ámbar no puede ser más exigente que la meta: debe ser igual o menor.' };

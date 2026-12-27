@@ -83,7 +83,7 @@ Object.assign(ENTORNO, {
 const nombresDelProyecto = () => [...new Set([d.ficha.decide, d.ficha.sponsor, d.ficha.pm, ...['riesgos', 'indicadores', 'hitos', 'cambios'].flatMap(c => M.lista(d[c]).map(x => x.dueno || x.responsable)), ...M.lista(d.peticiones).map(p => p.a_quien)].map(x => String(x || '').trim()).filter(x => x && x.length < 60 && !/por confirmar/i.test(x)))];
 function quienRecibe(c) {
   if (!c) return h('p', { class: 'tenue' }, 'Cargando…');
-  const fila = (que, a, falta) => h('li', {}, marca(a ? 'verde' : 'ambar', a ? '' : 'Falta'), h('div', {}, h('b', {}, que), h('p', {}, a || falta))), sin = nombresDelProyecto().filter(n => !c.lista.some(x => x.correo && M.llano(x.nombre) === M.llano(n)));
+  const fila = (que, a, falta) => h('li', {}, marca(a ? 'verde' : 'ambar', a ? '' : 'Falta'), h('div', {}, h('b', {}, que), h('p', {}, a || falta))), sin = nombresDelProyecto().filter(n => !M.lista(c.lista).some(x => x.correo && M.llano(x.nombre) === M.llano(n)));
   return [h('ul', { class: 'lista' }, fila('Avisos, propuestas y datos que faltan', c.equipo, 'Nadie se entera de lo que cambia. Escribe los correos del equipo.'), fila('Decisiones y resumen para quien patrocina', c.patrocinador, 'No se le puede mandar nada a quien decide.'), c.lista.length ? fila('Otras personas', c.lista.map(x => `${x.nombre}${x.correo ? ` (${x.correo})` : ', sin correo'}`).join(', ')) : null),
     sin.length ? h('p', { class: 'tenue' }, `En el proyecto y sin correo aquí: ${sin.slice(0, 8).join(', ')}.`) : null];
 }

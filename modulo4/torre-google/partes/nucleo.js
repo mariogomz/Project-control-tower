@@ -10,7 +10,7 @@ const Nucleo = (() => {
   // t texto · n número · b sí/no · r lista de claves («R1, I2») · j estructura
   const ESQUEMA = {
     ficha: { id: T, proyecto: T, organizacion: T, equipo: T, sponsor: T, decide: T, vetos: T, pm: T, a: T, b: T, dentro: T, fuera: T, restricciones: T, inicio: T, moneda: T, semanas: N, presupuesto: N, semana_vista: N, condiciones_corte: J, versiones: J, ejemplo: B },
-    indicadores: { id: T, nombre: T, tipo: T, unidad: T, sentido: T, linea_base: N, meta: N, ambar: N, rojo: N, cadencia_semanas: N, desde_semana: N, fuente: T, dueno: T, limites_movidos: J },
+    indicadores: { id: T, nombre: T, tipo: T, unidad: T, sentido: T, linea_base: N, meta: N, ambar: N, rojo: N, cadencia_semanas: N, desde_semana: N, acumula: T, semana_meta: N, fuente: T, dueno: T, limites_movidos: J },
     mediciones: { id: T, semana: N, indicador: T, valor: N, fuente: T },
     riesgos: { id: T, riesgo: T, senal_temprana: T, probabilidad: N, impacto: N, semana_impacto: N, dueno: T, respuesta: T, estado: T, historia: J },
     supuestos: { id: T, supuesto: T, si_falla: T, prueba: T, semana_prueba: N, dueno: T, estado: T, historia: J },
