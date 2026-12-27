@@ -6,6 +6,8 @@ const ahora_ = () => new Date().toISOString();
 const correosDe_ = t => [...new Set(String(t || '').split(/[,;\s]+/).map(x => x.trim()).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)))];
 const cuenta_ = () => prop_('CUENTA') || Session.getEffectiveUser().getEmail();
 const alias_ = () => cuenta_().replace('@', '+torre@');
+// Los avisos del equipo llevan la dirección sin clave: un correo reenviado no regala la torre.
+const puerta_ = v => prop_('URL') ? `${prop_('URL')}${v ? `?v=${v}` : ''}` : '';
 const enlace_ = clave => prop_('URL') ? `${prop_('URL')}?k=${prop_(clave || 'CLAVE_EQUIPO')}` : '';
 
 // ---------- salidas a internet
@@ -59,19 +61,30 @@ function salud_(fuente, bien, detalle, callado) {
 const guardarSalud_ = () => { if (MEM.salud) ponerProp_('ESTADO', JSON.stringify(MEM.salud)); };
 
 // ---------- guardar lo que llega
+// a quién conoce la torre: la pestaña «contactos», quien patrocina, quien recibe avisos y la propia cuenta
+function conocidos_() {
+  const sale = [], mete = (nombre, correo) => { const c = String(correo || '').trim().toLowerCase(); if (c && !sale.some(x => x.correo === c && x.nombre)) sale.push({ nombre: String(nombre || '').trim(), correo: c }); };
+  const h = libro_().getSheetByName('contactos');
+  if (h && h.getLastRow() > 1) h.getRange(2, 1, h.getLastRow() - 1, 2).getValues().forEach(x => correosDe_(x[1]).forEach(c => mete(x[0], c)));
+  correosDe_(prop_('CORREO_PATROCINADOR') || '').forEach(c => mete(datosDe_('ficha').sponsor, c));
+  correosDe_(prop_('AVISAR_A') || '').forEach(c => mete('', c));
+  if (sale.length) mete('', cuenta_());
+  return sale;
+}
+const patrocina_ = direccion => !!direccion && correosDe_(prop_('CORREO_PATROCINADOR') || '').map(x => x.toLowerCase()).includes(direccion);
 function guardarMensajes_(lista) {
   if (!lista.length) return 0;
   return conCandado_(() => {
     const vistos = new Set(interno_('vistos', [])), hay = tabla_('mensajes', { fresca: true }).filas, d = { ficha: datosDe_('ficha') };
-    const nuevos = [];
+    const nuevos = [], conocidos = conocidos_();
     for (const m of lista) {
-      const l = Nucleo.limpiarCorreo({ asunto: m.asunto, de: m.de, cuerpo: m.texto });
+      const l = Nucleo.limpiarCorreo({ asunto: m.asunto, de: m.de, cuerpo: m.texto, conocidos });
       const texto = Nucleo.tapar(l.texto);
       if (!texto) continue;
       const cuando = isNaN(new Date(m.cuando)) || !m.cuando ? ahora_() : new Date(m.cuando).toISOString();
       const id = `${m.canal}-${m.externo || Nucleo.huella('mensajes', { texto, asunto: l.asunto, cuando: cuando.slice(0, 10) })}`.replace(/\s+/g, '').slice(0, 120);
       if (vistos.has(id) || hay[id] || nuevos.some(x => x.id === id)) continue;
-      nuevos.push({ id, cuando, canal: m.canal, de: l.de, asunto: Nucleo.tapar(l.asunto), texto, semana: Nucleo.semanaDeFecha(d, hoy_(new Date(cuando)), hoy_()), estado: 'nuevo', propuestas: 0, intentos: 0, detalle: [m.nota, l.cortado ? 'Era muy largo: la torre leyó la primera parte.' : ''].filter(Boolean).join(' ') });
+      nuevos.push({ id, cuando, canal: m.canal, de: l.de, direccion: l.direccion, ojo: l.ojo, asunto: Nucleo.tapar(l.asunto), texto, semana: Nucleo.semanaDeFecha(d, hoy_(new Date(cuando)), hoy_()), estado: 'nuevo', propuestas: 0, intentos: 0, detalle: [m.nota, l.cortado ? 'Era muy largo: la torre leyó la primera parte.' : ''].filter(Boolean).join(' ') });
     }
     if (!nuevos.length) return 0;
     guardar_(nuevos.map(obj => ({ tipo: 'crear', col: 'mensajes', id: obj.id, obj })));
@@ -143,16 +156,24 @@ function compararYProponer_(canal, nombre, tabla) {
 }
 
 // ---------- leer un mensaje y proponer
-function leerMensaje_(id, { forzar = false } = {}) {
-  const d = datos_(), m = d.mensajes[id];
+function leerMensaje_(id, { forzar = false, quien = '' } = {}) {
+  const d = datos_(), m = d.mensajes[id]; let sinGuardar = false;
   if (!m) throw new Error('Ese mensaje ya no está en la torre.');
   const w = m.semana === undefined ? Nucleo.semanaActual(d, hoy_()) : m.semana, cierra = (mas, props = []) =>
-    guardar_([{ tipo: 'guardar', col: 'mensajes', id, version: m._v || 0, obj: { ...m, ...mas } }, ...props.map(p => ({ tipo: 'crear', col: 'propuestas', obj: { ...p, quien: 'Torre' } }))]);
-  const nota = m.detalle && /^(Trae|Era muy)/.test(m.detalle) ? `${m.detalle} ` : '';
-  // ¿contesta una petición que mandó la torre?
-  const pet = Object.values(d.peticiones).find(p => p.estado !== 'cerrada' && m.asunto && /\[Torre\] Necesitamos tu decisión:/.test(m.asunto) && m.asunto.includes(String(p.pido || '').replace(/\s+/g, ' ').trim().slice(0, 60)));
-  if (pet && !forzar) { cierra({ estado: 'respuesta', peticion: pet.id, detalle: `${nota}Contesta la petición ${pet.id}. Regístrala en «¿Quién decide?».` }); return { estado: 'respuesta', propuestas: 0 }; }
-  if (!forzar && Motor.delicados(m.texto).length) { cierra({ estado: 'detenido', detalle: `${nota}Parece traer datos de salud de una persona. La torre no lo mandó a la IA.` }); return { estado: 'detenido', propuestas: 0 }; }
+    guardar_([{ tipo: 'guardar', col: 'mensajes', id, version: m._v || 0, obj: { ...m, ...(sinGuardar ? { texto: '' } : {}), ...mas } }, ...props.map(p => ({ tipo: 'crear', col: 'propuestas', obj: { ...p, quien: 'Torre' } }))]);
+  const nota = (m.detalle && /^(Trae|Era muy)/.test(m.detalle) ? `${m.detalle.match(/^(Trae[^.]*\.|)\s*(Era muy[^.]*\.|)/)[0].trim()} ` : '') + (forzar && m.estado === 'detenido' ? `${quien || 'Alguien'} pidió leerlo aunque trae datos de salud. ` : '');
+  if (!forzar) {
+    // lo primero es que el texto con datos de salud no se quede guardado ni salga de aquí
+    const salud = Motor.salud(m.texto, d), r = Nucleo.esRespuesta(d, { ...m, patrocina: patrocina_(m.direccion) });
+    const tapado = salud ? { texto: '' } : {}, aviso = salud ? `Parece traer datos de salud de una persona. La torre no guardó el texto ni lo mandó a la IA.${m.canal === 'correo' ? ' Ábrelo en el correo de la torre.' : ''}` : '';
+    if (r) { cierra({ estado: 'respuesta', peticion: r.peticion, ...tapado, detalle: `${nota}${r.peticion ? 'Contesta algo que le pediste. Regístralo en «¿Quién decide?».' : 'Es de quien patrocina. Léelo: la torre no supo a qué petición contesta.'} ${aviso}`.trim() }); return { estado: 'respuesta', propuestas: 0 }; }
+    if (salud) { cierra({ estado: 'detenido', ...tapado, detalle: `${nota}${aviso}` }); return { estado: 'detenido', propuestas: 0 }; }
+  } else if (!m.texto) {
+    // se pidió leer uno detenido: se trae otra vez del correo, solo para esta lectura
+    const c = m.canal === 'correo' && GmailApp.getMessageById(id.replace(/^correo-/, ''));
+    if (!c) throw new Error('La torre no guardó el texto de ese mensaje. Quita los datos de la persona y pégalo arriba, en «Pega un mensaje».');
+    m.texto = Nucleo.tapar(Nucleo.limpiarCorreo({ asunto: c.getSubject(), de: c.getFrom(), cuerpo: c.getPlainBody() }).texto); sinGuardar = true;
+  }
   const directa = Nucleo.respuestaDirecta(d, m);
   let propuestas, texto = m.texto;
   if (directa) { propuestas = directa.propuestas; texto = directa.texto; }
@@ -167,9 +188,9 @@ function leerMensaje_(id, { forzar = false } = {}) {
     }
     texto = `${m.asunto ? `Asunto: ${m.asunto}\n` : ''}${m.texto}`;
   }
-  const { buenas, malas } = Nucleo.proponer(d, { ...m, texto }, propuestas, w, ahora_());
+  const { buenas, malas, nada } = Nucleo.proponer(d, { ...m, texto }, propuestas, w, ahora_());
   cierra({ estado: buenas.length ? 'leido' : 'sin_nada', propuestas: (m.propuestas || 0) + buenas.length, intentos: (m.intentos || 0) + 1,
-    detalle: (nota + (buenas.length ? '' : 'No encontró nada que cambie la torre. ') + (malas.length ? `La torre descartó: ${malas.map(x => `${x.tipo} (${x.por})`).join(' ')}` : '')).trim().slice(0, 900) }, buenas);
+    detalle: (nota + (buenas.length ? '' : `No encontró nada que cambie la torre. ${nada && !malas.length ? `Por qué: ${nada} ` : ''}`) + (malas.length ? `La torre descartó: ${malas.map(x => `${x.tipo} (${x.por})`).join(' ')}` : '')).trim().slice(0, 900) }, buenas);
   return { estado: buenas.length ? 'leido' : 'sin_nada', propuestas: buenas.length };
 }
 function leerPendientes_(ini) {
@@ -214,7 +235,7 @@ function avisar_({ aunqueSeaNoche = false } = {}) {
     if (respuestas.length) ponerProp_('RESPUESTAS_AVISADAS', corte);
   };
   if (!nuevos.length && !propuestas.length && !respuestas.length) { if (cierran.length) marcar(); return ''; }
-  const c = Nucleo.correoCiclo(d, w, { nuevos: [...respuestas, ...nuevos], propuestas, enlace: enlace_() }), fallas = [];
+  const c = Nucleo.correoCiclo(d, w, { nuevos: [...respuestas, ...nuevos], propuestas, enlace: puerta_(propuestas ? 'inicio' : '') }), fallas = [];
   let salio = 0;
   for (const canal of canales) {
     try { if (canal === 'correo') mandarCorreo_(prop_('AVISAR_A'), c); else publicar_(canal, c.asunto.replace(/^\[Torre\]\s*/, ''), [...respuestas, ...nuevos].map(Nucleo.renglonAviso).concat(propuestas.length ? [`${propuestas.length} por revisar en la torre.`] : []).slice(0, 8), enlace_()); salio++; }
@@ -263,11 +284,12 @@ function armarResumen_(para) {
   const ayer = new Date(Date.now() - 86400000), w = Nucleo.semanaDeFecha(d, hoy_(ayer), hoy_()), h = Nucleo.hechosDeLaSemana(d, w);
   let entrada = Nucleo.entradaFija(h), conIA = false;
   try { const t = Nucleo.revisarResumen(ia_(Nucleo.instruccionResumen(h), { json: false }), h); if (t) { entrada = t; conIA = true; } } catch (e) { /* sin IA sale igual, con los hechos */ }
-  return { ...Nucleo.correoResumen(h, entrada, enlace_(para === 'patrocinador' ? 'CLAVE_PATROCINADOR' : 'CLAVE_EQUIPO')), semana: w, entrada, conIA };
+  return { ...Nucleo.correoResumen(h, entrada, para === 'patrocinador' ? enlace_('CLAVE_PATROCINADOR') : puerta_()), semana: w, entrada, conIA };
 }
-function enviarResumen_(para) {
-  const c = armarResumen_(para), a = mandarCorreo_(para === 'patrocinador' ? prop_('CORREO_PATROCINADOR') : prop_('AVISAR_A'), c);
-  return `Mandó el resumen de la semana ${c.semana} a ${a.length === 1 ? 'una persona' : `${a.length} personas`}.`;
+// Si alguien lo leyó antes de mandarlo, sale justo lo que leyó.
+function enviarResumen_(para, leido) {
+  const v = leido && interno_('resumen_' + para), c = v && v.texto === leido ? v : armarResumen_(para), a = mandarCorreo_(para === 'patrocinador' ? prop_('CORREO_PATROCINADOR') : prop_('AVISAR_A'), c);
+  return `Mandó el resumen de la semana ${c.semana} a ${a.join(', ')}.`;
 }
 // contactos: pestaña opcional con nombre y correo. Sin ella todo va a quien recibe los avisos.
 function correoDe_(nombre) {
@@ -281,7 +303,7 @@ function pedirDatos_() {
   if (!faltan.length) return 'No falta ningún dato esta semana.';
   for (const i of faltan) { const c = correoDe_(i.dueno) || prop_('AVISAR_A'); (por[c] = por[c] || []).push(i); }
   let n = 0; const fallas = [];
-  for (const [c, x] of Object.entries(por)) try { n += mandarCorreo_(c, Nucleo.correoDatos(x, w, enlace_())).length; } catch (e) { fallas.push(e.message); }
+  for (const [c, x] of Object.entries(por)) try { n += mandarCorreo_(c, Nucleo.correoDatos(x, w, puerta_('indicadores'))).length; } catch (e) { fallas.push(e.message); }
   if (fallas.length) throw new Error(fallas[0]);
   return `Pidió ${faltan.length === 1 ? 'un dato' : `${faltan.length} datos`} a ${n === 1 ? 'una persona' : `${n} personas`}.`;
 }

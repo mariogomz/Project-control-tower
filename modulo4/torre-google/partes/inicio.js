@@ -31,6 +31,8 @@ const Servidor = {
   try { google.script.history.setChangeHandler(e => cambia(e.state?.v ?? e.location?.parameter?.v ?? '')); } catch (e) { /* sin historial del navegador */ }
   // Dentro de Google un enlace con # sacaría a la persona de la página
   addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'); if (a && !e.ctrlKey && !e.metaKey) { e.preventDefault(); ruta.poner(a.getAttribute('href').slice(1)); } });
+  // Los avisos llegan sin clave: este navegador recuerda la del equipo para abrirlos.
+  if (INICIO.rol === 'equipo' && INICIO.k) try { localStorage.setItem('torre-enlace', INICIO.k); } catch (e) { /* sin memoria */ }
   window.TORRE = {
     ia: 'la IA', chat: 'tu chat de IA', cuenta: 'Lo que pegues viaja a la IA de Google con la llave del equipo. No pegues datos personales ni secretos.',
     base: 'Hoja compartida', donde: 'Se guarda en la hoja de Google del equipo. Todos ven los cambios en unos segundos.',

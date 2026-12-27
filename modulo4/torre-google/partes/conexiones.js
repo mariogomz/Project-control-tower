@@ -50,7 +50,7 @@ V.conexiones = () => {
     e.sueltas.length ? seccion('Tareas que están en tu herramienta y no en el plan', null, h('p', { class: 'tenue' }, 'La torre no las agrega sola. Si alguna cuenta, agrégala en «¿Vamos bien?».'), h('ul', { class: 'lista' }, e.sueltas.map(x => h('li', {}, h('span', { class: 'cuando' }, x.canal), h('div', {}, x.hito))))) : null,
     seccion('Resumen de la semana', null, h('p', { class: 'tenue' }, 'Sale solo los lunes al equipo. Aquí lo puedes leer antes o mandarlo hoy. Los números los calcula la torre.'),
       h('div', { class: 'fila' }, ['equipo', 'patrocinador'].map(para => boton(pidiendo('resumen' + para) ? 'Escribiendo…' : para === 'equipo' ? 'Ver el del equipo' : 'Ver el de quien patrocina', async () => { const r = await alServidor('resumen', { para }); if (r?.texto) { Enchufes.carta = { para, ...r }; pintar(); } }, 'chico', { disabled: !!Enchufes.ocupado }))),
-      Enchufes.carta ? h('div', { class: 'tarjeta' }, h('b', {}, Enchufes.carta.asunto), h('pre', { class: 'carta' }, Enchufes.carta.texto), h('div', { class: 'fila' }, botonServidor('Enviar ahora', 'Enviando…', 'resumen', { para: Enchufes.carta.para, enviar: true }, r => r.hecho, 'fuerte chico'), boton('Copiar', () => copiar(Enchufes.carta.texto), 'chico'), boton('Cerrar', () => { Enchufes.carta = null; pintar(); }, 'chico'))) : null),
+      Enchufes.carta ? h('div', { class: 'tarjeta' }, h('b', {}, Enchufes.carta.asunto), h('pre', { class: 'carta' }, Enchufes.carta.texto), h('div', { class: 'fila' }, botonServidor('Enviar ahora', 'Enviando…', 'resumen', { para: Enchufes.carta.para, enviar: true, texto: Enchufes.carta.texto }, r => r.hecho, 'fuerte chico'), boton('Copiar', () => copiar(Enchufes.carta.texto), 'chico'), boton('Cerrar', () => { Enchufes.carta = null; pintar(); }, 'chico'))) : null),
     seccion('Qué ha hecho la torre', null, e.bitacora.length ? h('ul', { class: 'lista' }, e.bitacora.map(b => h('li', {}, h('span', { class: 'cuando' }, hace(b.cuando)), h('div', {}, h('b', {}, b.fuente + '. '), h('span', { class: b.nivel === 'error' ? 'error' : '' }, b.que))))) : h('p', { class: 'tenue' }, 'Todavía nada.')),
   ];
 };
@@ -58,7 +58,9 @@ VISTAS.push(['conexiones', 'Conexiones']);
 
 // ---------- lo que llegó solo, en Mensajes
 const ESTADO_MENSAJE = { nuevo: ['no_aplica', 'Por leer'], leido: ['verde', 'Leído'], sin_nada: ['no_aplica', 'Nada que registrar'], detenido: ['ambar', 'Detenido'], error: ['rojo', 'No se pudo leer'], respuesta: ['ambar', 'Contesta una petición'] };
-const mensajeEntero = m => [h('p', { class: 'tenue' }, [m.canal, m.de, m.cuando && hace(m.cuando)].filter(Boolean).join(' · ')), h('pre', { class: 'carta' }, m.texto)];
+// Un mensaje detenido puede traer datos de salud: mandarlo a la IA es decisión de una persona, con nombre.
+const leerDetenido = m => conNombre(() => confirm('La torre detuvo este mensaje porque parece traer datos personales delicados. Si sigues, su texto se manda a la IA y tu nombre queda en el registro. ¿Lo leo?') && alServidor('leerMensaje', { id: m.id, quien: S.nombre }, r => r.hecho));
+const mensajeEntero = m => [h('p', { class: 'tenue' }, [m.canal, m.de, m.direccion, m.cuando && hace(m.cuando)].filter(Boolean).join(' · ')), h('pre', { class: 'carta' }, m.texto || 'La torre no guardó el texto de este mensaje. El original sigue en su sitio.')];
 Object.assign(ENTORNO, {
   verMensaje: p => { const m = d.mensajes[p.mensaje]; return m ? h('details', { class: 'original' }, h('summary', {}, 'Ver el mensaje completo'), mensajeEntero(m)) : null; },
   llegan: {
@@ -67,18 +69,17 @@ Object.assign(ENTORNO, {
       const l = M.lista(d.mensajes).sort((a, b) => String(b.cuando).localeCompare(String(a.cuando))).slice(0, 15);
       return seccion('Lo que llegó', [botonServidor('Leer ahora', 'Leyendo…', 'leerAhora', {}, r => r.hecho.at(-1) || 'Listo.')], l.length ? h('ul', { class: 'lista' }, l.map(m => {
         const e = ESTADO_MENSAJE[m.estado] || ESTADO_MENSAJE.nuevo, pet = m.estado === 'respuesta' && d.peticiones[m.peticion];
-        return h('li', {}, marca(...e), h('div', {}, h('b', {}, m.asunto || String(m.texto).slice(0, 80)), h('p', { class: 'tenue' }, [m.canal, m.de, hace(m.cuando)].filter(Boolean).join(' · ')),
-          m.detalle ? h('p', { class: m.estado === 'error' ? 'error' : 'tenue' }, m.detalle) : null,
-          pet ? h('blockquote', {}, String(m.texto).slice(0, 300)) : null, h('details', { class: 'original' }, h('summary', {}, 'Ver completo'), h('pre', { class: 'carta' }, m.texto))),
+        return h('li', {}, marca(...e), h('div', {}, h('b', {}, m.asunto || String(m.texto || 'Mensaje sin asunto').slice(0, 80)), h('p', { class: 'tenue' }, [m.canal, m.de, m.direccion, hace(m.cuando)].filter(Boolean).join(' · ')), m.ojo ? h('p', { class: 'nota' }, m.ojo) : null, m.detalle ? h('p', { class: m.estado === 'error' ? 'error' : 'tenue' }, m.detalle) : null,
+          m.estado === 'respuesta' && m.texto ? h('blockquote', {}, String(m.texto).slice(0, 300)) : null, m.texto ? h('details', { class: 'original' }, h('summary', {}, 'Ver completo'), h('pre', { class: 'carta' }, m.texto)) : h('p', { class: 'tenue' }, 'La torre no guardó el texto. El original sigue en su sitio.')),
           pet?.estado === 'abierta' ? boton('Registrar la respuesta', () => responder(pet), 'chico fuerte')
-            : ['error', 'detenido', 'sin_nada', 'nuevo'].includes(m.estado) ? botonServidor(m.estado === 'detenido' ? 'Leer de todos modos' : 'Leer otra vez', 'Leyendo…', 'leerMensaje', { id: m.id }, r => r.hecho, 'chico', { 'aria-label': `Leer otra vez: ${m.asunto || 'mensaje'}` }) : h('span', {}));
+            : m.estado === 'respuesta' && !pet && M.peticionesEn(d, w).some(p => p.abierta) ? boton('Ver las peticiones abiertas', () => ir('decidir'), 'chico') : m.estado === 'detenido' ? boton('Leer de todos modos', () => leerDetenido(m), 'chico', { 'aria-label': `Leer de todos modos: ${m.asunto || 'mensaje'}` }) : ['error', 'sin_nada', 'nuevo'].includes(m.estado) ? botonServidor('Leer otra vez', 'Leyendo…', 'leerMensaje', { id: m.id }, r => r.hecho, 'chico', { 'aria-label': `Leer otra vez: ${m.asunto || 'mensaje'}` }) : h('span', {}));
       })) : h('p', { class: 'tenue' }, 'Todavía no llega nada. En Conexiones está el correo de esta torre: reenvía uno para probar.'));
     },
   },
 });
 
 // Lo que contestó por correo quien decide, junto a la petición. La letra se adivina solo si el correo la dice; siempre la confirma una persona.
-ENTORNO.juntoA = p => M.lista(d.mensajes).filter(m => m.estado === 'respuesta' && m.peticion === p.id && String(m.cuando) >= String(p.enviada || '')).sort((a, b) => String(a.cuando).localeCompare(String(b.cuando))).slice(-1).map(m => {
+ENTORNO.juntoA = p => M.lista(d.mensajes).filter(m => m.estado === 'respuesta' && m.peticion === p.id && String(m.cuando) >= String(p.enviada || '')).sort((a, b) => String(a.cuando).localeCompare(String(b.cuando))).map(m => {
   const letra = (/^\W*(?:opci[oó]n\s+)?([a-h])(?=\s*(?:[.,;:)!-]|$|\n))/i.exec(m.texto) || /\bopci[oó]n\s+([a-h])\b/i.exec(m.texto) || [])[1], o = letra && M.opcionesDe(p.opciones).find(x => x.letra === letra.toUpperCase());
   return h('div', { class: 'contestaron' }, h('p', {}, h('b', {}, `${m.de || 'Alguien'} contestó por correo`), ` ${hace(m.cuando)}:`), h('blockquote', {}, String(m.texto).slice(0, 300)), boton(o ? `Registrar: ${o.letra}` : 'Registrar la respuesta', () => responder(p, o, { por_que: `Contestó por correo: «${String(m.texto).trim().slice(0, 300)}»` }), 'chico fuerte'));
 });
@@ -92,18 +93,19 @@ TARJETAS.push({
       boton(pidiendo('enviarPeticion' + p.id) ? 'Enviando…' : p.enviada ? 'Enviar otra vez' : 'Enviar', () => conNombre(() => alServidor('enviarPeticion', { id: p.id, quien: S.nombre }, r => r.hecho)), 'chico', { disabled: !!Enchufes.ocupado, 'aria-label': `Enviar ${p.id} por correo` }))));
   },
 });
-const Pegado = { texto: '', tabla: null, plan: null, error: '' };
+const Pegado = { texto: '', tabla: null, plan: null, error: '', pisar: false };
+const llanoIgual = (a, b) => a.toLowerCase().trim() === b;
 const NOMBRE_TABLA = { entregas: 'entregas', riesgos: 'riesgos', mediciones: 'mediciones' };
 function mirarPegado() {
   Pegado.tabla = Pegado.plan = null; Pegado.error = '';
   const filas = Nucleo.leerTabla(Pegado.texto), t = Nucleo.reconocerTabla(filas);
-  if (!t) Pegado.error = filas.length < 2 ? 'Copia la tabla con sus títulos: hacen falta la primera fila y al menos un renglón.' : 'No se reconocen las columnas. Para entregas hace falta una columna Tarea o Entrega; para riesgos, una columna Riesgo; para mediciones, Indicador, Semana y Valor.';
-  else { Pegado.tabla = t; Pegado.plan = Nucleo.importar(d, t, w); }
+  if (!t) Pegado.error = filas.length < 2 ? 'Copia la tabla con sus títulos: hacen falta la primera fila y al menos un renglón.' : 'No se reconocen las columnas. Para entregas hace falta una columna Tarea o Entrega y otra más, como Responsable, Semana o Estado; para riesgos, una columna Riesgo; para mediciones, Indicador, Semana y Valor.';
+  else { Pegado.tabla = t; Pegado.plan = Nucleo.importar(d, t, w, { pisar: Pegado.pisar }); }
 }
 async function guardarPegado() {
-  const { ordenes } = Nucleo.importar(d, Pegado.tabla, w), grupo = nuevoGrupo(), n = NOMBRE_TABLA[Pegado.tabla.tipo];
+  const { ordenes } = Nucleo.importar(d, Pegado.tabla, w, { pisar: Pegado.pisar }), grupo = nuevoGrupo(), n = NOMBRE_TABLA[Pegado.tabla.tipo];
   await Almacen.lote(async () => { for (const o of ordenes) await Almacen.guardar(o.col, o.id, o.obj, { quien: S.nombre, accion: `Pegó una tabla de ${n}`, origen: 'archivo', grupo }); });
-  Object.assign(Pegado, { texto: '', tabla: null, plan: null }); pintar();
+  Object.assign(Pegado, { texto: '', tabla: null, plan: null, pisar: false }); pintar();
 }
 TARJETAS.push({
   vista: 'datos', titulo: 'Pegar una tabla de Excel',
@@ -112,7 +114,11 @@ TARJETAS.push({
     return h('div', {}, h('p', { class: 'tenue' }, 'Sirve para tu backlog, tu lista de riesgos o tus mediciones. Ves lo que va a entrar antes de guardar.'), area,
       h('div', { class: 'fila' }, boton('Revisar la tabla', () => { mirarPegado(); pintar(); }, p ? '' : 'fuerte'), p && p.ordenes.length ? boton(`Guardar ${M.plural(p.ordenes.length, 'registro', 'registros')}`, () => conNombre(() => intentar(guardarPegado, 'Guardado. En el historial lo puedes deshacer.')), 'fuerte') : null),
       Pegado.error ? h('p', { class: 'error', role: 'alert' }, Pegado.error) : null,
-      p ? h('div', {}, h('p', {}, h('b', {}, `Son ${NOMBRE_TABLA[Pegado.tabla.tipo]}. `), `Entran ${p.ordenes.filter(o => o.nuevo).length} nuevos y se actualizan ${p.ordenes.filter(o => !o.nuevo).length}.`),
+      p ? h('div', {}, h('p', {}, h('b', {}, `Son ${NOMBRE_TABLA[Pegado.tabla.tipo]}. `), `Entran ${p.ordenes.filter(o => o.nuevo).length} nuevos y se completan ${p.ordenes.filter(o => !o.nuevo).length} que ya estaban.`),
+        h('p', { class: 'tenue' }, `Columnas que se usan: ${Pegado.tabla.columnas.map(([a, b]) => llanoIgual(a, b) ? a : `${a} (${b})`).join(', ')}.${Pegado.tabla.sinUsar.length ? ` No se usan: ${Pegado.tabla.sinUsar.join(', ')}.` : ''}`),
+        p.cambios.length ? h('div', { class: 'nota' }, h('p', {}, h('b', {}, `La tabla contradice a la torre en ${M.plural(p.cambios.length, 'dato', 'datos')}. `), Pegado.pisar ? 'Vas a cambiar lo que ya estaba.' : 'Se queda lo de la torre.'),
+          tabla([['Registro'], ['Dato'], ['En la torre'], ['En la tabla']], p.cambios.slice(0, 30).map(c => [c.nombre, c.campo, c.antes, h('b', {}, String(c.despues))]), 'Lo que la tabla contradice'),
+          h('label', { class: 'opcion' }, h('input', { type: 'checkbox', checked: Pegado.pisar, onchange: e => { Pegado.pisar = e.target.checked; mirarPegado(); pintar(); } }), ' Usar lo que dice la tabla también en estos datos')) : null,
         p.dudas.length ? h('ul', { class: 'lista' }, p.dudas.map(x => h('li', {}, marca('ambar', 'Revisa'), h('div', {}, x)))) : null,
         tabla([['Clave'], ['Qué entra'], ['']], p.ordenes.slice(0, 40).map(o => [o.id, o.obj.hito || o.obj.riesgo || (o.col === 'avance' ? `Avance de ${d.hitos[o.obj.hito]?.hito || o.obj.hito}: ${o.obj.avance}%` : `${o.obj.indicador}, semana ${o.obj.semana}: ${o.obj.valor}`), o.nuevo ? 'Nuevo' : 'Actualiza']), 'Lo que va a entrar')) : null);
   },

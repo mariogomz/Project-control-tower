@@ -22,8 +22,8 @@ const Nucleo = (() => {
     senales: { id: T, semana: N, refs: R, texto: T, fuente: T },
     cambios: { id: T, semana: N, solicitud: T, quien_pide: T, impacto_alcance: T, impacto_tiempo: T, impacto_costo: T, impacto_riesgo: T, impacto_valor: T, estado: T, decide: T, semana_decision: N, por_que: T, acta: T },
     peticiones: { id: T, semana: N, pido: T, a_quien: T, opciones: T, recomendacion: T, para_cuando: N, refs: R, dato: J, estado: T, decision: T, respuesta: T, semana_cierre: N, enviada: T },
-    propuestas: { id: T, estado: T, semana: N, tipo: T, objetivo: T, cita: T, motivo: T, pregunta: T, fuente: T, datos: J, mensaje: T, cuando: T, quien: T, por_que: T, cerrada: T, grupo: T },
-    mensajes: { id: T, cuando: T, canal: T, de: T, asunto: T, texto: T, semana: N, estado: T, propuestas: N, detalle: T, intentos: N, peticion: T },
+    propuestas: { id: T, estado: T, semana: N, tipo: T, objetivo: T, cita: T, motivo: T, pregunta: T, duda: T, fuente: T, datos: J, mensaje: T, cuando: T, quien: T, por_que: T, cerrada: T, grupo: T },
+    mensajes: { id: T, cuando: T, canal: T, de: T, direccion: T, ojo: T, asunto: T, texto: T, semana: N, estado: T, propuestas: N, detalle: T, intentos: N, peticion: T },
     avisos: { id: T, clave: T, sev: T, titulo: T, semana: N, cuando: T, estado: T, por: T },
     historial: { id: T, cuando: T, quien: T, accion: T, origen: T, coleccion: T, objetivo: T, grupo: T, antes: J, despues: J },
   };
@@ -135,6 +135,9 @@ const Nucleo = (() => {
   // correos y teléfonos se tapan antes de mandar el texto a la IA
   function tapar(texto) {
     return String(texto || '').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[correo]')
+      .replace(/\b[a-z]{4}\d{6}[hm][a-z]{5}[a-z0-9]\d\b/gi, '[CURP]').replace(/\b[a-zñ&]{3,4}\d{6}[a-z0-9]{3}\b/gi, '[RFC]')
+      .replace(/(?<![\d.,$])\d(?:[ -]?\d){15,18}(?![\d.,]\d|\d)/g, '[tarjeta o cuenta]')
+      .replace(/\b(nss|imss|seguro social)(\D{0,25})\d(?:[ -]?\d){10}\b/gi, '$1$2[número de seguro social]')
       .replace(/(\$\s*)?\+?\(?\d[\d\s().-]{6,}\d/g, (m, pesos) => { const n = m.replace(/\D/g, '').length; return pesos || n < 8 || n > 15 || /^\s*\d{4}-\d{2}-\d{2}\s*$/.test(m) ? m : '[teléfono]'; });
   }
   function sinHtml(t) {
@@ -142,7 +145,7 @@ const Nucleo = (() => {
       .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
   }
   const REENVIO = /^\s*(-{3,}|_{5,})?\s*(forwarded message|mensaje reenviado|mensaje original|original message)\s*-*\s*$/im;
-  function limpiarCorreo({ asunto = '', de = '', cuerpo = '' }) {
+  function limpiarCorreo({ asunto = '', de = '', cuerpo = '', conocidos = [] }) {
     let t = String(cuerpo).replace(/\r\n?/g, '\n').replace(/\u200b/g, '');
     const reenviado = /^\s*(rv|fwd?|fw|reenv\w*|tr)\s*:/i.test(asunto), respuesta = /^\s*(re|resp)\s*:/i.test(asunto) && !reenviado;
     if (!reenviado) {
@@ -154,11 +157,16 @@ const Nucleo = (() => {
     }
     const firma = t.search(/^-- ?$/m); if (firma > 0) t = t.slice(0, firma);
     t = t.replace(/^\s*(Enviado desde mi|Sent from my|Obtener Outlook para|Get Outlook for)[^\n]*$/gim, '').replace(/\[cid:[^\]]+\]/g, '').replace(/<https?:[^>\s]+>/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-    const quien = String(de).replace(/<[^>]*>/g, '').replace(/"/g, '').trim() || 'alguien';
+    const direccion = (String(de).match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/) || [''])[0].toLowerCase(), ficha = conocidos.find(x => x.correo === direccion);
+    const nombre = String(de).replace(/<[^>]*>/g, '').replace(/"/g, '').trim();
+    const quien = (ficha?.nombre && (!nombre || nombre.includes('@')) ? ficha.nombre : nombre) || direccion || 'alguien';
+    // el nombre de un correo lo escribe quien lo manda: si coincide con alguien conocido pero la dirección es otra, se avisa
+    const doble = direccion && !ficha && conocidos.find(x => x.nombre && x.correo && mismo(x.nombre, nombre));
+    const ojo = doble ? `Dice ser ${doble.nombre}, pero escribe desde otra dirección. Confírmalo antes de aprobar.` : direccion && conocidos.length && !ficha ? 'Nadie registró esta dirección en el equipo.' : '';
     let autor = quien;
     if (reenviado) { const m = t.match(/^\s*\*?(?:De|From)\s*:\*?\s*([^\n<\[]+)/im); if (m && limpio(m[1])) autor = limpio(m[1]).replace(/["*]/g, ''); }
     const cortado = t.length > TOPE_TEXTO; if (cortado) t = t.slice(0, TOPE_TEXTO);
-    return { texto: t, de: tapar(autor), asunto: limpio(asunto), reenviado, respuesta, cortado };
+    return { texto: t, de: /^[^\s@]+@[^\s@]+$/.test(autor) ? autor.split('@')[0] : tapar(autor), direccion, ojo, asunto: limpio(asunto), reenviado, respuesta, cortado };
   }
   // Respuesta al correo que pide datos: «82» si pidió uno, o «Citas a tiempo: 82» por renglón si pidió varios. No hace falta IA.
   const ASUNTO_DATO = /\[Torre\] Faltan? (?:el dato: .*\((I\d+)\)|\d+ datos)/i;
@@ -178,20 +186,31 @@ const Nucleo = (() => {
     if (!propuestas.length) for (const l of lineas) { const x = l.replace(/^[-•*]\s*/, '').match(/^(.{2,80}?)\s*[:=]\s*(.+)$/); if (x) mete(lista(d.indicadores).find(i => mismo(i.nombre, x[1].replace(/\(.*?\)/g, '')) || llano(i.id) === llano(x[1])), x[2]); }
     return propuestas.length ? { texto: frases.join('\n'), propuestas } : null;
   }
+  // ¿Es la respuesta de quien decide? Vale contestar el correo que pide la decisión, cualquier otro correo de la torre, o escribir uno nuevo si hay algo pendiente.
+  function esRespuesta(d, m) {
+    const abiertas = lista(d.peticiones).filter(p => p.estado !== 'cerrada'), asunto = String(m.asunto || '');
+    if (/\[Torre\] Necesitamos tu decisión:/.test(asunto)) { const p = abiertas.find(p => asunto.includes(limpio(p.pido).slice(0, 60))); if (p) return { peticion: p.id }; }
+    if (!m.patrocina || (!abiertas.length && !/\[Torre\]/.test(asunto))) return null;
+    const palabras = t => new Set(llano(t).split(/[^a-z0-9]+/).filter(x => x.length > 3)), suyas = palabras(asunto.replace(/\[Torre\].*/, '') + ' ' + m.texto);
+    const puntos = abiertas.map(p => ({ p, n: [...palabras(`${p.pido} ${p.opciones} ${p.recomendacion || ''}`)].filter(x => suyas.has(x)).length })).sort((a, b) => b.n - a.n);
+    if (/\[Torre\]/.test(asunto)) return { peticion: abiertas.length === 1 ? abiertas[0].id : puntos[0]?.n > (puntos[1]?.n || 0) ? puntos[0].p.id : '' };
+    return puntos[0].n >= 2 && puntos[0].n > (puntos[1]?.n || 0) ? { peticion: puntos[0].p.id } : null;
+  }
   const fuenteDe = m => limpio(({ correo: 'Correo', slack: 'Slack', teams: 'Teams', tabla: 'Tabla de trabajo', jira: 'Jira', pegado: 'Mensaje', web: 'Conexión' }[m.canal] || m.canal) + (m.de ? ` de ${m.de}` : '') + (m.cuando ? `, ${String(m.cuando).slice(0, 10)}` : ''));
 
   // Revisa lo que propuso la IA. Lo que no pasa se devuelve con su razón, para que nada desaparezca en silencio.
   function proponer(d, mensaje, propuestas, w, ahora) {
-    const buenas = [], malas = [], ya = lista(d.propuestas);
+    const buenas = [], malas = [], ya = lista(d.propuestas); let nada = '';
     for (let p of Array.isArray(propuestas) ? propuestas.slice(0, 40) : []) {
       if (!p || typeof p !== 'object') continue;
+      if (p.tipo === 'nada') { nada = limpio(p.motivo || ''); continue; }
       if (typeof p.datos !== 'object' || !p.datos) p.datos = {};
       if (typeof p.datos.refs === 'string') p.datos.refs = p.datos.refs.split(/[,;\s]+/).filter(Boolean);
       let porque; try { p = Motor.ajustarPropuesta(p, d, mensaje.texto); porque = Motor.revisarPropuesta(p, d, mensaje.texto, w, [...ya, ...buenas]); } catch { porque = ['La propuesta llegó mal formada.']; }
       if (porque.length) malas.push({ tipo: Motor.TIPOS_IA[p.tipo]?.nombre || 'Propuesta', por: porque.join(' ') });
-      else buenas.push({ tipo: p.tipo, objetivo: String(p.objetivo || ''), datos: p.datos, cita: String(p.cita), motivo: String(p.motivo || ''), pregunta: String(p.pregunta || ''), fuente: mensaje.fuente || fuenteDe(mensaje), semana: w, estado: 'pendiente', cuando: ahora, ...(mensaje.id ? { mensaje: mensaje.id } : {}) });
+      else buenas.push({ tipo: p.tipo, objetivo: String(p.objetivo || ''), datos: p.datos, cita: String(p.cita), motivo: String(p.motivo || ''), pregunta: String(p.pregunta || ''), duda: String(p.duda || ''), fuente: mensaje.fuente || fuenteDe(mensaje), semana: w, estado: 'pendiente', cuando: ahora, ...(mensaje.id ? { mensaje: mensaje.id } : {}) });
     }
-    return { buenas, malas };
+    return { buenas, malas, nada };
   }
 
   // ---------- 5. Tablas: el backlog, los bloqueos o las mediciones que ya viven en Excel, Planner o Jira
@@ -239,15 +258,22 @@ const Nucleo = (() => {
   };
   const LLAVE = { entregas: 'hito', riesgos: 'riesgo', mediciones: 'indicador' };
   const encabezado = x => llano(x).replace(/[*:¿?]/g, '').replace(/\s+/g, ' ').trim();
+  // Excel ancho: una fila por indicador y una columna por semana («Semana 1», «S2», «3»)
+  function deAncho(filas) {
+    const cab = filas[0].map(encabezado), sem = cab.map(c => (c.match(/^(?:semana|sem|week|s|w)?\s*(\d{1,3})$/) || [])[1]), k = cab.findIndex((c, i) => i < 3 && COLUMNAS.mediciones.indicador.includes(c));
+    if (sem.filter(Boolean).length < 2) return null; const c = k >= 0 ? k : sem[0] ? -1 : 0; if (c < 0) return null;
+    return [['Indicador', 'Semana', 'Valor'], ...filas.slice(1).flatMap(f => sem.map((s, i) => s && !vacio(f[i]) ? [f[c], s, f[i]] : null).filter(Boolean))];
+  }
   function reconocerTabla(filas) {
     if (!filas.length) return null;
+    const ancho = deAncho(filas); if (ancho) filas = ancho;
     let mejor = null;
     for (const [tipo, campos] of Object.entries(COLUMNAS)) {
       const usa = {}, cab = filas[0].map(encabezado);
       for (const [campo, nombres] of Object.entries(campos)) for (const n of nombres) { const i = cab.indexOf(n); if (i >= 0 && !Object.values(usa).includes(i)) { usa[campo] = i; break; } }
-      if (usa[LLAVE[tipo]] === undefined || (tipo === 'mediciones' && (usa.valor === undefined || usa.semana === undefined))) continue;
+      if (usa[LLAVE[tipo]] === undefined || (tipo === 'mediciones' && (usa.valor === undefined || usa.semana === undefined)) || (tipo === 'entregas' && (cab.some(c => /^(correo|email|e-mail|telefono|puesto|cargo)/.test(c)) || Object.keys(usa).length < 2))) continue;
       const puntos = Object.keys(usa).length + (tipo === 'mediciones' ? 5 : 0) + (tipo === 'riesgos' ? 0.5 : 0);
-      if (!mejor || puntos > mejor.puntos) mejor = { tipo, usa, puntos, sinUsar: filas[0].filter((_, i) => limpio(filas[0][i]) && !Object.values(usa).includes(i)) };
+      if (!mejor || puntos > mejor.puntos) mejor = { tipo, usa, puntos, bloqueos: tipo === 'riesgos' && /bloque|block|imped/.test(cab[usa.riesgo]), columnas: Object.entries(usa).map(([c, i]) => [limpio(filas[0][i]), NOMBRE_CAMPO[c] || c]), sinUsar: filas[0].filter((_, i) => limpio(filas[0][i]) && !Object.values(usa).includes(i)) };
     }
     if (!mejor) return null;
     mejor.filas = filas.slice(1).map(f => Object.fromEntries(Object.entries(mejor.usa).map(([c, i]) => [c, limpio(f[i])]))).filter(f => f[LLAVE[mejor.tipo]]);
@@ -275,32 +301,54 @@ const Nucleo = (() => {
   const hitoDe = (d, f) => lista(d.hitos).find(h => (f.clave_externa && h.clave_externa === f.clave_externa) || mismo(h.hito, f.hito)) || (f.clave_externa && d.hitos?.[f.clave_externa]) || null;
   const sinVacios = o => Object.fromEntries(Object.entries(o).filter(([, v]) => !vacio(v)));
 
-  // Importar pegando: devuelve registros listos para guardar y lo que quedó dudoso
-  function importar(d, tabla, w) {
-    const ordenes = [], dudas = [], pon = (col, obj, id) => { const e = { ...d, [col]: { ...(d[col] || {}) } }; for (const o of ordenes) if (o.col === col) e[col][o.id] = o.obj; const k = id || Motor.siguienteId(col, e[col]); const antes = d[col]?.[k] || null; ordenes.push({ col, id: k, nuevo: !antes, obj: { ...antes, ...obj, id: k } }); };
-    const vistos = new Set();
+  // Importar pegando: devuelve registros listos para guardar, lo que cambiaría de lo que ya estaba y lo que quedó dudoso.
+  // Lo que la torre ya sabe no se pisa solo: se muestra antes y después, y entra solo si la persona marca «pisar».
+  const NOMBRE_CAMPO = { hito: 'nombre', riesgo: 'nombre', dueno: 'responsable', semana_plan: 'semana planeada', peso: 'peso', prioridad: 'prioridad', criterio: 'criterio de hecho', clave_externa: 'clave', senal_temprana: 'señal temprana', respuesta: 'respuesta', probabilidad: 'probabilidad', impacto: 'impacto', semana_impacto: 'semana de impacto', avance: 'avance', estado: 'estado', valor: 'valor' };
+  function importar(d, tabla, w, { pisar = false } = {}) {
+    const ordenes = [], dudas = [], cambios = [], vistos = new Set(), tope = numero(d.ficha?.semanas ?? '').valor;
+    const pon = (col, obj, id) => { const e = { ...d, [col]: { ...(d[col] || {}) } }; for (const o of ordenes) if (o.col === col) e[col][o.id] = o.obj; const k = id || Motor.siguienteId(col, e[col]); const antes = d[col]?.[k] || null; ordenes.push({ col, id: k, nuevo: !antes, obj: { ...antes, ...obj, id: k } }); return k; };
+    // de un registro que ya existe: llena lo vacío y aparta lo que contradice
+    const junta = (nombre, antes, obj) => { const sale = {}; for (const [k, v] of Object.entries(sinVacios(obj))) { if (vacio(antes[k])) sale[k] = v; else if (String(antes[k]) !== String(v) && !(typeof v === 'string' && mismo(antes[k], v))) { cambios.push({ nombre, campo: NOMBRE_CAMPO[k] || k, antes: antes[k], despues: v }); if (pisar) sale[k] = v; } } return sale; };
+    const semanaRara = (n, que) => { if (n !== null && (n < 0 || (tope && n > tope))) { dudas.push(`${que}: la semana ${n} queda fuera del proyecto, que dura ${tope} semanas.`); return true; } return false; };
     for (const f of tabla.filas) {
-      const llave = llano(f[LLAVE[tabla.tipo]]) + (tabla.tipo === 'mediciones' ? f.semana : '');
+      const llave = llano(f[LLAVE[tabla.tipo]]) + (tabla.tipo === 'mediciones' ? '|' + f.semana : '');
       if (vistos.has(llave)) { dudas.push(`«${f[LLAVE[tabla.tipo]]}» viene dos veces; solo se toma la primera.`); continue; } vistos.add(llave);
       if (tabla.tipo === 'entregas') {
-        const h = hitoDe(d, f), semana = semanaDeTexto(d, f.semana_plan, f.fecha), peso = numero(f.peso || '').valor;
+        const h = hitoDe(d, f), peso = numero(f.peso || '').valor; let semana = semanaDeTexto(d, f.semana_plan, f.fecha);
+        if (semanaRara(semana, `«${f.hito}»`)) semana = null;
         if (semana === null && vacio(h?.semana_plan)) dudas.push(`«${f.hito}» no dice para qué semana es.`);
-        const id = h?.id;
-        pon('hitos', sinVacios({ hito: f.hito, dueno: f.dueno, semana_plan: semana, peso, prioridad: f.prioridad, criterio: f.criterio, clave_externa: f.clave_externa }), id);
-        const hid = id || ordenes.at(-1).id, est = estadoDeTrabajo(f.estado), av = f.avance ? numero(f.avance).valor : null;
-        if (est && est !== 'por_hacer' || av > 0) pon('avance', { semana: w, hito: hid, avance: est === 'hecho' ? 100 : av ?? 0, estado: est === 'por_hacer' || !est ? (av >= 100 ? 'hecho' : 'en_curso') : est, semana_pronostico: lista(d.avance).filter(a => a.hito === hid).sort((a, b) => a.semana - b.semana).at(-1)?.semana_pronostico ?? null }, `${w}-${hid}`);
+        const trae = { hito: f.hito, dueno: f.dueno, semana_plan: semana, peso, prioridad: f.prioridad, criterio: f.criterio, clave_externa: f.clave_externa };
+        let hid = h?.id;
+        if (h) { const x = junta(h.hito, h, trae); if (Object.keys(x).length) pon('hitos', x, hid); } else hid = pon('hitos', sinVacios(trae));
+        const est = estadoDeTrabajo(f.estado), av = f.avance ? numero(f.avance).valor : null, ult = lista(d.avance).filter(a => a.hito === hid && a.semana <= w).sort((a, b) => a.semana - b.semana).at(-1);
+        if (!(est && est !== 'por_hacer') && !(av > 0)) { if (ult?.avance > 0 && (est === 'por_hacer' || av === 0)) dudas.push(`«${f.hito}»: la tabla dice que no ha empezado y la torre tiene ${ult.avance}% desde la semana ${ult.semana}. Se queda lo de la torre.`); continue; }
+        const estado = est === 'por_hacer' || !est ? (av >= 100 ? 'hecho' : 'en_curso') : est, avance = estado === 'hecho' ? 100 : av ?? ult?.avance ?? 0;
+        if (ult && ult.estado === estado && Number(ult.avance) === Number(avance)) continue;
+        if (av === null && estado !== 'hecho' && !ult) dudas.push(`«${f.hito}» no trae porcentaje: entra en 0% hasta que lo escribas.`);
+        if (ult && ult.semana === w) { cambios.push({ nombre: f.hito, campo: 'avance', antes: `${ult.avance}%`, despues: `${avance}%` }); if (!pisar) continue; }
+        else if (ult && Number(avance) < Number(ult.avance)) dudas.push(`«${f.hito}» baja de ${ult.avance}% a ${avance}%. Confírmalo.`);
+        pon('avance', { semana: w, hito: hid, avance, estado, semana_pronostico: estado === 'hecho' ? w : ult?.semana_pronostico ?? null }, `${w}-${hid}`);
       } else if (tabla.tipo === 'riesgos') {
-        const r = lista(d.riesgos).find(x => mismo(x.riesgo, f.riesgo)), p = unoACinco(f.probabilidad), i = unoACinco(f.impacto);
-        if (p === null || i === null) dudas.push(`«${f.riesgo}» no trae probabilidad e impacto del 1 al 5; la torre no lo ordena hasta que se los pongas.`);
-        pon('riesgos', { ...sinVacios({ riesgo: f.riesgo, dueno: f.dueno, senal_temprana: f.senal_temprana, respuesta: f.respuesta, probabilidad: p, impacto: i, semana_impacto: semanaDeTexto(d, f.semana_impacto, f.fecha) }), ...(r ? {} : { estado: 'abierto' }) }, r?.id);
+        const r = lista(d.riesgos).find(x => mismo(x.riesgo, f.riesgo)), p = unoACinco(f.probabilidad), i = unoACinco(f.impacto), est = estadoDeTrabajo(f.estado);
+        if (!r && (p === null || i === null)) dudas.push(`«${f.riesgo}» no trae probabilidad e impacto del 1 al 5; la torre no lo ordena hasta que se los pongas.${f.impacto && i === null ? ` En impacto decía: «${f.impacto.slice(0, 80)}».` : ''}`);
+        const trae = { riesgo: f.riesgo, dueno: f.dueno, senal_temprana: f.senal_temprana, respuesta: f.respuesta, probabilidad: p, impacto: i, semana_impacto: semanaDeTexto(d, f.semana_impacto, f.fecha) };
+        if (r) { const x = junta(r.riesgo, r, trae); if (Object.keys(x).length) pon('riesgos', x, r.id); if (est === 'hecho' && r.estado !== 'mitigado') dudas.push(`«${f.riesgo}» viene como resuelto. Cámbialo en ¿Qué viene?, con lo que lo demuestra.`); continue; }
+        const estado = est === 'hecho' ? 'mitigado' : tabla.bloqueos ? 'materializado' : 'abierto', nota = [f.estado && `En la tabla: ${f.estado}`, f.fecha && `fecha ${f.fecha}`, f.impacto && i === null && `impacto: ${f.impacto}`].filter(Boolean).join(', ').slice(0, 300);
+      pon('riesgos', { ...sinVacios(trae), estado, ...(nota && { historia: [{ semana: w, estado, nota }] }) });
       } else {
         const ind = lista(d.indicadores).find(x => x.id === f.indicador.toUpperCase() || mismo(x.nombre, f.indicador)), s = numero(String(f.semana).replace(/^\D+/, '')).valor, v = numero(f.valor).valor;
-        if (!ind) { dudas.push(`No existe el indicador «${f.indicador}». Créalo primero.`); continue; }
+        if (!ind) { const t = `No existe el indicador «${f.indicador}». Créalo primero.`; if (!dudas.includes(t)) dudas.push(t); continue; }
         if (s === null || v === null) { dudas.push(`«${f.indicador}», semana ${f.semana || '?'}: el número no se entiende.`); continue; }
+        if (semanaRara(s, `«${ind.nombre}»`)) continue;
+        const ya = d.mediciones?.[`${s}-${ind.id}`], ant = lista(d.mediciones).filter(m => m.indicador === ind.id && m.semana < s && !vacio(m.valor)).sort((a, b) => a.semana - b.semana).at(-1)?.valor ?? ind.linea_base;
+        if (!vacio(ant) && Number(ant) > 0 && v > 0 && (v / ant >= 4 || ant / v >= 4)) dudas.push(`${ind.nombre}, semana ${s}: pasa de ${ant} a ${v}. ¿Falta o sobra una cifra?`);
+        if (ya && Number(ya.valor) === v) continue;
+        if (ya && !vacio(ya.valor)) { cambios.push({ nombre: ind.nombre, campo: `semana ${s}`, antes: ya.valor, despues: v }); if (!pisar) continue; }
         pon('mediciones', { semana: s, indicador: ind.id, valor: v, fuente: f.fuente || 'Tabla pegada' }, `${s}-${ind.id}`);
       }
     }
-    return { ordenes, dudas };
+    if (tabla.tipo === 'entregas') { const e = { ...(d.hitos || {}) }; for (const o of ordenes) if (o.col === 'hitos') e[o.id] = o.obj; const sin = Object.values(e).filter(h => vacio(h.peso)); if (sin.length) dudas.push(`${sin.length === 1 ? `«${sin[0].hito}» no tiene` : `${sin.length} entregas no tienen`} peso. Hasta que lo pongas, la torre no puede calcular cuánto trabajo va hecho.`); }
+    return { ordenes, dudas, cambios };
   }
 
   // Tabla viva: compara lo que dice hoy la tabla con lo que sabe la torre. No usa IA y nada entra sin una persona.
@@ -426,13 +474,13 @@ ${enTexto(h)}`;
   const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   function correo({ asunto, entrada, bloques = [], enlace, boton = 'Abrir la torre', pie }) {
     const p = 'margin:0 0 12px;font:16px/1.5 Arial,sans-serif;color:#1b1b1b';
-    const cierre = pie || 'Lo mandó la torre de control del proyecto. Puedes contestar este correo: la torre lee la respuesta y se la muestra al equipo.';
+    const cierre = pie || 'Lo mandó la torre de control del proyecto. Si contestas, la torre lee tu mensaje y se lo muestra al equipo. Aprobar o rechazar solo se hace en la torre.';
     return { asunto: `[Torre] ${asunto}`,
       texto: [entrada, ...bloques.map(b => [b.q, ...b.r.map(x => `- ${x}`)].filter(Boolean).join('\n')), enlace ? `${boton}: ${enlace}` : '', cierre].filter(Boolean).join('\n\n'),
       html: `<div style="max-width:600px;margin:0 auto;padding:16px">${entrada ? `<p style="${p}">${esc(entrada)}</p>` : ''}${bloques.map(b => `${b.q ? `<h3 style="margin:20px 0 6px;font:bold 17px Arial,sans-serif;color:#1b1b1b">${esc(b.q)}</h3>` : ''}<ul style="margin:0 0 12px;padding-left:20px">${b.r.map(x => `<li style="font:16px/1.5 Arial,sans-serif;color:#1b1b1b;margin-bottom:6px">${esc(x)}</li>`).join('')}</ul>`).join('')}${enlace ? `<p style="margin:20px 0"><a href="${esc(enlace)}" style="background:#1b1b1b;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font:bold 16px Arial,sans-serif">${esc(boton)}</a></p>` : ''}<p style="margin:20px 0 0;font:13px/1.5 Arial,sans-serif;color:#666">${esc(cierre)}</p></div>` };
   }
   const nombreTipo = p => Motor.TIPOS_IA[p.tipo]?.nombre || p.tipo;
-  const renglonPropuesta = p => `${nombreTipo(p)}: «${p.cita.length > 160 ? p.cita.slice(0, 160) + '…' : p.cita}» (${p.fuente}).${p.pregunta ? ` Duda: ${p.pregunta}` : ''}`;
+  const renglonPropuesta = p => `${nombreTipo(p)}: «${p.cita.length > 160 ? p.cita.slice(0, 160) + '…' : p.cita}» (${p.fuente}).${p.duda || p.pregunta ? ` Duda: ${p.duda || p.pregunta}` : ''}`;
   // un solo correo por lectura: lo que cambió en el proyecto y lo que espera decisión
   function correoCiclo(d, w, { nuevos = [], propuestas = [], enlace }) {
     const graves = nuevos.filter(a => a.sev === 'critica'), vigilar = nuevos.filter(a => a.sev !== 'critica');
@@ -455,5 +503,5 @@ ${enTexto(h)}`;
   // lo que puede ver quien patrocina con su enlace: sin mensajes, propuestas ni historial
   const paraEnlacePatrocinador = d => ({ ...d, mensajes: {}, propuestas: {}, historial: {}, avisos: {}, permisos: {} });
 
-  return { ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, fuenteDe, proponer, leerTabla, reconocerTabla, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, datosQueFaltan, hechosDeLaSemana, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
+  return { ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, datosQueFaltan, hechosDeLaSemana, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
 })();

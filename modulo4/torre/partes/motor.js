@@ -291,8 +291,18 @@ const Motor = (() => {
     const t = llano(texto).replace(/\b\d{4}-\d{2}-\d{2}\b/g, ' '), s = [];
     if (/[\w.+-]+@[\w-]+\.[a-z]{2,}/.test(t)) s.push('un correo');
     if ([...t.matchAll(/(\$\s*)?\+?\(?\d[\d\s().-]{6,}\d/g)].some(m => { const n = m[0].replace(/\D/g, '').length; return !m[1] && n >= 8 && n <= 15; })) s.push('un teléfono');
+    if (/\b[a-z]{4}\d{6}[hm][a-z]{5}[a-z0-9]\d\b|\b[a-z&]{3,4}\d{6}[a-z0-9]{3}\b/.test(t)) s.push('una CURP o un RFC');
+    if ([...t.matchAll(/\b\d(?:[ -]?\d){15,18}\b/g)].length) s.push('un número de tarjeta o cuenta');
     if (/\b(enferm|embaraz|cancer|diabet|vih\b|discapacidad|incapacidad medica|licencia medica|cirugia|hospital|medicament|depresion|ansiedad|historia clinica|expediente (medico|clinico)|diagnostico (medico|clinico)|diagnosticaron|padecimiento|tratamiento medico|lesion)/.test(t)) s.push('datos de salud');
     return s;
+  }
+  // Solo salud. En el proyecto de un hospital la palabra «hospital» es el tema, no un dato de una persona: lo que ya dice el acta no cuenta.
+  function salud(texto, d) {
+    if (!delicados(texto).some(x => /salud/.test(x))) return false;
+    const tema = llano(JSON.stringify([d?.ficha || {}, lista(d?.indicadores).map(i => i.nombre), lista(d?.hitos).map(x => x.hito), lista(d?.riesgos).map(x => x.riesgo)]));
+    const propias = ['hospital', 'medicament', 'cirugia', 'discapacidad', 'tratamiento medico', 'cancer', 'diabet', 'lesion'].filter(k => tema.includes(k));
+    let t = llano(texto); for (const k of propias) t = t.split(k).join(' ');
+    return delicados(t).some(x => /salud/.test(x));
   }
   // cada decisión puede decir qué indicador debía moverse y cuándo revisarlo: así la semana siguiente se comprueba si sirvió
   function revisionesEn(d, w) {
@@ -354,6 +364,8 @@ const Motor = (() => {
     supuesto_estado: { col: 'supuestos', nombre: 'Cambiar el estado de un supuesto', campos: ['estado', 'nota'], estados: ['validado', 'en_duda', 'roto'] },
     cambio_nuevo: { col: 'cambios', nombre: 'Registrar una solicitud de cambio', campos: ['solicitud', 'quien_pide', 'impacto_alcance', 'impacto_tiempo', 'impacto_costo', 'impacto_riesgo', 'impacto_valor'] },
     avance: { col: 'avance', nombre: 'Actualizar una entrega', campos: ['hito', 'avance', 'estado', 'semana_pronostico'], estados: ['en_curso', 'hecho', 'bloqueado'] },
+    decision_nueva: { col: 'decisiones', nombre: 'Registrar una decisión que ya se tomó', campos: ['decision', 'decide', 'por_que'] },
+    gasto: { col: 'gasto', nombre: 'Sumar un gasto', campos: ['monto', 'concepto'] },
   };
   const PREFIJO = { indicadores: 'I', riesgos: 'R', supuestos: 'S', hitos: 'H', cambios: 'C', decisiones: 'D', senales: 'N', permisos: 'P', propuestas: 'X', peticiones: 'Q' };
   function siguienteId(col, mapa) {
@@ -368,29 +380,70 @@ const Motor = (() => {
       const id = `${w}-${x.hito}`, previo = lista(mapa).filter(a => a.hito === x.hito && a.semana <= w).sort((a, b) => a.semana - b.semana).at(-1);
       return { col, id, antes: previo || null, despues: { ...mapa[id], id, semana: w, hito: x.hito, avance: x.estado === 'hecho' ? 100 : numero(x.avance).valor ?? previo?.avance ?? 0, estado: x.estado || previo?.estado || 'en_curso', semana_pronostico: numero(x.semana_pronostico).valor ?? previo?.semana_pronostico ?? null } };
     }
+    if (p.tipo === 'gasto') {
+      const hoy = mapa[w] || null, ultimo = lista(mapa).filter(g => g.semana <= w && !vacio(g.gastado)).sort((a, b) => a.semana - b.semana).at(-1), monto = numero(x.monto).valor;
+      return { col, id: String(w), antes: hoy, despues: { ...hoy, id: String(w), semana: w, gastado: monto === null ? null : Math.round((Number(ultimo?.gastado || 0) + monto) * 100) / 100 } };
+    }
     if (t.estados) {
       const antes = mapa[p.objetivo], historia = [...(antes.historia || []).filter(h => h.semana !== w), { semana: w, estado: x.estado, nota: x.nota || p.cita }];
       return { col, id: p.objetivo, antes, despues: { ...antes, historia } };
     }
     const id = siguienteId(col, mapa), campos = Object.fromEntries(t.campos.filter(c => !vacio(x[c])).map(c => [c, x[c]]));
-    const base = { riesgos: { estado: 'abierto', probabilidad: null, impacto: null }, senales: { semana: w, fuente: p.fuente }, cambios: { semana: w, estado: 'solicitado' } }[col];
+    const base = { riesgos: { estado: 'abierto', probabilidad: null, impacto: null }, senales: { semana: w, fuente: p.fuente }, cambios: { semana: w, estado: 'solicitado' }, decisiones: { semana: w } }[col];
     return { col, id, antes: null, despues: { id, ...base, ...campos } };
   }
   // La IA a veces copia un dato del contexto (el avance actual) o agrega un número suyo. Si el campo no es el centro de la propuesta, se quita y se avisa; lo demás se conserva.
   function ajustarPropuesta(p, d, texto) {
     if (!TIPOS_IA[p?.tipo] || !p.datos || typeof p.datos !== 'object') return p;
-    const x = { ...p.datos }, vale = numerosEn(texto), quitados = [], centro = ['hito', 'indicador', 'refs', 'valor', 'riesgo', 'solicitud', 'texto', 'estado'];
+    const x = { ...p.datos }, vale = numerosEn(texto), quitados = [], centro = ['hito', 'indicador', 'refs', 'valor', 'riesgo', 'solicitud', 'texto', 'estado', 'decision', 'monto'];
     for (const m of numerosEn(JSON.stringify(nombresDe(d)))) if (p.tipo !== 'avance') vale.add(m);
-    if (p.tipo === 'avance') { const h = (d.hitos || {})[x.hito] || {}; for (const c of ['avance', 'estado', 'semana_pronostico']) if (!vacio(x[c]) && (String(x[c]) === String(h[c] ?? '') || c !== 'estado' && !vacio(h[c]) && numero(String(x[c])).valor === Number(h[c]))) delete x[c]; }
+    if (p.tipo === 'avance') { if (x.estado === 'hecho') delete x.avance; const h = { ...(d.hitos || {})[x.hito], ...lista(d.avance).filter(a => a.hito === x.hito).sort((a, b) => a.semana - b.semana).at(-1) }; for (const c of ['avance', 'estado', 'semana_pronostico']) if (!vacio(x[c]) && (String(x[c]) === String(h[c] ?? '') || c !== 'estado' && !vacio(h[c]) && numero(String(x[c])).valor === Number(h[c]))) delete x[c]; }
     for (const c of Object.keys(x)) {
       if (vacio(x[c])) { delete x[c]; continue; }
       if (centro.includes(c) || !TIPOS_IA[p.tipo].campos.includes(c)) continue;
-      const s = String(x[c]).replace(/\b[IRSHC]\d+\b/g, '');
+      const s = String(x[c]).replace(/\b[IRSHC]\d+\b/g, ''), donde = llano(p.cita) || llano(texto);
       // «hasta el 20» es un día, no la semana 20
-      const noEsSemana = c === 'semana_pronostico' && !new RegExp(`\\bsem(ana)?s?\\.?\\s*(#|no\\.?|numero)?\\s*${numero(s).valor}\\b`).test(llano(texto));
+      const noEsSemana = c === 'semana_pronostico' && !new RegExp(`\\bsem(ana)?s?\\.?\\s*(#|no\\.?|numero)?\\s*${numero(s).valor}\\b`).test(donde);
       if (noEsSemana || /\d/.test(s) && [...numerosEn(s)].some(n => !vale.has(n))) { quitados.push(`${c.replace(/_/g, ' ')}: ${x[c]}`); delete x[c]; }
     }
-    return { ...p, datos: x, ...(p.tipo === 'avance' ? { objetivo: x.hito } : {}), ...(quitados.length ? { pregunta: [limpio(p.pregunta), `La torre quitó un dato que no está en el mensaje (${quitados.join('; ')}).`].filter(Boolean).join(' ') } : {}) };
+    const { duda, ...q } = { ...p, datos: x }, porQue = dudasDe(q, d, texto);   // «duda» la pone la torre, nunca la IA
+    return { ...q, ...(p.tipo === 'avance' ? { objetivo: x.hito } : {}), ...(porQue ? { duda: porQue } : {}), ...(quitados.length ? { pregunta: [limpio(p.pregunta), `La torre quitó un dato que no está en el mensaje (${quitados.join('; ')}).`].filter(Boolean).join(' ') } : {}) };
+  }
+  // Lo que el mensaje dice a medias. La propuesta llega a la persona, pero no se puede aprobar sin escribir o confirmar el dato.
+  function dudasDe(p, d, texto) {
+    const x = p.datos, ds = [], cita = llano(p.cita), t = llano(texto);
+    if (['medicion', 'gasto'].includes(p.tipo) || p.tipo === 'avance' && !vacio(x.avance)) {
+      const campo = { medicion: 'valor', gasto: 'monto', avance: 'avance' }[p.tipo], v = numero(x[campo]).valor;
+      if (v !== null) {
+        const NUM = '-?\\d[\\d.,]*', APROX = '(?:casi|como|unos|unas|cerca de|alrededor de|aproximadamente|aprox\\.?|mas o menos|poco mas de|poco menos de|arriba de|~)';
+        const base = cita.length >= 8 && t.includes(cita) ? t.indexOf(cita) : -1, zona = base < 0 ? t : t.slice(Math.max(0, base - 45), base + cita.length + 45);
+        for (const m of zona.matchAll(new RegExp(NUM, 'g'))) {
+          if (numero(m[0].replace(/[.,]+$/, '')).valor !== v && !(campo !== 'avance' && numero((zona.slice(m.index).match(/^-?\d[\d.,]*\s*(mil|k|millones|millon|mdp|m)\b/) || [''])[0]).valor === v)) continue;
+          const antes = zona.slice(0, m.index), sigue = zona.slice(m.index + m[0].length);
+          const cambio = /\b(baj|sub|aument|cay|disminuy|reduj|redujo|mejor|empeor|crec|gan|perd)[a-z]*\s+(?:en\s+)?(?:casi\s+|unos\s+|como\s+|otros\s+)?$/.test(antes) || /^\s*(%|puntos|pp|mil|pesos)*\s*(porcentuales\s+)?(menos|mas|menor|mayor|arriba|abajo|por (debajo|encima))\b(?!\s+o\s+menos)/.test(sigue);
+          if (cambio && p.tipo === 'medicion') {
+            const u = d.indicadores?.[x.indicador] || {}, previo = lista(d.mediciones).filter(k => k.indicador === x.indicador && !vacio(k.valor)).sort((a, b) => a.semana - b.semana).at(-1);
+            ds.push(`El mensaje dice cuánto cambió, no en cuánto quedó.${previo ? ` El último dato es ${formato(previo.valor, u.unidad)}.` : ''} Escribe el valor completo.`); delete x[campo]; break;
+          }
+          if (/\bentre\s+$/.test(antes) || /^\s*%?\s*(o|a|-|y)\s*\d/.test(sigue) && !/\bde\s+$/.test(antes) || /\d\s*%?\s*(o|-)\s*$/.test(antes) || /\bentre\s+\d[\d.,]*\s*%?\s*y\s*$/.test(antes) || /^\s*%?\s*(y pico|y tantos|y tantas)/.test(sigue)) { ds.push('El mensaje da un rango, no un dato. Confirma cuál es.'); break; }
+          if (new RegExp(`(^|\\W)${APROX}\\s*(el|un|al)?\\s*$`).test(antes)) { ds.push('El mensaje da un número aproximado. Confirma si vale como dato.'); break; }
+          if (p.tipo === 'avance' && /^\s*%\s*de\s+(l[oa]s?|nuestr|tod|sus|cada|avisos|clientes|casos)/.test(sigue)) { ds.push('Ese porcentaje puede ser de otra cosa, no el avance de la entrega. Confírmalo.'); break; }
+        }
+        if (!ds.length && /\b(veinti|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa)[a-z]*\s+(y\s+)?(tantos|tantas|pico|algo)\b/.test(zona)) ds.push('El mensaje no da el número exacto. Confírmalo.');
+      }
+    }
+    if (p.tipo === 'gasto') ds.push('Confirma que este gasto no estaba ya contado: la torre lo suma a lo gastado hasta hoy.');
+    if (p.tipo === 'decision_nueva') ds.push('Completa la decisión: qué asunto atiende y cuándo se revisa si sirvió.');
+    const firme = cita.length >= 8 ? cita : t;
+    if (p.tipo === 'avance' && x.estado === 'hecho' && !/\b(termin|entreg|complet|conclu|cerrad|cerro|firm|hech|finaliz|100 ?%)/.test(firme)) ds.push('El mensaje no dice claro que la entrega esté terminada. Confírmalo.');
+    if (p.tipo === 'avance' && x.estado && x.estado !== 'bloqueado' && /\b(todavia|sigue|siguen|aun no|no ha|no han|no libera|sin acceso|bloquead|trabad|detenid|falta)/.test(firme)) ds.push('El mensaje dice que algo sigue pendiente. Revisa el estado.');
+    if (p.tipo === 'cambio_nuevo') { const f = fueraDeAlcance(d, `${x.solicitud || ''} ${p.cita || ''}`); if (f) ds.push(`El acta dice que esto queda fuera: «${f}».`); }
+    return ds.join(' ');
+  }
+  // ¿lo que piden está en la lista de «Fuera» del acta?
+  function fueraDeAlcance(d, pedido) {
+    const COMUN = ['nuevo', 'nueva', 'nuevos', 'nuevas', 'para', 'todos', 'todas', 'sobre', 'desde', 'hasta', 'este', 'esta', 'como', 'proyecto', 'cambio', 'agregar', 'otros', 'otras'], raiz = z => llano(z).split(/[^a-z0-9]+/).filter(q => q.length > 3 && !COMUN.includes(q)).map(q => q.replace(/(es|s)$/, '').slice(0, 7)), t = raiz(pedido);
+    return String(d.ficha?.fuera || '').split('\n').map(limpio).filter(Boolean).find(l => { const q = raiz(l); return q.length && q.filter(z => t.includes(z)).length / q.length >= 0.6; }) || '';
   }
   function revisarPropuesta(p, d, texto, w, yaHay = []) {
     const mal = [], t = TIPOS_IA[p?.tipo], x = p?.datos || {};
@@ -401,12 +454,14 @@ const Motor = (() => {
     if (t.estados && !(p.tipo === 'avance' && vacio(x.estado)) && !t.estados.includes(x.estado)) mal.push('Propone un estado que no existe.');
     const ref = p.tipo === 'medicion' ? ['indicadores', x.indicador] : p.tipo === 'avance' ? ['hitos', x.hito] : /_estado$/.test(p.tipo) ? [t.col, p.objetivo] : null;
     if (ref && !(d[ref[0]] || {})[ref[1]]) mal.push('Habla de un registro que no existe.');
-    if (p.tipo === 'medicion' && numero(x.valor).valor === null) mal.push('La medición no trae un número claro.');
+    if (p.tipo === 'medicion' && numero(x.valor).valor === null && !(p.duda && vacio(x.valor))) mal.push('La medición no trae un número claro.');
     if (p.tipo === 'medicion' && /%/.test(d.indicadores?.[x.indicador]?.unidad || '') && Math.abs(numero(x.valor).valor) > 100) mal.push('El indicador se mide en % y ese dato no es un porcentaje.');
     if (p.tipo === 'avance' && ['avance', 'estado', 'semana_pronostico'].every(c => vacio(x[c]))) mal.push('No dice qué cambió en la entrega.');
     if (p.tipo === 'senal') { const n = nombresDe(d); if (!Array.isArray(x.refs) || !x.refs.length || x.refs.some(r => !n[r])) mal.push('La señal no dice a qué registro corresponde.'); if (vacio(x.texto)) mal.push('La señal viene vacía.'); }
     if (p.tipo === 'riesgo_nuevo' && vacio(x.riesgo)) mal.push('El riesgo viene vacío.');
     if (p.tipo === 'cambio_nuevo' && vacio(x.solicitud)) mal.push('El cambio viene vacío.');
+    if (p.tipo === 'decision_nueva' && vacio(x.decision)) mal.push('La decisión viene vacía.');
+    if (p.tipo === 'gasto' && !(numero(x.monto).valor > 0)) mal.push('El gasto no trae un monto claro.');
     const permitidos = numerosEn(texto), nombresTxt = JSON.stringify(nombresDe(d)) + (d.ficha?.presupuesto || '');
     for (const m of numerosEn(nombresTxt)) permitidos.add(m);
     for (const c of t.campos) if (c !== 'refs' && c !== 'indicador' && c !== 'hito' && !vacio(x[c])) {
@@ -417,9 +472,11 @@ const Motor = (() => {
     if (!mal.length) {
       const huella = q => llano(JSON.stringify([q.tipo, q.objetivo || '', q.datos]));
       if (yaHay.some(q => q.estado === 'pendiente' && huella(q) === huella(p))) mal.push('Ya hay una propuesta igual esperando.');
-      const nuevo = x.riesgo || x.solicitud || x.texto;
-      if (nuevo && lista(d[t.col]).some(r => llano(r.riesgo || r.solicitud || r.texto) === llano(nuevo))) mal.push('Ya está registrado.');
-      if (p.tipo === 'medicion' && d.mediciones?.[`${w}-${x.indicador}`]?.valor === numero(x.valor).valor) mal.push('Ese dato ya está registrado esta semana.');
+      const nuevo = x.riesgo || x.solicitud || x.texto || x.decision;
+      if (nuevo && lista(d[t.col]).some(r => llano(r.riesgo || r.solicitud || r.texto || r.decision) === llano(nuevo))) mal.push('Ya está registrado.');
+      if (p.tipo === 'medicion' && !vacio(x.valor) && d.mediciones?.[`${w}-${x.indicador}`]?.valor === numero(x.valor).valor) mal.push('Ese dato ya está registrado esta semana.');
+      if (p.tipo === 'avance') { const { antes: a, despues: b } = aplicarPropuesta(p, d, w), z = a || { avance: 0, estado: 'en_curso', semana_pronostico: null }; if (['avance', 'estado', 'semana_pronostico'].every(c => String(z[c] ?? '') === String(b[c] ?? ''))) mal.push('Es lo que la torre ya tiene: no cambiaría nada.'); }
+      if (/_estado$/.test(p.tipo) && d[t.col]?.[p.objetivo] && estadoEn(d[t.col][p.objetivo], w).estado === x.estado) mal.push('Es lo que la torre ya tiene: no cambiaría nada.');
     }
     return [...new Set(mal)];
   }
@@ -434,11 +491,16 @@ REGLAS
 - No propongas cambios a metas, límites, línea base, presupuesto ni fechas del plan. Si alguien los pide, es un "cambio_nuevo".
 - En "avance" escribe solo lo que el mensaje dice: no repitas el % ni el estado que ya están registrados, y pon semana_pronostico solo si el mensaje da el número de semana.
 - Un dato en otra unidad que la del indicador (por ejemplo, 310 llamadas cuando se mide en %) no es una "medicion": regístralo como "senal" y pregunta por el dato correcto.
-- Usa los registros que ya existen antes de crear otros. Máximo 4 propuestas; si no hay nada que registrar, devuelve [].
+- Si el mensaje dice cuánto cambió algo («bajó 1.6 puntos», «10 más que ayer») y no en cuánto quedó, copia ese número en "valor" y pregunta por el valor completo. Si da un rango o un aproximado («43 o 44», «treinta y tantas»), pregunta cuál es.
+- Un porcentaje de clientes, casos o avisos no es el "avance" de una entrega.
+- Si algo «todavía» falta o «sigue» detenido, no lo pongas en curso ni hecho.
+- Una decisión que alguien ya tomó es "decision_nueva". Una factura, un pago o un gasto es "gasto". Un compromiso con responsable y fecha es una "senal" del registro que toca.
+- Usa los registros que ya existen antes de crear otros. Máximo 6 propuestas. Si no hay nada que registrar, devuelve [{"tipo":"nada","motivo":"por qué, en una frase"}].
 - Escribe en español claro.${lista(d.permisos).filter(p => p.nivel === 'nunca').map(p => `\n- Nunca: ${p.accion}`).join('')}
 
 SEMANA QUE SE ESTÁ REGISTRANDO: ${w}
 PROYECTO: ${f.proyecto || ''}. De: ${f.a || ''} A: ${f.b || ''}
+FUERA DEL PROYECTO: ${String(f.fuera || '').split('\n').map(limpio).filter(Boolean).join('; ') || '(no se dijo)'}. Si alguien pide algo de esta lista, es un "cambio_nuevo" y dilo en "motivo".
 INDICADORES\n${fila(e.indicadores, i => `${i.id} · ${i.nombre} (${i.unidad || ''}) último: ${formato(i.valor, i.unidad)}`)}
 RIESGOS\n${fila(e.riesgos, r => `${r.id} · ${r.riesgo} · señal temprana: ${r.senal_temprana || ''} · ${r.estado}`)}
 SUPUESTOS\n${fila(e.supuestos, s => `${s.id} · ${s.supuesto} · ${s.estado}`)}
@@ -447,7 +509,7 @@ CAMBIOS\n${fila(e.cambios, c => `${c.id} · ${c.solicitud} · ${c.estado}`)}
 PETICIONES ABIERTAS (ya se pidieron; si el mensaje las contesta, dilo en "pregunta": la respuesta la registra una persona)\n${fila(peticionesEn(d, w).filter(p => p.abierta), p => `${p.id} · ${p.pido} · a: ${p.a_quien || 'por confirmar'} · para: ${p.para_cuando || 'por confirmar'}`)}
 
 TIPOS PERMITIDOS y campos de "datos"
-medicion {indicador, valor} · senal {refs: ["I1","R1"], texto} · riesgo_nuevo {riesgo, senal_temprana, respuesta, dueno} · riesgo_estado {estado: con_senales|materializado|mitigado, nota} con "objetivo" · supuesto_estado {estado: validado|en_duda|roto, nota} con "objetivo" · cambio_nuevo {solicitud, quien_pide, impacto_alcance, impacto_tiempo, impacto_costo, impacto_riesgo, impacto_valor} · avance {hito, avance, estado: en_curso|hecho|bloqueado, semana_pronostico}
+medicion {indicador, valor} · senal {refs: ["I1","R1"], texto} · riesgo_nuevo {riesgo, senal_temprana, respuesta, dueno} · riesgo_estado {estado: con_senales|materializado|mitigado, nota} con "objetivo" · supuesto_estado {estado: validado|en_duda|roto, nota} con "objetivo" · cambio_nuevo {solicitud, quien_pide, impacto_alcance, impacto_tiempo, impacto_costo, impacto_riesgo, impacto_valor} · avance {hito, avance, estado: en_curso|hecho|bloqueado, semana_pronostico} · decision_nueva {decision, decide, por_que} · gasto {monto, concepto}
 
 RESPONDE SOLO con un arreglo JSON:
 [{"tipo":"","objetivo":"","datos":{},"cita":"","motivo":"una frase: por qué importa","pregunta":""}]
@@ -545,6 +607,18 @@ ${texto}
     igual('El día 20 no es la semana 20', ajustarPropuesta({ tipo: 'avance', datos: { hito: 'H1', estado: 'bloqueado', semana_pronostico: 20 } }, sano, 'No hay acceso hasta el 20').datos, { hito: 'H1', estado: 'bloqueado' });
     igual('La semana dicha sí queda', ajustarPropuesta({ tipo: 'avance', datos: { hito: 'H1', semana_pronostico: 9 } }, sano, 'Terminamos en la semana 9').datos, { hito: 'H1', semana_pronostico: 9 });
     igual('Un dato que no es porcentaje no entra en un indicador en %', revisarPropuesta({ ...pro, datos: { indicador: 'I1', valor: '310' } }, { ...sano, indicadores: { ...sano.indicadores, I1: { ...sano.indicadores.I1, unidad: '%' } } }, msg + ' 310', 2).length > 0, true);
+    const pct = { ...sano, indicadores: { I1: { ...sano.indicadores.I1, unidad: '%' } }, mediciones: { a: { semana: 1, indicador: 'I1', valor: 18.5 } }, hitos: { H1: { id: 'H1', hito: 'x', semana_plan: 5 } }, avance: { a: { id: '1-H1', semana: 1, hito: 'H1', avance: 70, estado: 'en_curso' } }, ficha: { fuera: 'Chatbot en la app' } };
+    const aj = (tipo, datos, cita, mas = {}) => ajustarPropuesta({ tipo, datos, cita, ...mas }, pct, `Hola. ${cita}. Saludos`);
+    const rel = aj('medicion', { indicador: 'I1', valor: '1.6' }, 'el abandono quedó 1.6 puntos menos que la semana pasada');
+    igual('«1.6 puntos menos» no es un valor de 1.6', [rel.datos.valor, /18\.5/.test(rel.duda), revisarPropuesta(rel, pct, 'el abandono quedó 1.6 puntos menos que la semana pasada', 2).length], [undefined, true, 0]);
+    igual('«Bajó a 16.9%» sí es un valor', [aj('medicion', { indicador: 'I1', valor: '16.9' }, 'el abandono bajó a 16.9%').duda, aj('medicion', { indicador: 'I1', valor: '16.9' }, 'el abandono bajó de 18.5 a 16.9%').duda], [undefined, undefined]);
+    igual('Un rango o un aproximado queda en duda', ['quedamos en 43 o 44% de avisos', 'quedamos entre 43 y 48% de avisos', 'quedamos en casi 43% de avisos'].map(c => !!aj('medicion', { indicador: 'I1', valor: '43' }, c).duda), [true, true, true]);
+    igual('«Ya quedó» no basta para dar por hecha una entrega', ['ya quedó lo del tablero', 'ya se entregó el tablero'].map(c => !!aj('avance', { hito: 'H1', estado: 'hecho', avance: 100 }, c).duda), [true, false]);
+    igual('Una propuesta que no cambia nada no llega', revisarPropuesta(aj('avance', { hito: 'H1', avance: 70 }, 'el tablero va en 70%'), pct, 'Hola. el tablero va en 70%', 2).length > 0, true);
+    igual('La semana tiene que estar en la cita', aj('avance', { hito: 'H1', estado: 'bloqueado', semana_pronostico: 6 }, 'sigue bloqueado el acceso').datos.semana_pronostico, undefined);
+    igual('Pedir algo que el acta dejó fuera se avisa', /queda fuera/.test(aj('cambio_nuevo', { solicitud: 'Agregar un chatbot a la app' }, 'queremos un chatbot en la app').duda), true);
+    igual('Un gasto se suma a lo ya gastado', aplicarPropuesta({ tipo: 'gasto', datos: { monto: '45 mil' } }, { gasto: { 1: { semana: 1, gastado: 100000 } } }, 2).despues.gastado, 145000);
+    igual('CURP y tarjeta se detectan', [delicados('GOMA850101HDFRRL09').length, delicados('4152 3136 1234 5678').length], [1, 1]);
     igual('Cita inventada no pasa', revisarPropuesta({ ...pro, cita: '58% de avisos recibidos' }, sano, msg, 2).length > 0, true);
     igual('Número inventado no pasa', revisarPropuesta({ ...pro, datos: { indicador: 'I1', valor: '72' } }, sano, msg, 2).length > 0, true);
     igual('La IA no puede tocar metas', revisarPropuesta({ ...pro, datos: { indicador: 'I1', valor: '58', meta: 50 } }, sano, msg, 2).length > 0, true);
@@ -556,5 +630,5 @@ ${texto}
     }
     return r;
   }
-  return { vacio, limpio, llano, lista, numero, parte, numerosEn, formato, plural, cierreSemana, semanaDe, fechaCorta, colorIndicador, GRISES, razonGris, exposicion, nivelRiesgo, estadoEn, ultimaSemana, calcular, conHistoria, techoEn, versionEn, peticionesEn, ultimoDato, datoDePeticion, opcionesDe, esPregunta, porDecidir, paraPatrocinador, sinDecir, anotarLimites, limitesMovidos, delicados, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, ajustarPropuesta, revisarPropuesta, instruccionIA, leerRespuestaIA, desdeBloque, autoprueba };
+  return { vacio, limpio, llano, lista, numero, parte, numerosEn, formato, plural, cierreSemana, semanaDe, fechaCorta, colorIndicador, GRISES, razonGris, exposicion, nivelRiesgo, estadoEn, ultimaSemana, calcular, conHistoria, techoEn, versionEn, peticionesEn, ultimoDato, datoDePeticion, opcionesDe, esPregunta, porDecidir, paraPatrocinador, sinDecir, anotarLimites, limitesMovidos, delicados, salud, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, ajustarPropuesta, revisarPropuesta, instruccionIA, fueraDeAlcance, leerRespuestaIA, desdeBloque, autoprueba };
 })();
