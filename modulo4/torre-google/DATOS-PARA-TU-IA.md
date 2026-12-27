@@ -37,7 +37,7 @@ Ayudas: `marca('rojo' | 'ambar' | 'verde' | 'gris', 'texto')` pinta una etiqueta
 Cada grupo es un objeto por id. Para recorrerlo: `Object.values(d.riesgos)`. Las semanas son números, contadas desde el lunes de `d.ficha.inicio`.
 
 **d.ficha**: el proyecto. Es un solo registro: d.ficha.proyecto, d.ficha.pm.
-Campos: id, proyecto, organizacion, equipo, sponsor, decide, vetos, pm, a, b, dentro, fuera, restricciones, inicio, moneda, semanas, presupuesto, semana_vista, condiciones_corte, versiones, ejemplo.
+Campos: id, proyecto, organizacion, equipo, sponsor, decide, vetos, pm, a, b, dentro, fuera, restricciones, inicio, moneda, semanas, presupuesto, semana_vista, condiciones_corte, versiones, ejemplo, columnas.
 Ejemplo: `{"proyecto":"Estatus sin llamar","organizacion":"Aseguradora Faro","sponsor":"Director de Experiencia del Cliente","decide":"Director de Experiencia del Cliente","vetos":"Legal (autenticación)\nTI (presupuesto)","pm":"PM del proyecto","a":"Los clientes con siniestro activo no saben en qué estado est…","b":"El cliente con siniestro activo sabe cómo va su trámite sin …","dentro":"Reactivar avisos\nMedir el SLA del desp`
 
 **d.indicadores**: lo que se mide y sus límites. sentido: sube (más es mejor) o baja.
@@ -61,7 +61,7 @@ Campos: id, accion, nivel, nota.
 Ejemplo: `{"id":"P1","accion":"Analizar datos agregados de contactos","nivel":"puede","nota":"Del acta"}`
 
 **d.decisiones**: lo que ya se decidió.
-Campos: id, semana, decision, decide, por_que, indicador, revisar, refs, sirvio, sirvio_semana, sirvio_nota, condicion, condicion_fecha, condicion_quien, condicion_cumplida, cita_correo.
+Campos: id, semana, decision, decide, por_que, indicador, revisar, refs, sirvio, sirvio_semana, sirvio_nota, condicion, condicion_fecha, condicion_quien, condicion_cumplida, cita_correo, rastro.
 Ejemplo: `{"id":"D1","semana":0,"decision":"GO: pasa a planeación con un techo de 400 mil MXN. El chatbo…","decide":"Director de Experiencia del Cliente","refs":[],"por_que":"El chatbot no pasa el filtro: US$150 mil contra US$64 mil di…"}`
 
 **d.hitos**: las entregas y su semana según el plan.
@@ -76,12 +76,12 @@ Ejemplo: `{"id":"1-H1","semana":1,"hito":"H1","estado":"hecho","avance":100,"sem
 Campos: id, semana, planeado, gastado.
 Ejemplo: `{"id":"0","semana":0,"planeado":0}`
 
-**d.senales**: algo que pasó y que toca un riesgo o supuesto.
-Campos: id, semana, refs, texto, fuente.
+**d.senales**: algo que pasó y que toca un riesgo o supuesto. sentido: a_favor, en_contra, no_se.
+Campos: id, semana, refs, texto, fuente, sentido.
 Ejemplo: `{"id":"N1","semana":1,"refs":["S3"],"texto":"La documentación de avisos que tenemos es el manual de 2023,…","fuente":"Reunión semanal con TI"}`
 
 **d.cambios**: solicitudes de cambio. estado: solicitado, aprobado, rechazado, pospuesto.
-Campos: id, semana, solicitud, quien_pide, impacto_alcance, impacto_tiempo, impacto_costo, impacto_riesgo, impacto_valor, estado, decide, semana_decision, por_que, acta.
+Campos: id, semana, solicitud, quien_pide, impacto_alcance, impacto_tiempo, impacto_costo, impacto_riesgo, impacto_valor, estado, decide, semana_decision, por_que, acta, ojo.
 Ejemplo: `{"id":"C1","semana":7,"solicitud":"Aviso con fecha estimada y siguiente paso, alimentado por un…","quien_pide":"Revisión con el patrocinador","impacto_alcance":"El aviso agrega fecha estimada y siguiente paso. Primero aut…","impacto_tiempo":"Los avisos completos pasan de la semana 8 a la 11.","impacto_costo":"El techo sube de 400,000 a 520,000 MXN.","impacto_riesgo":"Aumenta la dependencia del archivo diario del desp`
 
 **d.peticiones**: decisiones que se le piden a alguien.
@@ -118,7 +118,7 @@ Ejemplo: `{"id":"H9","hito":"Reporte de beneficios y decisión sobre la fase 2",
 Ejemplo: `{"id":"R2","riesgo":"El despacho no baja a 10 días antes de la semana 12.","senal_temprana":"Menos de 45% de los siniestros dentro del SLA de 10 días.","probabilidad":4,"impacto":5,"dueno":"Dirección de Siniestros","respuesta":"Escalar a Compras y abrir la renegociación del contrato como…","semana_impacto":8,"estado":"abierto","nota":"","exposicion":20,"nivel":"alto"}`
 
 **r.plan**: dinero y ritmo. total es el presupuesto; costoFinal, la proyección. Puede ser null.
-Ejemplo: `{"total":400000,"real":0.635,"planeado":275000,"gastado":318000,"valor":254000,"ritmo":0.9236363636363636,"rinde":0.7987421383647799,"costoFinal":500787.4015748031,"finPlan":12,"finPron":12,"pesoTotal":100}`
+Ejemplo: `{"total":400000,"real":0.635,"planeado":275000,"gastado":318000,"valor":254000,"ritmo":0.9236363636363636,"rinde":0.7987421383647799,"costoFinal":500787.4015748031,"finPlan":12,"finPron":12,"pesoTotal":100,"semana":6,"semana_gasto":6,"base":{"semana":6,"gastado":318000,"real":0.635,"valor":254000},"gastadoAntes":{"semana":5,"gastado":270000}}`
 
 También hay `r.supuestos`, `r.cambios`, `r.decisiones`, `r.senales`, `r.nuevas` (alertas que no estaban la semana pasada) y `r.resueltas`.
 
