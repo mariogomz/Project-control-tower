@@ -17,7 +17,7 @@ const FORMAS = {
     { c: 'nombre', t: 'Qué medimos', req: 1 }, { c: 'unidad', t: 'Unidad', ayuda: 'Por ejemplo %, días, $ o quejas' },
     { c: 'sentido', t: 'Es bueno que el número', tipo: 'opcion', op: { sube: 'suba', baja: 'baje' }, req: 1, ayuda: 'De esto depende el color' },
     { c: 'linea_base', t: 'De dónde partimos (línea base)', tipo: 'numero', ayuda: 'Es el punto de partida. No pinta ningún color' }, { c: 'meta', t: 'A dónde queremos llegar (meta)', tipo: 'numero' },
-    { c: 'ambar', t: 'Ámbar desde', tipo: 'numero', ayuda: 'Desde este número avisamos' }, { c: 'rojo', t: 'Rojo desde', tipo: 'numero', ayuda: 'Desde este número pedimos una decisión' }, { c: 'si_rojo', t: 'Si se pone rojo pedimos que…', tipo: 'largo', ayuda: 'Acuérdenlo ahora, en verde: después cuesta más' },
+    { c: 'ambar', t: 'Ámbar desde', tipo: 'numero', ayuda: 'Al pasar este número avisamos. Justo en él, todavía no' }, { c: 'rojo', t: 'Rojo desde', tipo: 'numero', ayuda: 'Al pasar este número pedimos una decisión' }, { c: 'si_rojo', t: 'Si se pone rojo pedimos que…', tipo: 'largo', ayuda: 'Acuérdenlo ahora, en verde: después cuesta más' },
     { c: 'fuente', t: 'De dónde sale el dato', ayuda: 'El reporte, sistema o persona' }, { c: 'dueno', t: 'Quién responde por este dato', ayuda: 'Un cargo, no un área' },
     { c: 'tipo', t: 'Qué clase de indicador es', tipo: 'opcion', op: { adelantado: 'Adelantado: avisa antes', rezagado: 'Rezagado: confirma después' } },
     { c: 'cadencia_semanas', t: 'Cada cuántas semanas se mide', tipo: 'numero', min: 1, pre: 1 }, { c: 'desde_semana', t: 'Los límites cuentan desde la semana…', tipo: 'numero', min: 1, pre: 1, ayuda: 'Antes de esa semana el dato se guarda, pero sale gris' }, { c: 'plazo', t: 'Para cuándo es la meta' },
