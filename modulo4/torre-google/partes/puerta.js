@@ -206,7 +206,7 @@ function preparar_() {
   ScriptApp.newTrigger('pedirDatos').timeBased().onWeekDay(ScriptApp.WeekDay.THURSDAY).atHour(9).create();
   nuevaRevision_();
 }
-function menuPreparar() { menu_(() => { revisarArchivos_(); preparar_(); return 'Lista. La torre ya revisa sola cada cinco minutos.\n\nSigue: 2. Llave de la IA. Después publica la página, como dice la guía.'; }); }
+function menuPreparar() { menu_(() => { revisarArchivos_(); preparar_(); return 'Lista. La torre ya revisa sola cada cinco minutos.\n\nSigue: 2. Llave de la IA.'; }); }
 function menuLlave() { menu_(ui => {
   const k = preguntar_(ui, 'Llave de la IA', 'Crea una llave en aistudio.google.com/apikey y pégala aquí. Queda guardada fuera de las celdas. Si dejas esto vacío, se borra la que hay.');
   if (k === null) return '';

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Arma los cuatro archivos que se pegan en Apps Script: Codigo.gs, Pagina.html, Tarjetas.html y Fuentes.gs."""
+import html
 import json, pathlib, re, subprocess, sys
 
 AQUI = pathlib.Path(__file__).parent
@@ -45,12 +46,52 @@ def pagina():
     assert not malos, malos
     return base
 
+def en_linea(t):
+    t = html.escape(t, quote=False)
+    t = re.sub(r'`([^`]+)`', r'<code>\1</code>', t)
+    return re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', t)
+
+def a_html(md, textos):
+    """Convierte la guía a página. Solo lo que la guía usa: títulos, listas, tablas, citas y párrafos."""
+    sale, bloques, n = [], re.split(r'\n\s*\n', md.strip()), 0
+    def celda(c, etiqueta):
+        m = re.fullmatch(r'`para-pegar/([^`]+)`', c)
+        if not m: return f'<{etiqueta}>{en_linea(c)}</{etiqueta}>'
+        t = textos[m[1]].rstrip('\n').split('\n')
+        return (f'<td><button data-copia="{m[1]}">Copiar {m[1].split(".")[0]}</button><small>{len(t):,} renglones. El último dice:<br><code>{html.escape(t[-1].strip()[:60])}</code></small></td>')
+    for b in bloques:
+        l = b.split('\n')
+        if m := re.match(r'(#+) (.*)', l[0]):
+            k = len(m[1]); sale.append(f'<h{k}>{en_linea(m[2])}</h{k}>'); continue
+        if l[0].startswith('|'):
+            filas = [[c.strip() for c in x.strip().strip('|').split('|')] for x in l]
+            sale.append('<div class="tabla"><table><thead><tr>' + ''.join(celda(c, 'th') for c in filas[0]) + '</tr></thead><tbody>' + ''.join('<tr>' + ''.join(celda(c, 'td') for c in f) + '</tr>' for f in filas[2:]) + '</tbody></table></div>'); continue
+        if l[0].startswith('> '): sale.append(f'<blockquote><p>{en_linea(b[2:])}</p><button data-cita>Copiar el texto</button></blockquote>'); continue
+        for signo, lista in ((r'- ', 'ul'), (r'(\d+)\. ', 'ol')):
+            if re.match(signo, l[0]):
+                desde = re.match(r'(\d+)', l[0]); a = f' start="{desde[1]}"' if desde and desde[1] != '1' else ''
+                sale.append(f'<{lista}{a}>' + ''.join(f'<li>{en_linea(re.sub("^" + signo, "", x))}</li>' for x in l) + f'</{lista}>'); break
+        else: sale.append(f'<p>{en_linea(b)}</p>')
+    return '\n'.join(sale)
+
+def guia(textos):
+    """La guía con botones para copiar cada archivo: abrir Pagina.html con doble clic la muestra, no deja copiarla."""
+    para_ia = leer(AQUI / 'DATOS-PARA-TU-IA.md')
+    cuerpo = a_html(leer(AQUI / 'INSTALAR.md'), textos)
+    for de, a in (('<code>PARA-SISTEMAS.md</code>', '<a href="#sistemas">Qué hace la torre con los datos</a>'), ('el texto de <code>DATOS-PARA-TU-IA.md</code> y pídelo.</p>', 'este texto y pídelo.</p>\n<p><button data-copia="DATOS-PARA-TU-IA.md">Copiar el texto para tu IA</button></p>')):
+        assert cuerpo.count(de) == 1, de
+        cuerpo = cuerpo.replace(de, a)
+    todos = json.dumps({**textos, 'DATOS-PARA-TU-IA.md': para_ia}, ensure_ascii=False).replace('<', '\\u003c')
+    return mia('guia.html').replace('<!--GUIA-->', cuerpo).replace('<!--SISTEMAS-->', a_html(leer(AQUI / 'PARA-SISTEMAS.md'), textos)).replace('/*TEXTOS*/null', todos)
+
 def main():
     SALE.mkdir(exist_ok=True)
-    for nombre, texto in {'Codigo.gs': codigo(), 'Pagina.html': pagina(), 'Tarjetas.html': mia('Tarjetas.html'), 'Fuentes.gs': mia('Fuentes.gs')}.items():
+    textos = {'Codigo.gs': codigo(), 'Pagina.html': pagina(), 'Tarjetas.html': mia('Tarjetas.html'), 'Fuentes.gs': mia('Fuentes.gs')}
+    for nombre, texto in textos.items():
         assert 'claude' not in texto.lower(), f'{nombre} nombra otra herramienta: ' + str([l[:120] for l in texto.splitlines() if 'claude' in l.lower()][:4])
         (SALE / nombre).write_text(texto, encoding='utf-8')
         print(f'{nombre}: {len(texto.encode()) // 1024} KB')
+    (AQUI / 'instalar.html').write_text(guia(textos), encoding='utf-8')
 
 if __name__ == '__main__':
     main()

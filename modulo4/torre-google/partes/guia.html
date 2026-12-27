@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Instala tu torre de control en Google</title>
+<style>
+:root{--fondo:#f4f3ef;--panel:#fff;--linea:rgba(22,24,29,.13);--tinta:#16181d;--tinta2:#4a4f5a;--teal:#0b6169;--sobre:#fff;--mal:#a3261b}
+@media(prefers-color-scheme:dark){:root{--fondo:#14161a;--panel:#1d2025;--linea:rgba(255,255,255,.14);--tinta:#f1f1ee;--tinta2:#c3c6cc;--teal:#6cc5cd;--sobre:#10262a;--mal:#ff9d92}}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--tinta);font:400 17px/1.55 "Hanken Grotesk",system-ui,sans-serif}
+main,details>div{max-width:46rem;margin:0 auto;padding:48px 24px}main{padding-bottom:24px}
+h1{font-size:38px;line-height:1.1;letter-spacing:-.02em;margin:0 0 20px;text-wrap:balance}h2{font-size:24px;line-height:1.25;margin:48px 0 12px}
+p,ul,ol,blockquote,.tabla{margin:0 0 16px}ul,ol{padding-left:24px}li{margin-bottom:8px}a{color:var(--teal)}
+code{font:500 .9em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.tabla{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:12px 16px 12px 0;border-bottom:1px solid var(--linea)}th{font-weight:600;color:var(--tinta2);font-size:15px}
+td small{display:block;margin-top:8px;color:var(--tinta2);font-size:14px}
+button{font:500 16px/1.2 "Hanken Grotesk",system-ui,sans-serif;color:var(--sobre);background:var(--teal);border:0;border-radius:8px;padding:12px 16px;min-height:44px;cursor:pointer}
+button.mal{background:var(--mal)}:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+blockquote{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:20px}blockquote p{margin-bottom:12px}
+details{border-top:1px solid var(--linea)}summary{max-width:46rem;margin:0 auto;padding:24px;font-weight:600;cursor:pointer}details>div{padding-top:0}
+</style>
+</head>
+<body>
+<main>
+<!--GUIA-->
+</main>
+<details id="sistemas"><summary>Qué hace la torre con los datos, para el área de sistemas</summary><div>
+<!--SISTEMAS-->
+</div></details>
+<script>
+const TEXTOS = /*TEXTOS*/null;
+async function copiar(b, texto) {
+  const antes = b.dataset.antes ||= b.textContent;
+  let bien = false;
+  try { await navigator.clipboard.writeText(texto); bien = true; } catch {
+    const t = document.createElement('textarea'); t.value = texto; t.style.position = 'fixed'; document.body.append(t); t.select();
+    try { bien = document.execCommand('copy'); } catch { /* se avisa abajo */ } t.remove();
+  }
+  b.classList.toggle('mal', !bien);
+  b.textContent = bien ? 'Copiado. Ya puedes pegarlo' : 'No se pudo copiar. Abre esta página en Chrome';
+  clearTimeout(b.reloj); b.reloj = setTimeout(() => { b.textContent = antes; b.classList.remove('mal'); }, 6000);
+}
+for (const b of document.querySelectorAll('[data-copia]')) b.onclick = () => copiar(b, TEXTOS[b.dataset.copia]);
+for (const b of document.querySelectorAll('[data-cita]')) b.onclick = () => copiar(b, b.previousElementSibling.textContent);
+for (const a of document.querySelectorAll('a[href="#sistemas"]')) a.onclick = () => { document.getElementById('sistemas').open = true; };
+</script>
+</body>
+</html>

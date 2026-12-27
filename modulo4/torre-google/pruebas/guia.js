@@ -1,0 +1,20 @@
+// La guía de instalación: cada botón copia el archivo completo, abierta con doble clic y sin servidor.
+const fs = require('fs'), path = require('path'), { chromium } = require('playwright'), R = path.join(__dirname, '..');
+(async () => {
+  const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 1000, height: 1200 }, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage();
+  let bien = 0, mal = 0; const ok = (n, v, d = '') => { if (v) bien++; else { mal++; console.log('✗', n, String(d).slice(0, 200)); } };
+  p.on('pageerror', e => ok('sin errores', false, e.message));
+  await p.goto('file://' + path.join(R, 'instalar.html'));
+  const leer = () => p.evaluate(() => navigator.clipboard.readText());
+  for (const n of ['Codigo.gs', 'Fuentes.gs', 'Pagina.html', 'Tarjetas.html', 'DATOS-PARA-TU-IA.md']) {
+    await p.locator(`[data-copia="${n}"]`).click(); await p.waitForFunction(x => document.querySelector(`[data-copia="${x}"]`).textContent.startsWith('Copiado'), n);
+    const de = fs.readFileSync(path.join(R, n.endsWith('.md') ? n : 'para-pegar/' + n), 'utf8');
+    ok(`copia ${n} completo`, (await leer()) === de);
+  }
+  await p.locator('[data-cita]').click(); await p.waitForTimeout(100); ok('copia el correo de prueba', (await leer()).startsWith('El abandono de llamadas'), await leer());
+  await p.locator('a[href="#sistemas"]').click(); ok('abre la hoja para sistemas', await p.locator('#sistemas h1').isVisible());
+  ok('sin marcas de formato sueltas', !/\*\*|`|^\|/m.test(await p.locator('body').innerText()));
+  await p.setViewportSize({ width: 390, height: 800 }); ok('cabe en un teléfono', await p.evaluate(() => document.documentElement.scrollWidth <= 390));
+  if (process.argv[2]) { await p.setViewportSize({ width: 1000, height: 1200 }); await p.reload(); await p.screenshot({ path: process.argv[2], clip: { x: 0, y: 0, width: 1000, height: 2300 }, fullPage: true }); }
+  await b.close(); console.log(`guia: ${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);
+})();
