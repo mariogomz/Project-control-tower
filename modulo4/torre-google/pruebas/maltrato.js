@@ -62,4 +62,17 @@ const antes = api('abrir').datos, uno = Object.values;
   pon('return []'); ok(mios()[0].estado === 'resuelto' && !/avisosPropios_/.test(dice()), 'la regla deja de cumplirse: se cierra', mios()); f['Fuentes.gs'] = real; }
 // 12. preparar con un archivo a medias lo dice antes de empezar
 { const f = m.archivos || m.e.archivos, real = f['Pagina.html']; f['Pagina.html'] = ''; const t = menu('menuPreparar'); ok(/«Pagina» está vacío/.test(t), 'preparar revisa los archivos', t); f['Pagina.html'] = real; }
+// 13. una falla de aviso dice qué canal y dónde se arregla; un choque dice quién
+{ const red0 = m.red; m.e.props.TEAMS_WEBHOOK = 'https://prod-01.westus.logic.azure.com/workflows/abc'; m.red = (u, p) => /logic\.azure/.test(u) ? { falla: 'DNS error: x' } : red0(u, p);
+  const r = api('probar', { cual: 'avisos' }), t = JSON.stringify(r); ok(/Sí salió por correo/.test(t) && /Teams no salió/.test(t) && /Avisar en un canal de Teams/.test(t), 'aviso que falla: canal, camino y lo que sí salió', r.error || r.hecho || r);
+  m.red = red0; delete m.e.props.TEAMS_WEBHOOK; }
+{ const x = uno(api('abrir').datos.riesgos)[0], pon = (quien, version, riesgo) => { const { _v, ...o } = x; return api('guardar', { ops: [{ quien, accion: 'cambió', tipo: 'guardar', col: 'riesgos', id: x.id, version, obj: { ...o, riesgo } }] }); };
+  const a = pon('Beto', x._v, 'Uno'), b = pon('Caro', x._v, 'Dos'); ok(a.ok && b.tipo === 'conflicto' && /^Beto cambió este registro/.test(b.error), 'choque: dice quién se adelantó', [a.error, b.error, x._v, uno(api('abrir').datos.historial).slice(-2).map(h => [h.quien, h.cuando, h.coleccion, h.objetivo, h.accion])]); }
+// 14. un bloque POS que no se puede leer dice qué tiene
+{ const s = fs.readFileSync(path.join(__dirname, '../../torre/partes/pantallas.js'), 'utf8'), leerBloque = new Function(s.slice(s.indexOf('function leerBloque'), s.indexOf('// Un bloque se puede leer')) + '; return leerBloque;')();
+  const b = JSON.stringify({ iniciativa: 'Avisos {beta}', exito: [{ a: 1, dice: 'dijo \u201csí\u201d y "no"' }] }, null, 1);
+  ok(leerBloque('Aquí va:\n```json\n' + b + '\n```\nSuerte {equipo}').j?.exito[0].dice === 'dijo \u201csí\u201d y "no"', 'bloque con texto alrededor', leerBloque(b));
+  ok(leerBloque('{\u201ciniciativa\u201d: \u201cX\u201d}').j?.iniciativa === 'X', 'bloque con comillas de Word');
+  ok(/cortado/.test(leerBloque(b.slice(0, -12)).mal) && /cortado/.test(leerBloque(b.slice(0, 40)).mal), 'bloque cortado', [leerBloque(b.slice(0, -12)), leerBloque(b.slice(0, 40))]);
+  ok(/renglón 3, cerca de/.test(leerBloque('{\n "a": 1\n "b": 2\n}').mal), 'bloque con coma de menos: dice dónde', leerBloque('{\n "a": 1\n "b": 2\n}')); ok(/no trae un bloque/.test(leerBloque('hola').mal), 'sin bloque'); }
 console.log(`maltrato: ${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);

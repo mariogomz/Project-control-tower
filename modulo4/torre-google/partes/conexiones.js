@@ -16,8 +16,8 @@ async function verEnchufes() {
 async function alServidor(que, mas, dice) {
   if (Enchufes.ocupado) return; Enchufes.ocupado = que + (mas?.cual || mas?.id || mas?.para || ''); pintar();
   let r = null;
-  try { r = await Servidor.pedir(que, mas); if (r.estado) Enchufes.estado = r.estado; if (r.hecho) Enchufes.hecho = [r.hecho].flat(); if (dice) decir(dice(r)); }
-  catch (e) { Enchufes.hecho = []; decir(e.message, true); }
+  try { r = await Servidor.pedir(que, mas); if (r.estado) Enchufes.estado = r.estado; if (r.hecho) Enchufes.hecho = [r.hecho].flat(); if (que === 'leerAhora') Enchufes.leyo = { bien: true, dice: r.hecho.map(x => sinPunto(x)).join('. ') + '.' }; if (dice) decir(dice(r)); }
+  catch (e) { Enchufes.hecho = []; if (que === 'leerAhora') Enchufes.leyo = { bien: false, dice: e.message }; decir(e.message, true); }
   Enchufes.ocupado = '';
   if (['leerAhora', 'leerMensaje', 'enviarPeticion'].includes(que)) await Almacen.cargar(true).catch(() => {});
   pintar(); return r;
@@ -25,6 +25,13 @@ async function alServidor(que, mas, dice) {
 const pidiendo = k => Enchufes.ocupado === k;
 const botonServidor = (texto, espera, que, mas, dice, clase = 'chico', at = {}) => boton(pidiendo(que + (mas?.cual || mas?.id || mas?.para || '')) ? espera : texto, () => alServidor(que, mas, dice), clase, { disabled: !!Enchufes.ocupado, ...at });
 
+const comoUsarPuerta = () => h('details', {}, h('summary', {}, 'Cómo se usa la puerta para otras herramientas'),
+  h('p', {}, 'La otra herramienta manda una petición POST a esa dirección, con uno de estos textos como contenido:'),
+  h('pre', { class: 'direccion' }, '{"texto": "Seguridad liberó el acceso", "de": "Ana"}\n{"filas": [["Tarea", "Estado"], ["Piloto", "Hecho"]]}'),
+  h('p', {}, 'Si salió bien, responde "ok": true y el mensaje aparece en Mensajes. Google contesta con un desvío: la herramienta tiene que seguirlo.'),
+  h('p', { class: 'tenue' }, 'En Power Automate la acción HTTP es de paga. Sin ella, haz que el flujo mande un correo a la dirección de la torre.'));
+const queVeLaIA = () => h('details', {}, h('summary', {}, 'Qué se manda a la IA y qué no'),
+  h('ul', {}, ['Se manda el texto del mensaje, sin correos, teléfonos, CURP, RFC ni números de cuenta, y la lista de registros del proyecto: indicadores, riesgos, entregas, cambios y peticiones.', 'Los nombres de personas sí van. Los archivos adjuntos no.', 'Un mensaje que parece traer datos de salud se detiene: solo se manda si una persona lo pide.', 'La IA es Gemini, de Google. Con una llave gratuita, Google puede usar lo que recibe para mejorar sus productos y puede leerlo una persona. En clase usa datos inventados.'].map(x => h('li', {}, x))));
 const DIRECCION = (titulo, valor, para, secreto) => h('div', { class: 'tarjeta' }, h('b', {}, titulo), h('p', { class: 'tenue' }, para),
   valor ? h('div', { class: 'fila' }, secreto ? null : h('code', { class: 'direccion' }, valor), boton('Copiar', () => copiar(valor), 'chico', { 'aria-label': 'Copiar: ' + titulo })) : h('p', {}, 'Todavía no hay. Publica la torre y ábrela una vez.'));
 
@@ -40,13 +47,14 @@ V.conexiones = () => {
       h('p', {}, e.relojes ? `La torre lee sola cada 5 minutos. Última lectura: ${hace(e.ultimo)}.` : h('b', { class: 'error' }, 'La lectura automática está apagada. En la hoja, elige Torre de control › Preparar la torre.')),
       Enchufes.hecho.length ? h('ul', { class: 'lista' }, Enchufes.hecho.map(x => h('li', {}, x))) : null),
     seccion('Qué está conectado', null, h('ul', { class: 'lista conexiones' }, e.lista.map(x => h('li', {}, letrero(x), h('div', {}, h('b', {}, x.nombre), h('p', { class: 'tenue' }, x.para),
-      x.encendida && x.bien === false ? h('p', { class: 'error' }, `${x.error || x.detalle || 'No contestó.'} ${x.exito ? `Funcionó por última vez ${hace(x.exito)}.` : ''}`)
-        : x.encendida && x.cuando ? h('p', { class: 'tenue' }, `${x.detalle ? x.detalle + ' ' : ''}Último uso: ${hace(x.cuando)}.`) : !x.encendida ? h('p', { class: 'tenue' }, x.falta ? `Se enciende en la hoja: ${x.falta}.` : 'Se enciende en la hoja, en Torre de control › Conectar.') : null),
+      x.encendida && x.bien === false ? h('p', { class: 'error' }, `${x.error || x.detalle || 'No contestó.'} ${x.exito ? `Funcionó por última vez ${hace(x.exito)}.` : ''}${x.falta && !/Torre de control/.test(x.error || '') ? ` Se arregla en la hoja: ${x.falta}.` : ''}`)
+        : x.encendida && x.cuando ? h('p', { class: 'tenue' }, `${x.detalle ? x.detalle + ' ' : ''}Último uso: ${hace(x.cuando)}.`) : !x.encendida ? h('p', { class: 'tenue' }, (x.bien === false && x.error ? `El último intento de conectar falló: ${sinPunto(x.error)}. ` : '') + (x.falta ? `Se enciende en la hoja: ${x.falta}.` : 'Se enciende en la hoja, en Torre de control › Conectar.')) : null),
       x.encendida && x.id !== 'entrada' ? botonServidor('Probar', 'Probando…', 'probar', { cual: x.id }, r => r.hecho, 'chico', { 'aria-label': 'Probar ' + x.nombre }) : h('span', {}))))),
     seccion('Direcciones de esta torre', null, h('div', { class: 'tarjetas' },
       DIRECCION('Correo de la torre', e.correo, 'Reenvía aquí un correo o ponlo en copia. También sirve para lo que mande Power Automate.'),
       DIRECCION('Enlace para quien patrocina', e.patrocinador, 'Solo deja ver el resumen, no cambiar nada.', true),
-      DIRECCION('Puerta para otras herramientas', e.entrada, 'Una app manda aquí un mensaje o una tabla. Lleva una clave: trátala como contraseña.', true))),
+      DIRECCION('Puerta para otras herramientas', e.entrada, 'Una app manda aquí un mensaje o una tabla. Lleva una clave: trátala como contraseña.', true)),
+      comoUsarPuerta(), queVeLaIA()),
     e.sueltas.length ? seccion('Tareas que están en tu herramienta y no en el plan', null, h('p', { class: 'tenue' }, 'La torre no las agrega sola. Si alguna cuenta, agrégala en «¿Vamos bien?».'), h('ul', { class: 'lista' }, e.sueltas.map(x => h('li', {}, h('span', { class: 'cuando' }, x.canal), h('div', {}, x.hito))))) : null,
     seccion('Quién recibe qué', e.contactos && boton('Cambiar', () => cambiarContactos(e.contactos), 'chico', { 'aria-label': 'Cambiar quién recibe los correos' }), quienRecibe(e.contactos || {})),
     seccion('Resumen de la semana', null, h('p', { class: 'tenue' }, 'Sale solo los lunes al equipo. Aquí lo puedes leer antes o mandarlo hoy. Los números los calcula la torre.'),
@@ -68,7 +76,7 @@ Object.assign(ENTORNO, {
     intro: 'La torre lee sola lo que llega por correo y por las herramientas conectadas. Propone qué registrar y cita de dónde lo sacó. Tú decides qué entra.',
     lista() {
       const l = M.lista(d.mensajes).sort((a, b) => String(b.cuando).localeCompare(String(a.cuando))).slice(0, 15);
-      return seccion('Lo que llegó', [botonServidor('Leer ahora', 'Leyendo…', 'leerAhora', {}, r => r.hecho.at(-1) || 'Listo.')], l.length ? h('ul', { class: 'lista' }, l.map(m => {
+      return seccion('Lo que llegó', [botonServidor('Leer ahora', 'Leyendo…', 'leerAhora', {}, r => r.hecho.at(-1) || 'Listo.')], Enchufes.leyo && h('p', { class: Enchufes.leyo.bien ? 'tenue' : 'error', role: 'status' }, Enchufes.leyo.dice), l.length ? h('ul', { class: 'lista' }, l.map(m => {
         const e = ESTADO_MENSAJE[m.estado] || ESTADO_MENSAJE.nuevo, pet = m.estado === 'respuesta' && d.peticiones[m.peticion];
         return h('li', {}, marca(...e), h('div', {}, h('b', {}, m.asunto || String(m.texto || 'Mensaje sin asunto').slice(0, 80)), h('p', { class: 'tenue' }, [m.canal, m.de, m.direccion, hace(m.cuando)].filter(Boolean).join(' · ')), m.ojo ? h('p', { class: 'nota' }, m.ojo) : null, m.detalle ? h('p', { class: m.estado === 'error' ? 'error' : 'tenue' }, m.detalle) : null,
           m.estado === 'respuesta' && m.texto ? h('blockquote', {}, String(m.texto).slice(0, 300)) : null, m.texto ? h('details', { class: 'original' }, h('summary', {}, 'Ver completo'), h('pre', { class: 'carta' }, m.texto)) : h('p', { class: 'tenue' }, 'La torre no guardó el texto. El original sigue en su sitio.')),

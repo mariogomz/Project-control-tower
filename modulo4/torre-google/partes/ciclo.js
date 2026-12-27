@@ -229,9 +229,12 @@ function mandarCorreo_(para, c) {
 function publicar_(cual, titulo, renglones, enlace) {
   const url = prop_(cual === 'teams' ? 'TEAMS_WEBHOOK' : 'SLACK_WEBHOOK'); if (!url) return false;
   const r = viaje_({ url, metodo: 'post', cabeceras: { 'Content-Type': 'application/json' }, cuerpo: (cual === 'teams' ? Nucleo.paraTeams : Nucleo.paraSlack)(titulo, renglones, enlace) });
-  if (r.estado >= 300) throw new Error(`${cual === 'teams' ? 'Teams' : 'Slack'} no aceptó el aviso (${r.estado}). Revisa que el enlace del canal siga vivo.`);
+  if (r.estado >= 300) throw new Error(`${cual === 'teams' ? 'Teams' : 'Slack'} no aceptó el aviso (respuesta ${r.estado}). Revisa que el enlace del canal siga vivo.`);
   return true;
 }
+// Nombra el canal que falló y dónde se arregla: «no se pudo» sin decir cuál no ayuda a nadie.
+const CANALES = { correo: ['correo', 'A quién avisar'], teams: ['Teams', 'Conectar › Avisar en un canal de Teams'], slack: ['Slack', 'Conectar › Avisar en un canal de Slack'] };
+const fallaCanal_ = (canal, e) => `${CANALES[canal][0] === 'correo' ? 'El correo' : CANALES[canal][0]} no salió: ${String(e.message).replace(/\.?$/, '.')} Se arregla en la hoja: Torre de control › ${CANALES[canal][1]}.`;
 function avisar_({ aunqueSeaNoche = false } = {}) {
   const canales = [prop_('AVISAR_A') && 'correo', prop_('TEAMS_WEBHOOK') && 'teams', prop_('SLACK_WEBHOOK') && 'slack'].filter(Boolean);
   const d = datos_();
@@ -253,7 +256,7 @@ function avisar_({ aunqueSeaNoche = false } = {}) {
   let salio = 0;
   for (const canal of canales) {
     try { if (canal === 'correo') mandarCorreo_(prop_('AVISAR_A'), c); else publicar_(canal, c.asunto.replace(/^\[Torre\]\s*/, ''), [...respuestas, ...nuevos].map(Nucleo.renglonAviso).concat(propuestas.length ? [`${propuestas.length} por revisar en la torre.`] : []).slice(0, 8), enlace_()); salio++; }
-    catch (e) { fallas.push(e.message); }
+    catch (e) { fallas.push(fallaCanal_(canal, e)); }
   }
   if (salio) marcar();
   if (fallas.length) { if (salio) bitacora_('avisos', fallas.join(' '), 'error'); throw new Error(fallas.join(' ')); }

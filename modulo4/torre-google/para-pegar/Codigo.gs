@@ -1502,6 +1502,13 @@ function apuntar_(lista) {
   filas.forEach(f => { t.filas[f.obj.id] = f; t.orden.push(f.obj.id); });
   return listos;
 }
+// Dice quién se adelantó y qué hizo, si se sabe.
+function quienCambio_(col, id, antes) {
+  if (col === 'propuestas' && antes && antes.estado !== 'pendiente') return `${antes.quien && antes.quien !== 'Torre' ? antes.quien : 'Alguien'} ya la ${{ aprobada: 'aprobó', rechazada: 'rechazó' }[antes.estado] || 'cerró'}. No hace falta hacer nada más.`;
+  tabla_('historial');
+  const u = MEM.historial.orden.map(k => MEM.historial.filas[k]?.obj).filter(x => x && x.coleccion === col && x.objetivo === id).sort((a, b) => String(a.cuando) < String(b.cuando) ? 1 : -1)[0];
+  return `${u?.quien ? (u.quien === 'Torre' ? 'La torre' : u.quien) : 'Alguien'} ${antes ? 'cambió' : 'borró'} este registro mientras lo editabas.`;
+}
 function choque_(texto) { return Object.assign(new Error(texto), { tipo: 'conflicto' }); }
 
 // Guarda una lista de cambios: primero revisa todos y solo si todos caben escribe. Devuelve cómo quedó cada uno.
@@ -1516,7 +1523,7 @@ function guardar_(ops) {
       const id = o.col === 'ficha' ? 'principal' : o.id ? String(o.id) : Motor.siguienteId(o.col, mapa(o.col));
       const antes = actual(o.col, id), v = antes ? antes._v || 0 : 0;
       if (o.tipo === 'crear' && antes) throw choque_('Alguien creó otro registro con la misma clave al mismo tiempo.');
-      if (o.version !== undefined && o.version !== null && Number(o.version) !== v) throw choque_('Alguien cambió este registro mientras lo editabas.');
+      if (o.version !== undefined && o.version !== null && Number(o.version) !== v) throw choque_(quienCambio_(o.col, id, antes));
       if (o.tipo === 'borrar') { puesto[`${o.col}/${id}`] = null; if (antes) listos.push({ o, id, antes, obj: null }); continue; }
       const obj = comoQueda_(o.col, { ...sinMarcas_(o.obj || {}), id, _v: v + 1 });
       puesto[`${o.col}/${id}`] = obj; listos.push({ o, id, antes, obj });
@@ -1846,9 +1853,12 @@ function mandarCorreo_(para, c) {
 function publicar_(cual, titulo, renglones, enlace) {
   const url = prop_(cual === 'teams' ? 'TEAMS_WEBHOOK' : 'SLACK_WEBHOOK'); if (!url) return false;
   const r = viaje_({ url, metodo: 'post', cabeceras: { 'Content-Type': 'application/json' }, cuerpo: (cual === 'teams' ? Nucleo.paraTeams : Nucleo.paraSlack)(titulo, renglones, enlace) });
-  if (r.estado >= 300) throw new Error(`${cual === 'teams' ? 'Teams' : 'Slack'} no aceptó el aviso (${r.estado}). Revisa que el enlace del canal siga vivo.`);
+  if (r.estado >= 300) throw new Error(`${cual === 'teams' ? 'Teams' : 'Slack'} no aceptó el aviso (respuesta ${r.estado}). Revisa que el enlace del canal siga vivo.`);
   return true;
 }
+// Nombra el canal que falló y dónde se arregla: «no se pudo» sin decir cuál no ayuda a nadie.
+const CANALES = { correo: ['correo', 'A quién avisar'], teams: ['Teams', 'Conectar › Avisar en un canal de Teams'], slack: ['Slack', 'Conectar › Avisar en un canal de Slack'] };
+const fallaCanal_ = (canal, e) => `${CANALES[canal][0] === 'correo' ? 'El correo' : CANALES[canal][0]} no salió: ${String(e.message).replace(/\.?$/, '.')} Se arregla en la hoja: Torre de control › ${CANALES[canal][1]}.`;
 function avisar_({ aunqueSeaNoche = false } = {}) {
   const canales = [prop_('AVISAR_A') && 'correo', prop_('TEAMS_WEBHOOK') && 'teams', prop_('SLACK_WEBHOOK') && 'slack'].filter(Boolean);
   const d = datos_();
@@ -1870,7 +1880,7 @@ function avisar_({ aunqueSeaNoche = false } = {}) {
   let salio = 0;
   for (const canal of canales) {
     try { if (canal === 'correo') mandarCorreo_(prop_('AVISAR_A'), c); else publicar_(canal, c.asunto.replace(/^\[Torre\]\s*/, ''), [...respuestas, ...nuevos].map(Nucleo.renglonAviso).concat(propuestas.length ? [`${propuestas.length} por revisar en la torre.`] : []).slice(0, 8), enlace_()); salio++; }
-    catch (e) { fallas.push(e.message); }
+    catch (e) { fallas.push(fallaCanal_(canal, e)); }
   }
   if (salio) marcar();
   if (fallas.length) { if (salio) bitacora_('avisos', fallas.join(' '), 'error'); throw new Error(fallas.join(' ')); }
@@ -2041,7 +2051,8 @@ const OPERACIONES_ = {
   conexiones: () => ({ estado: conexiones_() }),
   probar(p) { return { hecho: probar_(p.cual), estado: conexiones_() }; },
   leerAhora() {
-    if (Date.now() - Number(prop_('ULTIMO_CICLO') || 0) < 15000) return { hecho: ['Acaba de leer. Espera unos segundos.'], estado: conexiones_() };
+    const hace = Date.now() - Number(prop_('ULTIMO_CICLO') || 0);
+    if (hace < 15000) return { hecho: [`Acaba de leer. Vuelve a intentarlo en ${Math.ceil((15000 - hace) / 1000)} segundos.`], estado: conexiones_() };
     const r = correrCiclo_(); return { hecho: r.ocupado ? ['Ya está leyendo. Espera un momento.'] : r.hecho.length ? r.hecho : ['Leyó todo y no hay nada nuevo.'], estado: conexiones_(), revision: '' };
   },
   leerMensaje(p) { const r = leerMensaje_(p.id, { forzar: true, quien: p.quien }); return { hecho: r.propuestas ? `Propuso ${r.propuestas === 1 ? 'un cambio' : `${r.propuestas} cambios`}.` : 'No encontró nada que cambie la torre.' }; },
@@ -2088,7 +2099,7 @@ function conexiones_() {
   const sueltas = Object.entries(interno_('memoria_tabla', {}) || {}).flatMap(([canal, m]) => (m.sueltas || []).map(x => ({ canal, ...(typeof x === 'string' ? { hito: x } : x) })));
   return {
     lista: [
-      de('correo', 'Correo que llega', `Reenvía o manda copia a ${alias_()}`, ''),
+      de('correo', 'Correo que llega', `Reenvía o manda copia a ${alias_()}`, 'Torre de control › Conectar › Apagar o encender la lectura del correo'),
       de('ia', 'IA que lee', 'Lee los mensajes y propone. Nunca guarda sola.', 'Torre de control › Llave de la IA'),
       de('avisos', 'Avisos que salen', [prop_('AVISAR_A') && 'correo', prop_('TEAMS_WEBHOOK') && 'Teams', prop_('SLACK_WEBHOOK') && 'Slack'].filter(Boolean).join(', ') || 'A nadie todavía', 'Torre de control › A quién avisar'),
       de('tabla', 'Hoja de trabajo', 'Compara las tareas de otra hoja de Google con tu plan', 'Torre de control › Conectar › Hoja de trabajo'),
@@ -2104,9 +2115,11 @@ function probar_(cual) {
   if (cual === 'ia') return intenta(() => { const t = ia_('Responde solo con este JSON: {"ok":true}'); if (!/ok/.test(t)) throw new Error('La IA contestó algo inesperado.'); return `La IA contestó. Modelo: ${prop_('MODELOS').split(',')[0]}.`; });
   if (cual === 'correo') return intenta(() => { GmailApp.search('newer_than:1d', 0, 1); return `La torre puede leer el correo de ${cuenta_()}.`; });
   if (cual === 'avisos') return intenta(() => {
-    const c = { asunto: '[Torre] Prueba de avisos', texto: 'Si lees esto, los avisos de la torre funcionan.', html: '<p>Si lees esto, los avisos de la torre funcionan.</p>' }, por = [];
-    if (prop_('AVISAR_A')) { mandarCorreo_(prop_('AVISAR_A'), c); por.push('correo'); }
-    for (const x of ['teams', 'slack']) if (publicar_(x, 'Prueba de avisos', [c.texto], puerta_())) por.push(x === 'teams' ? 'Teams' : 'Slack');
+    const c = { asunto: '[Torre] Prueba de avisos', texto: 'Si lees esto, los avisos de la torre funcionan.', html: '<p>Si lees esto, los avisos de la torre funcionan.</p>' }, por = [], fallas = [];
+    for (const [x, sale] of [['correo', () => prop_('AVISAR_A') && (mandarCorreo_(prop_('AVISAR_A'), c), true)], ...['teams', 'slack'].map(x => [x, () => publicar_(x, 'Prueba de avisos', [c.texto], enlace_())])]) {
+      try { if (sale()) por.push(CANALES[x][0]); } catch (e) { fallas.push(fallaCanal_(x, e)); }
+    }
+    if (fallas.length) throw new Error(`${por.length ? `Sí salió por ${por.join(' y ')}. ` : ''}${fallas.join(' ')}`);
     if (!por.length) throw new Error('Falta decir a quién avisar: en la hoja, Torre de control › A quién avisar.');
     return `Prueba enviada por ${por.join(', ')}.`;
   });

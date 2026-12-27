@@ -82,7 +82,8 @@ const OPERACIONES_ = {
   conexiones: () => ({ estado: conexiones_() }),
   probar(p) { return { hecho: probar_(p.cual), estado: conexiones_() }; },
   leerAhora() {
-    if (Date.now() - Number(prop_('ULTIMO_CICLO') || 0) < 15000) return { hecho: ['Acaba de leer. Espera unos segundos.'], estado: conexiones_() };
+    const hace = Date.now() - Number(prop_('ULTIMO_CICLO') || 0);
+    if (hace < 15000) return { hecho: [`Acaba de leer. Vuelve a intentarlo en ${Math.ceil((15000 - hace) / 1000)} segundos.`], estado: conexiones_() };
     const r = correrCiclo_(); return { hecho: r.ocupado ? ['Ya está leyendo. Espera un momento.'] : r.hecho.length ? r.hecho : ['Leyó todo y no hay nada nuevo.'], estado: conexiones_(), revision: '' };
   },
   leerMensaje(p) { const r = leerMensaje_(p.id, { forzar: true, quien: p.quien }); return { hecho: r.propuestas ? `Propuso ${r.propuestas === 1 ? 'un cambio' : `${r.propuestas} cambios`}.` : 'No encontró nada que cambie la torre.' }; },
@@ -129,7 +130,7 @@ function conexiones_() {
   const sueltas = Object.entries(interno_('memoria_tabla', {}) || {}).flatMap(([canal, m]) => (m.sueltas || []).map(x => ({ canal, ...(typeof x === 'string' ? { hito: x } : x) })));
   return {
     lista: [
-      de('correo', 'Correo que llega', `Reenvía o manda copia a ${alias_()}`, ''),
+      de('correo', 'Correo que llega', `Reenvía o manda copia a ${alias_()}`, 'Torre de control › Conectar › Apagar o encender la lectura del correo'),
       de('ia', 'IA que lee', 'Lee los mensajes y propone. Nunca guarda sola.', 'Torre de control › Llave de la IA'),
       de('avisos', 'Avisos que salen', [prop_('AVISAR_A') && 'correo', prop_('TEAMS_WEBHOOK') && 'Teams', prop_('SLACK_WEBHOOK') && 'Slack'].filter(Boolean).join(', ') || 'A nadie todavía', 'Torre de control › A quién avisar'),
       de('tabla', 'Hoja de trabajo', 'Compara las tareas de otra hoja de Google con tu plan', 'Torre de control › Conectar › Hoja de trabajo'),
@@ -145,9 +146,11 @@ function probar_(cual) {
   if (cual === 'ia') return intenta(() => { const t = ia_('Responde solo con este JSON: {"ok":true}'); if (!/ok/.test(t)) throw new Error('La IA contestó algo inesperado.'); return `La IA contestó. Modelo: ${prop_('MODELOS').split(',')[0]}.`; });
   if (cual === 'correo') return intenta(() => { GmailApp.search('newer_than:1d', 0, 1); return `La torre puede leer el correo de ${cuenta_()}.`; });
   if (cual === 'avisos') return intenta(() => {
-    const c = { asunto: '[Torre] Prueba de avisos', texto: 'Si lees esto, los avisos de la torre funcionan.', html: '<p>Si lees esto, los avisos de la torre funcionan.</p>' }, por = [];
-    if (prop_('AVISAR_A')) { mandarCorreo_(prop_('AVISAR_A'), c); por.push('correo'); }
-    for (const x of ['teams', 'slack']) if (publicar_(x, 'Prueba de avisos', [c.texto], puerta_())) por.push(x === 'teams' ? 'Teams' : 'Slack');
+    const c = { asunto: '[Torre] Prueba de avisos', texto: 'Si lees esto, los avisos de la torre funcionan.', html: '<p>Si lees esto, los avisos de la torre funcionan.</p>' }, por = [], fallas = [];
+    for (const [x, sale] of [['correo', () => prop_('AVISAR_A') && (mandarCorreo_(prop_('AVISAR_A'), c), true)], ...['teams', 'slack'].map(x => [x, () => publicar_(x, 'Prueba de avisos', [c.texto], enlace_())])]) {
+      try { if (sale()) por.push(CANALES[x][0]); } catch (e) { fallas.push(fallaCanal_(x, e)); }
+    }
+    if (fallas.length) throw new Error(`${por.length ? `Sí salió por ${por.join(' y ')}. ` : ''}${fallas.join(' ')}`);
     if (!por.length) throw new Error('Falta decir a quién avisar: en la hoja, Torre de control › A quién avisar.');
     return `Prueba enviada por ${por.join(', ')}.`;
   });

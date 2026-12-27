@@ -172,7 +172,7 @@ function abrirForma(op) {
       if (e instanceof Almacen.Conflicto && op.fresco) {
         const f = op.fresco(); version = f?._v || 0;
         campos.forEach(c => { if (JSON.stringify(f?.[c.c] ?? null) !== JSON.stringify(inicial[c.c])) $(`#c-${c.c}-e`).textContent = `Otra persona puso: ${Array.isArray(f?.[c.c]) ? refsTexto(f[c.c]) : f?.[c.c] ?? 'vacío'}`; });
-        general.textContent = f ? 'Alguien cambió este registro mientras lo editabas. Abajo de cada campo ves lo que puso. Si guardas ahora, queda lo tuyo.' : 'Alguien borró este registro mientras lo editabas. Cierra y vuelve a crearlo si hace falta.';
+        general.textContent = `${e.message} ${f ? 'Abajo de cada campo ves lo que puso. Si guardas ahora, queda lo tuyo.' : 'Cierra y vuelve a crearlo si hace falta.'}`;
       }
       pieNormal(); general.scrollIntoView({ block: 'nearest' });
     }
@@ -487,16 +487,36 @@ function descargar() { const a = h('a', { href: URL.createObjectURL(new Blob([JS
 // Faro siempre se puede abrir, en las semanas que se usan en clase.
 const FARO = [6, 7, 8, 12], verFaro = n => { if (!d.ficha.ejemplo) return reemplazarTodo(EJEMPLO.datos, 'Cargó el ejemplo de Faro', 'el ejemplo', n); ponSemana(n); ir('inicio'); };
 const botonesFaro = () => FARO.map(n => boton('Semana ' + n, () => verFaro(n), 'chico' + (d.ficha.ejemplo && n === w ? ' fuerte' : ''), { 'aria-label': `Ver Faro en la semana ${n}` }));
+// Lee el bloque y, si no se puede, dice qué tiene: no trae llaves, está cortado o tiene un error cerca de tal texto.
+function leerBloque(t) {
+  // Word cambia las comillas del bloque por curvas. Si solo hay curvas dentro de un texto, se quedan.
+  const suyo = String(t).replace(/\u00a0/g, ' '), s = /^[^{]*\{\s*[\u201c\u201d]/.test(suyo) ? suyo.replace(/[\u201c\u201d]/g, '"') : suyo, a = s.indexOf('{');
+  if (a < 0) return { mal: 'Ese texto no trae un bloque POS. El bloque empieza con una llave { y termina con otra }.' };
+  let fondo = 0, dentro = false, fin = -1;
+  for (let i = a; i < s.length; i++) { const c = s[i]; if (dentro) { if (c === '\\') i++; else if (c === '"') dentro = false; } else if (c === '"') dentro = true; else if (c === '{' || c === '[') fondo++; else if ((c === '}' || c === ']') && !--fondo) { fin = i; break; } }
+  if (fin >= 0) try { return { j: JSON.parse(s.slice(a, fin + 1)) }; } catch { /* se explica abajo */ }
+  const cola = s.trim().slice(-45).replace(/\s+/g, ' ');
+  let lugar = null; try { JSON.parse(fin < 0 ? s.slice(a) : s.slice(a, fin + 1)); } catch (e) { const n = /position (\d+)/.exec(e.message); if (n) lugar = a + Number(n[1]); }
+  if (fin < 0 && (lugar === null || lugar >= s.trimEnd().length - 1)) return { mal: `El bloque está cortado: le falta el final. Termina en «${cola}». Cópialo otra vez, completo.` };
+  if (lugar === null) return { mal: 'El bloque tiene un error de escritura. Cópialo otra vez desde donde lo hiciste, sin cambiarle nada.' };
+  return { mal: `El bloque tiene un error en el renglón ${s.slice(0, lugar).split('\n').length}, cerca de «${s.slice(Math.max(0, lugar - 30), lugar + 15).replace(/\s+/g, ' ').trim()}». Suele ser una coma o una comilla de más o de menos.` };
+}
+// Un bloque se puede leer y aun así venir con huecos: se dicen antes de traerlo, no después.
+function huecosDeBloque(x) {
+  const de = (filtro, dice) => { const n = M.lista(x.indicadores).filter(filtro).map(i => i.nombre || i.id); return n.length ? `${dice}: ${n.join(', ')}` : null; }, f = x.ficha;
+  return [!f.proyecto && 'el nombre del proyecto', !f.decide && 'quién decide', !M.lista(x.indicadores).length && 'indicadores', de(i => i.linea_base === null, 'punto de partida'), de(i => i.meta === null, 'meta'), !M.lista(x.riesgos).length && 'riesgos (el pre-mortem)', !M.lista(x.supuestos).length && 'supuestos'].filter(Boolean);
+}
 function revisarBloque(t) {
-  let j; try { const s = String(t), a = s.indexOf('{'), b = s.lastIndexOf('}'); j = JSON.parse(s.slice(a, b + 1)); } catch { return decir('Eso no se puede leer. Copia el bloque completo, desde la primera llave { hasta la última }.', true); }
+  const leido = leerBloque(t); if (leido.mal) return decir(leido.mal, true);
+  const j = leido.j;
   if (j.formato === 'torre-1' && j.datos) return reemplazarTodo(j.datos, 'Trajo un respaldo', 'este respaldo', Number.isInteger(j.semana) && j.semana >= 0 ? j.semana : undefined);
   if (!j.iniciativa && !j.exito && !j.acta) return decir('No reconozco este formato. Usa el bloque POS del Módulo 1 o un respaldo de esta torre.', true);
-  try { reemplazarTodo(M.desdeBloque(j), 'Trajo el bloque POS', 'tu bloque POS'); } catch (e) { decir('El bloque se leyó pero algo no cuadra: ' + e.message, true); }
+  try { const x = M.desdeBloque(j); reemplazarTodo(x, 'Trajo el bloque POS', 'tu bloque POS', undefined, huecosDeBloque(x)); } catch (e) { decir('El bloque se leyó pero algo no cuadra: ' + e.message, true); }
 }
-function reemplazarTodo(datos, accion, que, semana) {
+function reemplazarTodo(datos, accion, que, semana, faltan = []) {
   const n = c => Object.keys(datos[c] || {}).length, hay = d.ficha.id || M.lista(d.indicadores).length || M.lista(d.riesgos).length, trae = [['indicadores', 'indicador', 'indicadores'], ['riesgos', 'riesgo', 'riesgos'], ['supuestos', 'supuesto', 'supuestos'], ['hitos', 'entrega', 'entregas'], ['decisiones', 'decisión', 'decisiones']].filter(x => n(x[0])).map(x => M.plural(n(x[0]), x[1], x[2])).join(', ');
   FORMAS.reemplazo = { nombre: hay ? 'Reemplazar lo que hay' : 'Traer datos', campos: hay ? [{ c: 'seguro', t: 'Escribe REEMPLAZAR para confirmar', req: 1 }] : [], revisar: x => hay && String(x.seguro).trim().toUpperCase() !== 'REEMPLAZAR' ? { seguro: 'Escribe la palabra completa: REEMPLAZAR.' } : null };
-  abrirForma({ forma: 'reemplazo', boton: hay ? 'Reemplazar' : 'Traer', nota: [`${trae ? `Trae ${trae}.` : 'Deja la torre vacía.'}${hay ? ` Lo que hay ahora se borra y queda ${que}. Primero guarda un respaldo de lo tuyo:` : ''}`, hay && h('div', { class: 'fila' }, ENTORNO.archivos && boton('Descargar respaldo', descargar, 'chico'), boton('Copiar respaldo', () => copiar(JSON.stringify(Almacen.respaldo(w))), 'chico'))], alGuardar: async () => { await Almacen.reemplazar(datos, { quien: S.nombre, accion, avance: (a, b) => { $('#aviso').className = 'aviso ver'; $('#aviso').textContent = `Guardando ${a} de ${b}…`; } }); recordarSemana(semana ?? null); S.bloque = ''; pintar(); ir('inicio'); return 'Listo.'; } });
+  abrirForma({ forma: 'reemplazo', boton: hay ? 'Reemplazar' : 'Traer', nota: [`${trae ? `Trae ${trae}.` : 'Deja la torre vacía.'}${hay ? ` Lo que hay ahora se borra y queda ${que}. Primero guarda un respaldo de lo tuyo:` : ''}`, faltan.length ? h('div', { class: 'faltan' }, h('b', {}, 'Llega con huecos. Los puedes llenar después:'), h('ul', {}, faltan.map(x => h('li', {}, x[0].toUpperCase() + x.slice(1))))) : null, hay && h('div', { class: 'fila' }, ENTORNO.archivos && boton('Descargar respaldo', descargar, 'chico'), boton('Copiar respaldo', () => copiar(JSON.stringify(Almacen.respaldo(w))), 'chico'))], alGuardar: async () => { await Almacen.reemplazar(datos, { quien: S.nombre, accion, avance: (a, b) => { $('#aviso').className = 'aviso ver'; $('#aviso').textContent = `Guardando ${a} de ${b}…`; } }); recordarSemana(semana ?? null); S.bloque = ''; pintar(); ir('inicio'); return 'Listo.'; } });
 }
 const limpio = o => o ? JSON.stringify(Object.entries(o).filter(([k]) => k[0] !== '_').sort((a, b) => a[0] < b[0] ? -1 : 1)) : null;
 const deGrupo = x => x.grupo ? M.lista(d.historial).filter(y => y.grupo === x.grupo) : [x], sigueIgual = x => limpio(x.coleccion === 'ficha' ? d.ficha : d[x.coleccion]?.[x.objetivo]) === limpio(x.despues);
