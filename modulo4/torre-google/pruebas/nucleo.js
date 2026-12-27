@@ -101,6 +101,25 @@ con('tablas como salen de Planner, Excel o Power Automate', () => {
   const p1 = N.compararTabla(d, tabla('Tarea\tEstado\nCapacitar\tBloqueada'), { filas: { 'comprar gps': 'Tarea: Comprar GPS' } }, 4, { parcial: true });
   es('una tabla parcial no quita las demás', [p1.propuestas.map(x => x.p.datos.hito), Object.keys(p1.memoria.filas)], [['H3'], ['comprar gps', 'capacitar']]);
   const c3 = N.compararTabla(d, tabla('Tarea\tEstado\nCapacitar\tAplazada\nOtra cosa\tEn curso'), null, 4); es('las que no están en el plan salen por nombre', c3.sueltas, ['Otra cosa']); si('y el estado que no se entendió', /«Aplazada»/.test(c3.avisos.join()), c3.avisos.join());
+  // fechas de antes del inicio: nunca se vuelven la semana 1
+  const te = N.importar(vacia(), tabla('Tarea\tResponsable\tFecha\tEstado\nComprar GPS\tAna\t08/01/2026\tPendiente\nCapacitar\tEva\t15/01/2027\tPendiente'), 1);
+  es('una fecha de antes del inicio no entra como semana 1', te.ordenes.filter(o => o.col === 'hitos').map(o => o.obj.semana_plan ?? null), [null, 6]); es('se dice una vez, con su fecha y el inicio', te.dudas.filter(x => /Comprar GPS/.test(x)), ['La fecha 08/01/2026 de «Comprar GPS» es anterior al inicio del proyecto (7 de diciembre de 2026). No se tomó: revisa el año, o la fecha de inicio en la ficha.']);
+  const tf = N.importar(vacia(), tabla('Tarea\tEstado\tFecha\tFecha de finalización\nFirmar\tHecha\t18/12/2026\t17/12/2025'), 3); si('tampoco la de terminada', /17\/12\/2025 de «Firmar» es anterior/.test(tf.dudas.join()) && tf.ordenes.find(o => o.col === 'avance').obj.semana_pronostico === 3, JSON.stringify(tf));
+  si('una de después del cierre se dice con su fecha', /la fecha 30\/08\/2027 es la semana 39 y queda fuera del proyecto, que dura 20/.test(N.importar(vacia(), tabla('Tarea\tEstado\tFecha\nFirmar\tPendiente\t30/08/2027'), 3).dudas.join()), N.importar(vacia(), tabla('Tarea\tEstado\tFecha\nFirmar\tPendiente\t30/08/2027'), 3).dudas.join());
+  es('ni la de un supuesto', N.importar(vacia(), tabla('Supuesto\tSi falla\tPrueba\tFecha\nHay señal\tNo se ve\tViaje\t08/01/2026'), 1).ordenes.map(o => o.obj.semana_prueba ?? null), [null]);
+  // (Comprar GPS: semana 5, sin empezar; Firmar contrato: hecha)
+  const v1 = (t, mem = null, dd = d) => N.compararTabla(dd, tabla(t), mem, 4), tv = v1('Tarea\tEstado\tFecha\nComprar GPS\tEn curso\t08/01/2026');
+  es('en la hoja viva tampoco se propone', tv.propuestas.map(x => [x.p.datos.semana_pronostico ?? null, /antes de que empezara el proyecto/.test(x.p.pregunta)]), [[null, true]]); si('y se avisa', /08\/01\/2026 de «Comprar GPS»/.test(tv.avisos.join()), tv.avisos.join());
+  const tl = v1('Tarea\tEstado\tFecha\nComprar GPS\tPendiente\t30/08/2027'); si('una de después del cierre pregunta antes de aprobar', /es la semana 39 y el proyecto dura 20/.test(tl.propuestas[0]?.p.pregunta), JSON.stringify(tl.propuestas));
+  // un estado que no se entiende no pone la tarea en curso
+  const tr = v1('Tarea\tEstado\tAvance\tFecha\nComprar GPS\tPerdida\t0%\t29/01/2027'), ta = M.aplicarPropuesta({ ...tr.propuestas[0].p }, d, 4); es('Perdida con 0% y otra fecha: solo cambia la fecha', [tr.propuestas[0].p.datos.estado ?? '', ta.despues.estado, ta.despues.semana_pronostico], ['', 'pendiente', 8]);
+  const cien = N.importar(vacia(), tabla('Tarea\tEstado\tAvance\tSemana\nVenta uno\tGanada\t100%\t2\nVenta dos\tNegociación\t60%\t2'), 3); si('se dice que el 100% no se tomó', /«Venta uno» trae 100% de avance con un estado que no entendí\. Ese 100% no se tomó/.test(cien.dudas.join('\n')) && /de 1% a 99%, entra en curso con ese avance/.test(cien.dudas.join('\n')), cien.dudas.join('\n')); es('y lo que entra es lo que se dijo', cien.ordenes.filter(o => o.col === 'avance').map(o => [o.obj.estado, o.obj.avance]), [['en_curso', 60]]);
+  // qué propuestas deja de sostener la tabla
+  const kA = N.claveDePropuesta({ tipo: 'cambio_nuevo', objetivo: '', datos: { solicitud: 'Agregar al plan: Uno' } }), kB = N.claveDePropuesta({ tipo: 'cambio_nuevo', objetivo: '', datos: { solicitud: 'Agregar al plan: Dos' } }), kQ = N.claveDePropuesta({ tipo: 'cambio_nuevo', objetivo: '', datos: { solicitud: 'Quitar del plan: Uno' } }); si('cada tarea nueva es una propuesta distinta', new Set([kA, kB, kQ]).size === 3);
+  const base = v1('Tarea\tEstado\nComprar GPS\tPendiente'), mas = v1('Tarea\tEstado\nComprar GPS\tPendiente\nUno\tEn curso', base.memoria), menos = v1('Tarea\tEstado\nComprar GPS\tPendiente', mas.memoria);
+  es('una tarea nueva se propone', mas.propuestas.map(x => x.p.datos.solicitud), ['Agregar al plan: Uno']); es('si se borra sin haber entrado al plan, no se pide quitarla', menos.propuestas, []); si('y se retira la de agregarla', menos.retirar.includes(kA), menos.retirar);
+  const sin = v1('Tarea\tEstado\nCapacitar\tPendiente', base.memoria); es('quitar una del plan sí se propone', sin.propuestas.map(x => x.p.datos.solicitud), ['Quitar del plan: Comprar GPS']); si('y si vuelve se retira', v1('Tarea\tEstado\nComprar GPS\tPendiente', sin.memoria).retirar.includes(N.claveDePropuesta(sin.propuestas[0].p)));
+  const conAv = copia(d); conAv.avance['4-H1'] = { id: '4-H1', semana: 4, hito: 'H1', estado: 'en_curso', avance: 75 }; const sube = v1('Tarea\tEstado\tAvance\nComprar GPS\tEn curso\t90%', null, conAv), baja2 = v1('Tarea\tEstado\tAvance\nComprar GPS\tEn curso\t75%', sube.memoria, conAv); es('de 75 a 90 se propone', sube.propuestas.map(x => x.p.datos.avance), ['90']); si('si vuelve a 75, se retira', !baja2.propuestas.length && baja2.retirar.includes(N.claveDePropuesta(sube.propuestas[0].p)), baja2);
   // la puerta
   const como = x => N.leerEntrada(JSON.stringify(x)).tabla; es('la puerta acepta una lista de listas', como({ filas: [['Tarea', 'Estado'], ['Piloto', 'Hecho']] })?.filas, [{ hito: 'Piloto', estado: 'Hecho' }]); es('y una lista de objetos', como({ filas: [{ Tarea: 'Piloto', Estado: 'Hecho' }] })?.filas, [{ hito: 'Piloto', estado: 'Hecho' }]); es('y el nombre de quien la manda', N.leerEntrada('{"fuente":"Planner","filas":[["Tarea","Estado"],["P","Hecho"]]}').de, 'Planner');
   // dinero y supuestos
@@ -290,5 +309,24 @@ con('dónde quedaron las palabras de un mensaje', () => {
   const z = N.huellas(d, 'm1'); es('encuentra el riesgo y la decisión que lo copió', z.quedan.map(x => x.id).sort(), ['D90', R.id].sort());
   const r = N.sinHuellas(d.riesgos[R.id], 'riesgos', R.id, z); es('solo cambia la nota', [r.riesgo, r.historia.length, r.historia.at(-1)], [antes.riesgo, otra + 1, { semana: 6, estado: 'con_senales', nota: 'Texto borrado' }]);
   es('y en la decisión', N.sinHuellas(d.decisiones.D90, 'decisiones', 'D90', z).decision, 'Aprobar: Texto borrado'); es('otro mensaje no arrastra nada', N.huellas(d, 'm2').quedan, []);
+});
+con('¿qué es cada columna?: la torre propone, la persona dice y se recuerda', () => {
+  const V = [['Folio', 'Cliente', 'Oportunidad', 'Vendedor', 'Etapa', 'Monto MXN', 'Probabilidad', 'Cierre esperado'], ['F-1', 'Hotel Sol', 'Renovación anual', 'Luis', 'Ganada', '120,000', '60%', '15/02/2027'], ['F-2', 'Clínica', 'Equipo nuevo', 'Marta', 'Negociación', '80,000', '60%', '28/02/2027']];
+  es('sola no la reconoce', N.reconocerTabla(V), null);
+  const c = N.columnasDe(V), de = t => c.cols.find(x => x.titulo === t);
+  es('propone', ['folio', 'oportunidad', 'vendedor', 'etapa', 'cierre esperado', 'cliente', 'monto mxn', 'probabilidad'].map(t => de(t)?.campo), ['clave_externa', 'hito', 'dueno', 'estado', 'fecha', '', '', '']);
+  const m = N.mapaDe('entregas', c.cols, { Ganada: 'hecho', 'Negociación': 'en_curso', Bloqueada: 'inventado' }), r = N.reconocerTabla(V, [m]);
+  es('con lo dicho la lee', [r.tipo, r.filas.length, r.filas[0].hito, r.filas[0].estado_es], ['entregas', 2, 'Renovación anual', 'hecho']); si('un estado inventado no se guarda', !/inventado/.test(JSON.stringify(m)));
+  es('con otro orden, igual', N.reconocerTabla(V.map(f => [...f].reverse()), [m])?.filas[1]?.hito, 'Equipo nuevo');
+  es('sin una columna, igual', N.reconocerTabla(V.map(f => f.filter((_, i) => i !== 5)), [m])?.filas.length, 2);
+  es('con un título arriba, igual', N.reconocerTabla([['Ventas de enero', '', '', '', '', '', '', ''], ...V], [m])?.filas.length, 2);
+  es('otra tabla con una columna igual no toma prestado el mapa', N.reconocerTabla([['Oportunidad', 'Color', 'Forma'], ['x', 'rojo', 'y']], [m]), null);
+  es('las tablas de siempre siguen igual', N.reconocerTabla([['Tarea', 'Estado'], ['Piloto', 'Hecho']], [m]).filas, N.reconocerTabla([['Tarea', 'Estado'], ['Piloto', 'Hecho']]).filas);
+  for (const x of [null, 'x', 7, {}, [null], [{}], [{ tipo: 'nada', cols: {} }], [{ tipo: 'entregas' }], [{ tipo: 'entregas', cols: 'x' }]]) es('mapa roto: ' + JSON.stringify(x), N.reconocerTabla(V, x), null);
+  const m2 = N.mapaDe('entregas', c.cols.map(x => ({ ...x, campo: x.titulo === 'cliente' ? 'hito' : '' }))), dos = N.recordarMapa([m], m2);
+  es('decirlo otra vez reemplaza', dos.length, 1); es('y vale lo último', N.reconocerTabla(V, dos).filas[0].hito, 'Hotel Sol');
+  let muchos = []; for (let i = 0; i < 20; i++) muchos = N.recordarMapa(muchos, { tipo: 'entregas', cols: { ['t' + i]: 'hito' } }); es('guarda las últimas doce', [muchos.length, Object.keys(muchos[0].cols)[0]], [12, 't19']);
+  si('falta el nombre', /Falta decir qué columna es: /.test(N.revisarColumnas('entregas', ['estado', '']))); si('dos iguales', /Dos columnas dicen ser/.test(N.revisarColumnas('entregas', ['hito', 'estado', 'estado']))); es('varias sin usar no estorban', N.revisarColumnas('entregas', ['hito', '', '']), '');
+  es('por otra entrada, igual', N.leerEntrada(JSON.stringify({ filas: V }), {}, [m]).tabla?.filas.length, 2);
 });
 console.log(`${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);

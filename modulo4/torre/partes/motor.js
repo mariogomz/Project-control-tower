@@ -469,7 +469,7 @@ const Motor = (() => {
     if (p.tipo === 'medicion') { const id = `${w}-${x.indicador}`; return { col, id, antes: mapa[id] || ultimoDato(d, x.indicador, w), despues: { ...mapa[id], id, semana: w, indicador: x.indicador, valor: numero(x.valor).valor, fuente: p.fuente } }; }
     if (p.tipo === 'avance') {
       const id = `${w}-${x.hito}`, previo = lista(mapa).filter(a => a.hito === x.hito && a.semana <= w).sort((a, b) => a.semana - b.semana).at(-1);
-      return { col, id, antes: previo || null, despues: { ...mapa[id], id, semana: w, hito: x.hito, avance: x.estado === 'hecho' ? 100 : numero(x.avance).valor ?? (previo?.estado === 'hecho' && x.estado ? lista(mapa).filter(a => a.hito === x.hito && a.semana <= w && a.estado !== 'hecho').sort((a, b) => a.semana - b.semana).at(-1)?.avance : previo?.avance) ?? 0, estado: x.estado || (previo?.estado === 'hecho' && numero(x.avance).valor < 100 && !vacio(x.avance) ? 'en_curso' : previo?.estado) || 'en_curso', semana_pronostico: numero(x.semana_pronostico).valor ?? previo?.semana_pronostico ?? null } };
+      return { col, id, antes: previo || null, despues: { ...mapa[id], id, semana: w, hito: x.hito, avance: x.estado === 'hecho' ? 100 : numero(x.avance).valor ?? (previo?.estado === 'hecho' && x.estado ? lista(mapa).filter(a => a.hito === x.hito && a.semana <= w && a.estado !== 'hecho').sort((a, b) => a.semana - b.semana).at(-1)?.avance : previo?.avance) ?? 0, estado: x.estado || (previo?.estado === 'hecho' && numero(x.avance).valor < 100 && !vacio(x.avance) ? 'en_curso' : previo?.estado) || (numero(x.avance).valor > 0 ? 'en_curso' : 'pendiente'), semana_pronostico: numero(x.semana_pronostico).valor ?? previo?.semana_pronostico ?? null } };
     }
     if (p.tipo === 'gasto') {
       const hoy = mapa[w] || null, ultimo = gastadoHasta(d, w), monto = numero(x.monto).valor;
@@ -636,7 +636,7 @@ const Motor = (() => {
       const nuevo = x.riesgo || x.solicitud || x.texto || x.decision;
       if (nuevo && lista(d[t.col]).some(r => llano(r.riesgo || r.solicitud || r.texto || r.decision) === llano(nuevo))) mal.push('Ya está registrado.');
       if (p.tipo === 'medicion' && !vacio(x.valor) && d.mediciones?.[`${w}-${x.indicador}`]?.valor === numero(x.valor).valor) mal.push('Ese dato ya está registrado esta semana.');
-      if (p.tipo === 'avance') { const { antes: a, despues: b } = aplicarPropuesta(p, d, w), z = a || { avance: 0, estado: 'en_curso', semana_pronostico: null }; if (['avance', 'estado', 'semana_pronostico'].every(c => String(z[c] ?? '') === String(b[c] ?? ''))) mal.push('Es lo que la torre ya tiene: no cambiaría nada.'); }
+      if (p.tipo === 'avance') { const { antes: a, despues: b } = aplicarPropuesta(p, d, w), z = a || { avance: 0, estado: 'pendiente', semana_pronostico: null }; if (['avance', 'estado', 'semana_pronostico'].every(c => String(z[c] ?? '') === String(b[c] ?? ''))) mal.push('Es lo que la torre ya tiene: no cambiaría nada.'); }
       if (/_estado$/.test(p.tipo) && d[t.col]?.[p.objetivo] && estadoEn(d[t.col][p.objetivo], w).estado === x.estado) mal.push('Es lo que la torre ya tiene: no cambiaría nada.');
     }
     return [...new Set(mal)];
@@ -821,6 +821,9 @@ ${texto}
     igual('La semana tiene que estar en la cita', aj('avance', { hito: 'H1', estado: 'bloqueado', semana_pronostico: 6 }, 'sigue bloqueado el acceso').datos.semana_pronostico, undefined);
     igual('El título de un cambio dice lo que piden', [['Porcentaje de avisos', 'el techo sube a $900,000 y sale del alcance el SLA'], ['Mejorar tablero', 'el techo sube a $900,000'], ['Subir el techo a $900,000', 'el techo sube a $900,000'], ['Agregar sucursal', 'queremos una sucursal más']].map(([s, c]) => /no dice lo que piden/.test(ajustarPropuesta({ tipo: 'cambio_nuevo', datos: { solicitud: s }, cita: c }, { indicadores: { I1: { id: 'I1', nombre: 'Porcentaje de avisos' } } }, c).duda || '')), [true, true, false, false]);
     igual('Pedir algo que el acta dejó fuera se avisa', /queda fuera/.test(aj('cambio_nuevo', { solicitud: 'Agregar un chatbot a la app' }, 'queremos un chatbot en la app').duda), true);
+    const conH = { hitos: { H1: { id: 'H1', hito: 'Firma', semana_plan: 3 } } }, soloFecha = { tipo: 'avance', objetivo: '', datos: { hito: 'H1', semana_pronostico: 6 }, cita: 'Firma, semana 6' };
+    igual('Mover la fecha de una entrega que no ha empezado no la pone en curso', [aplicarPropuesta(soloFecha, conH, 2).despues.estado, aplicarPropuesta({ ...soloFecha, datos: { hito: 'H1', avance: '20' } }, conH, 2).despues.estado], ['pendiente', 'en_curso']);
+    igual('Una entrega que empieza en 0% sí es una novedad', revisarPropuesta({ tipo: 'avance', objetivo: '', datos: { hito: 'H1', estado: 'en_curso' }, cita: 'Firma en curso' }, conH, 'Firma en curso', 2), []);
     igual('Un gasto se suma a lo ya gastado', aplicarPropuesta({ tipo: 'gasto', datos: { monto: '45 mil' } }, { gasto: { 1: { semana: 1, gastado: 100000 } } }, 2).despues.gastado, 145000);
     igual('Un gasto enseña el total de antes aunque sea de otra semana', aplicarPropuesta({ tipo: 'gasto', datos: { monto: '45 mil' } }, { gasto: { 1: { semana: 1, gastado: 100000 }, 2: { semana: 2, planeado: 5, gastado: null } } }, 2).antes.gastado, 100000);
     igual('Una medición enseña el último dato', aplicarPropuesta({ tipo: 'medicion', datos: { indicador: 'I1', valor: '44' } }, pct, 3).antes.valor, 18.5);

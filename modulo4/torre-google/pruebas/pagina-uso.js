@@ -40,6 +40,8 @@ module.exports = async ({ que, f, g, op, abrir, foto, jefe, equipo, p, menu, cie
   await pega('Semana\tPlaneado\tGastado\n1\t1000\t900\n2\t1000\t1200'); que('lo que contradice a la torre se dice y no se guarda solo', await espera(/nada que guardar.*contradice a la torre en 4 datos/)); await f.getByLabel(/Usar lo que dice la tabla/).check(); que('el dinero se ve antes de guardar', await espera(/Lo que va a entrar.*Semana 2 \$1,000 \$1,200/));
   await f.getByLabel(/Mi tabla trae el monto de cada semana/).check(); que('y se puede sumar semana por semana', await espera(/Semana 2 \$2,000 \$2,100/));
   await pega('Tarea\tResponsable\tEstado\nEntrega de prueba\tNora\tEn curso'); que('una entrega sin peso se dice antes de guardar', await espera(/no tiene peso.*Lo que va a entrar.*Entrega de prueba Nora/)); await foto(g, '6b-tabla');
+  // En Faro casi todo pesa distinto: no se adivina. Con un plan sin pesos, «todas» son las del plan entero, no solo las de la tabla
+  que('con pesos distintos en el plan no se ofrece igualarlos', !(await f.getByLabel(/pesen igual/).count()));
   await pega('Color\tForma\nrojo\tx'); que('una tabla que no se entiende dice qué hace falta', await espera(/No se reconocen las columnas\..*para supuestos, una columna Supuesto/)); await pega(''); await ve('Mensajes');
 
   // ---------- rechazar no cambia nada

@@ -2,7 +2,29 @@
 
 Al terminar tienes una hoja de Google con los datos, una página web que tu equipo abre con un enlace, y una torre que cada cinco minutos lee el correo del proyecto y propone qué registrar. Nada se registra hasta que una persona lo aprueba.
 
-Instala una sola persona, en una computadora. Las demás siguen los pasos en pantalla compartida.
+Se instala una sola vez por equipo, en una sola computadora.
+
+## Quién hace qué
+
+Repartan estos cuatro puestos. La computadora y la cuenta no cambian: cambian las personas.
+
+| Puesto | Qué hace |
+|---|---|
+| **Instala** | Usa el teclado. Dice en voz alta qué va a apretar antes de apretarlo. |
+| **Lleva la lista y el código** | Lee cada paso y lo palomea. Compara cada archivo pegado con el primer renglón, el último y el número que dice su botón. Anota dónde se atoraron. |
+| **Prueba** | Escribe en papel un mensaje de prueba sobre Faro, la aseguradora del ejemplo, y predice qué propondrá la IA. Se usan en el paso 7. |
+| **Revisa y decide** | Comprueba «Cómo sabes que quedó» y dice si se avanza. En el paso 7 aprueba, corrige o rechaza. |
+
+**Cambien de puesto** donde lo diga la guía: antes de los pasos 3, 5 y 7. Quien instala pasa a llevar la lista, quien lleva la lista pasa a probar, quien prueba pasa a revisar y quien revisa pasa a instalar. Así las cuatro personas instalan una parte y escriben un mensaje.
+
+Cada mensaje de prueba es distinto. Conforme les toque:
+
+1. Uno con una cifra clara y el nombre del indicador.
+2. Uno dudoso: «ya casi», «entre 8 y 12».
+3. Uno que pide algo nuevo que nadie había acordado.
+4. Uno amable que no trae nada que registrar.
+
+¿Son tres? Quien lleva la lista también revisa. ¿Están a distancia? No se pasen la contraseña: instala siempre la misma persona, con la pantalla compartida, y quien tenga el turno le dicta los pasos.
 
 ## Antes de empezar
 
@@ -41,6 +63,8 @@ En cada uno: haz clic dentro del archivo, selecciona todo lo que trae (Ctrl+A; e
 
 ## 3. Prepara la torre
 
+**Cambio de puestos.** Todas las personas avanzan un lugar.
+
 1. **Torre de control › 1. Preparar la torre**.
 2. Google pide permiso. Elige la cuenta del proyecto.
 3. Verás «Google no verificó esta aplicación». Es normal: la aplicación la acabas de crear tú y Google no la conoce. **Configuración avanzada › Ir a … (no seguro) › Permitir**.
@@ -61,6 +85,8 @@ Cada equipo usa su propia llave: el límite gratis es por proyecto de Google y s
 **Cómo sabes que quedó:** la torre contesta qué modelo respondió y cuáles usará si ese falla. Elige entre los modelos Gemini Flash que tu llave permite y cambia sola de uno a otro cuando uno está saturado o deja de existir.
 
 ## 5. Di a quién avisar
+
+**Cambio de puestos.** Todas las personas avanzan un lugar.
 
 **Torre de control › 3. A quién avisar**. Primero los correos del equipo, separados por comas; después el de quien patrocina.
 
@@ -92,6 +118,8 @@ Google pone arriba de la página un letrero que dice que la creó un usuario de 
 
 ## 7. Compruébalo
 
+**Cambio de puestos.** Es el último.
+
 1. Abre el enlace del equipo y carga **Semana 6** del ejemplo de Faro, una aseguradora inventada.
 2. Desde otro correo, escribe a la dirección de la torre. Está en **Conexiones**: es la de tu cuenta con `+torre` antes de la arroba. Manda este texto:
 
@@ -99,6 +127,9 @@ Google pone arriba de la página un letrero que dice que la creó un usuario de 
 
 3. En la página: **Conexiones › Leer ahora**.
 4. En **Mensajes** aparecen propuestas con la frase del correo de donde salieron. Aprueba la del 12% y búscala en **¿Vamos bien?**.
+
+5. Manden ahora sus mensajes de prueba, uno por uno, y vuelvan a **Leer ahora**. Antes de abrir cada propuesta, quien escribió el mensaje dice qué espera ver. Quien revisa decide.
+6. Comparen lo que predijeron con lo que propuso la IA. Donde no coincida, vean si el mensaje era confuso o si la IA leyó mal. Tú decides: la IA solo propone.
 
 Si llegaste hasta aquí, la torre funciona. **Datos** tiene los botones para traer tu bloque POS o empezar de cero.
 
@@ -209,3 +240,7 @@ Los pasos 1 y 2 la detienen y conservan los datos. Del 3 en adelante, la retiran
 7. **Avisos que ya salieron:** los correos y los mensajes de Teams o Slack siguen con quien los recibió. No se pueden retirar desde aquí.
 8. **Respaldos:** los archivos que alguien descargó con «Descargar respaldo» y las copias de la hoja traen todos los datos. Pide que los borren.
 9. **Constancia:** anota la fecha y quién la retiró. Fecha: ____ Responsable: ____
+
+## ¿En tu trabajo no usan Google?
+
+Las piezas son las mismas con otro nombre. En `EQUIVALENCIAS.md` está cada una en Google, en Microsoft 365 y en Cloudflare, y lo que falta comprobar.

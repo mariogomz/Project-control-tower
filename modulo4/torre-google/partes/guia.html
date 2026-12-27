@@ -27,6 +27,9 @@ details{border-top:1px solid var(--linea)}summary{max-width:46rem;margin:0 auto;
 <details id="sistemas"><summary>Qué hace la torre con los datos, para el área de sistemas</summary><div>
 <!--SISTEMAS-->
 </div></details>
+<details id="equivalencias"><summary>La misma torre en Microsoft 365 o en Cloudflare</summary><div>
+<!--EQUIVALENCIAS-->
+</div></details>
 <script>
 const TEXTOS = /*TEXTOS*/null;
 async function copiar(b, texto) {
@@ -42,7 +45,7 @@ async function copiar(b, texto) {
 }
 for (const b of document.querySelectorAll('[data-copia]')) b.onclick = () => copiar(b, TEXTOS[b.dataset.copia]);
 for (const b of document.querySelectorAll('[data-cita]')) b.onclick = () => copiar(b, b.previousElementSibling.textContent);
-for (const a of document.querySelectorAll('a[href="#sistemas"]')) a.onclick = () => { document.getElementById('sistemas').open = true; };
+for (const a of document.querySelectorAll('a[href^="#"]')) a.onclick = () => { document.getElementById(a.getAttribute('href').slice(1)).open = true; };
 </script>
 </body>
 </html>

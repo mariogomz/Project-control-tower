@@ -74,6 +74,13 @@ const hilo = m.llega({ de: 'eva@x.mx', asunto: 'Pruebas', texto: 'Uno' }); m.pas
 const hs = uno(abrir().hitos); m.libro('plan-1', 'Plan del equipo', ['Tareas']).hojas[0].celdas = [['Tarea', 'Estado', 'Responsable'], [hs[0].hito, 'Bloqueada', 'Ana'], ['Tarea que la torre no conoce', 'En curso', 'Eva']];
 t = menu('menuTabla', 'https://docs.google.com/spreadsheets/d/plan-1/edit'); m.pasar(6); d = abrir(); console.log('  tabla:', t); ok(uno(d.propuestas).some(x => x.fuente && /tabla de trabajo/i.test(x.fuente) || x.objetivo === hs[0].id), 'tabla propone', uno(d.propuestas).slice(1));
 const np = uno(d.propuestas).length; m.pasar(15); ok(uno(abrir().propuestas).length === np, 'tabla no repite', uno(abrir().propuestas).length - np);
+// 5b. varias tareas nuevas no se borran entre sí, y lo que la tabla deja de sostener se retira
+{ const hoja = m.e.libros?.['plan-1']?.hojas?.[0] || m.libro('plan-1').hojas[0], base = hoja.celdas.map(f => [...f]), solic = () => uno(abrir().propuestas).filter(p => p.estado === 'pendiente' && p.tipo === 'cambio_nuevo' && /del plan|al plan/.test(p.datos.solicitud)).map(p => p.datos.solicitud).sort();
+  hoja.celdas = [...base, ['Nueva uno', 'En curso', 'Eva']]; m.pasar(15); hoja.celdas = [...hoja.celdas, ['Nueva dos', 'En curso', 'Eva'], ['Nueva tres', 'Pendiente', 'Ana']]; m.pasar(15);
+  ok(solic().join() === 'Agregar al plan: Nueva dos,Agregar al plan: Nueva tres,Agregar al plan: Nueva uno', 'tres tareas nuevas, tres propuestas', solic());
+  hoja.celdas = [...base, ['Nueva dos', 'En curso', 'Eva']]; m.pasar(15); ok(solic().join() === 'Agregar al plan: Nueva dos', 'borradas de la hoja: se retiran, sin pedir quitarlas del plan', solic());
+  hoja.celdas = [base[0], base[2], ['Nueva dos', 'En curso', 'Eva']]; m.pasar(15); ok(solic().includes(`Quitar del plan: ${hs[0].hito}`) && solic().length === 2, 'quitar y agregar conviven', solic());
+  hoja.celdas = [base[0], base[2]]; m.pasar(15); hoja.celdas = base; m.pasar(15); ok(!solic().length, 'todo volvió a su lugar: nada por decidir', solic()); }
 // 6. Jira, Slack, Teams, entrada
 red.jira.push({ key: 'FARO-7', fields: { summary: hs[1].hito, status: { name: 'Done', statusCategory: { key: 'done' } }, assignee: null, updated: '2027-01-20T10:00:00.000-0600' } });
 t = menu('menuJira', 'https://faro.atlassian.net', 'ana@ejemplo.mx', 'token-12345678', 'FARO'); console.log('  jira:', t, '·', red.pedidas.filter(x => /atlassian/.test(x.url)).at(-1)?.url.slice(0, 120)); m.pasar(6); ok(/faro\.atlassian/.test(m.e.props.JIRA || ''), 'jira guardado', t);
@@ -171,6 +178,15 @@ const pet = uno(abrir().peticiones).find(x => x.estado !== 'cerrada'); if (pet) 
   m.llega({ de: 'x@x.mx', asunto: 'Con indicaciones', texto: 'SAC pidió mover la reunión.' }); m.pasar(6); ok(/SAC quiere decir/.test(pedido), 'la lectura las usa', pedido.slice(0, 200));
   f[F] = cuerpo("return siglas.otra"); m.implementar(); pedido = ''; m.llega({ de: 'x@x.mx', asunto: 'Con error', texto: 'Todo sigue igual que ayer.' }); m.pasar(6);
   ok(/TIPOS PERMITIDOS/.test(pedido) && uno(abrir().mensajes).find(x => x.asunto === 'Con error').estado === 'sin_nada', 'indicaciones con error no detienen la lectura', uno(abrir().mensajes).find(x => x.asunto === 'Con error')); f[F] = real; m.implementar(); }
+// --- la tabla del equipo con sus propios títulos: lo que se dijo en Datos vale para la hoja viva y para lo que llega de otra herramienta
+{ const V = [['Folio', 'Cliente', 'Oportunidad', 'Vendedor', 'Etapa', 'Cierre esperado'], ['V-1', 'Hotel Sol', 'Renovación del hotel', 'Luis', 'Ganada', '2027-02-10'], ['V-2', 'Clínica', 'Equipo de la clínica', 'Marta', 'Negociación', '2027-02-17']];
+  const manda = x => JSON.parse(web('doPost', [{ parameter: { k: m.e.props.CLAVE_ENTRADA }, postData: { contents: JSON.stringify(x), type: 'application/json' } }]).contenido), suyas = () => uno(abrir().propuestas).filter(p => /Renovación del hotel|Equipo de la clínica/.test(JSON.stringify(p)));
+  r = manda({ filas: V, de: 'Ventas' }); ok(/No se reconoce la tabla/.test(r.error), 'títulos propios, sin decir qué son', r);
+  const col = Object.fromEntries(V[0].map((t, i) => [t.toLowerCase(), ['clave_externa', '', 'hito', 'dueno', 'estado', 'fecha'][i]])), f0 = abrir().ficha;
+  r = api('guardar', { ops: [{ tipo: 'guardar', col: 'ficha', id: 'principal', version: f0._v, obj: { ...f0, columnas: [{ tipo: 'entregas', cols: col, estados: { ganada: 'hecho', negociacion: 'en_curso' } }] }, quien: 'Ana', accion: 'Dijo qué es cada columna' }] }); m.pasar(6); ok(r.ok && abrir().ficha.columnas?.[0]?.estados?.ganada === 'hecho', 'las columnas quedan en la ficha', [r.error, abrir().ficha.columnas]);
+  r = manda({ filas: V, de: 'Ventas' }); ok(r.ok && suyas().length >= 2, 'lo que llega se lee con esas columnas', [r, suyas().length]); ok(suyas().some(p => /Ganada \(Hecha\)/.test(p.cita)), '«Ganada» entra como hecha', suyas());
+  const hoja = m.e.libros['plan-1'].hojas[0], base = hoja.celdas; hoja.celdas = [V[0], V[1], V[2], ['V-3', 'Hotel Sol', 'Tercera venta', 'Luis', 'Ganada', '2027-02-24']];
+  m.pasar(16); ok(/Tercera venta/.test(JSON.stringify(abrir().propuestas)), 'la hoja viva se lee con esas columnas', m.e.props.SALUD || ''); hoja.celdas = base; m.pasar(16); }
 // --- un dato con fuente que alguien cambia a mano en la hoja
 { const libro = Object.values(m.e.libros).find(l => l.hojas.some(x => x.nombre === 'indicadores')), h = libro.hojas.find(x => x.nombre === 'mediciones').celdas, c = n => h[0].indexOf(n), x = uno(abrir().mediciones)[0];
   r = api('guardar', { ops: [{ tipo: 'guardar', col: 'mediciones', id: x.id, version: x._v, obj: { ...x, fuente: 'Correo de Eva, 20 ene', cita: 'vamos en cuarenta' }, quien: 'Ana', accion: 'Aprobó' }] }); ok(r.ok && abrir().mediciones[x.id].cita === 'vamos en cuarenta', 'la medición guarda su cita', [r.error, abrir().mediciones[x.id]]);

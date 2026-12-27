@@ -2,7 +2,7 @@
 const clave_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 24);
 const rolDe_ = k => k && k === prop_('CLAVE_EQUIPO') ? 'equipo' : k && k === prop_('CLAVE_PATROCINADOR') ? 'patrocinador' : '';
 const pagina_ = html => HtmlService.createHtmlOutput(html).setTitle('Torre de control').addMetaTag('viewport', 'width=device-width, initial-scale=1').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
-const cartel_ = (titulo, texto) => pagina_(`<!DOCTYPE html><html lang="es"><head><base target="_top"></head><body style="font:18px/1.5 system-ui,sans-serif;max-width:34em;margin:12vh auto;padding:0 1.5em;color:#1f1d2b"><h1 style="font-size:1.6em">${titulo}</h1><p>${texto}</p></body></html>`);
+const cartel_ = (titulo, texto) => pagina_(`<!DOCTYPE html><html lang="es"><head><base target="_top"><style>[hidden]{display:none!important}</style></head><body style="font:18px/1.5 system-ui,sans-serif;max-width:34em;margin:12vh auto;padding:0 1.5em;color:#1f1d2b"><h1 style="font-size:1.6em">${titulo}</h1><p>${texto}</p></body></html>`);
 
 const sinEtiquetas_ = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // Si a los doce segundos la página sigue en su primer renglón, su código no corrió: se dice qué hacer en vez de dejar esperando.
@@ -35,7 +35,7 @@ function doPost(e) {
     if (!p.k || p.k !== prop_('CLAVE_ENTRADA')) return di({ error: 'Falta la clave de entrada o no es la correcta.' });
     const cuerpo = (e.postData && e.postData.contents) || '';
     if (cuerpo.length > 400000) return di({ error: 'Es demasiado grande.' });
-    const { k, ...resto } = p, x = Nucleo.leerEntrada(cuerpo, resto);
+    const { k, ...resto } = p, x = Nucleo.leerEntrada(cuerpo, resto, misColumnas_());
     if (!x) return di({ error: 'No llegó ningún texto. Manda {"texto": "…"} o {"filas": […]}.' });
     let hecho;
     if ('tabla' in x) { if (x.tabla?.tipo !== 'entregas') return di({ error: 'No se reconoce la tabla: necesita una columna de tarea y otra de estado. Por ejemplo {"filas": [["Tarea", "Estado"], ["Piloto", "Hecho"]]}.' }); hecho = compararYProponer_('envio', x.de ? `la tabla de ${x.de}` : 'la tabla que llegó', x.tabla, { parcial: true, de: x.de }) || 'Sin cambios.'; }
@@ -118,8 +118,8 @@ const OPERACIONES_ = {
   probar(p) { return { hecho: probar_(p.cual), estado: conexiones_() }; },
   leerAhora() {
     const hace = Date.now() - Number(prop_('ULTIMO_CICLO') || 0);
-    if (hace < 15000) return { hecho: [`Acaba de leer. Vuelve a intentarlo en ${Math.ceil((15000 - hace) / 1000)} segundos.`], estado: conexiones_() };
-    const r = correrCiclo_(); return { hecho: r.ocupado ? ['Ya está leyendo. Espera un momento.'] : r.hecho.length ? r.hecho : ['Leyó todo y no hay nada nuevo.'], cuenta: r.cuenta || '', estado: conexiones_(), revision: '' };
+    if (hace < 15000) return { hecho: [`Acaba de leer. Vuelve a intentarlo en ${Math.ceil((15000 - hace) / 1000)} segundos.`], espera: Math.ceil((15000 - hace) / 1000), estado: conexiones_() };
+    const r = correrCiclo_(); return { hecho: r.ocupado ? ['Ya está leyendo. Espera un momento.'] : r.hecho.length ? r.hecho : ['Leyó todo y no hay nada nuevo.'], cuenta: r.cuenta || '', ...(r.ocupado && { espera: 15 }), estado: conexiones_(), revision: '' };
   },
   leerMensaje(p) { const r = leerMensaje_(p.id, { forzar: true, quien: p.quien }); return { hecho: [r.propuestas && `Propuso ${r.propuestas === 1 ? 'un cambio' : `${r.propuestas} cambios`}.`, r.sueltas && 'Hay algo que no supo dónde poner: está en el mensaje.', r.omitidas && 'En el mensaje quedan renglones con los que no propuso nada: revísalos.'].filter(Boolean).join(' ') || 'No encontró nada que cambie la torre.' }; },
   // el pedido tal como sale hacia la IA, con el último mensaje que se puede enseñar o con uno de muestra
