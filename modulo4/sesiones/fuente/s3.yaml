@@ -744,7 +744,7 @@ laminas:
   guion: |
     ¿Y cuánta libertad se le da a Claude? Lydia Hallie, que escribe sobre cómo trabajar con Claude Code, lo resume con una pregunta: si se equivoca una vez, ¿lo puedes regresar?
 
-    Si la respuesta es no, se bloquea o se pregunta antes. Borrar, publicar, escribirle a un cliente. Ahí un error no tiene botón de regreso.
+    Si la respuesta es no, ella recomienda bloquearlo. Nosotros agregamos: o que pregunte antes. Borrar, publicar, escribirle a un cliente. Ahí un error no tiene botón de regreso.
 
     Si la respuesta es sí, dejen que avance y revisen después. En la torre, un riesgo mal aprobado se regresa con el botón «Deshacer», en «Lo último», en Inicio.
 

@@ -5,11 +5,18 @@ Propósito: que cada equipo salga con una torre de control que funciona de verda
 | Pieza | Dónde | Estado |
 |---|---|---|
 | Investigación | `investigacion/` | Lista |
-| Torre del curso (Faro) | `torre/` | Funciona. En corrección con el contrato de `sesiones/DISENO.md` |
-| Carpeta de arranque | `arranque/` (se arma con `cimientos/armar.py`) | Probada: un equipo construye su torre en 13 a 17 minutos. En corrección |
-| Carpeta de rescate | `rescate/` | En preparación |
-| Seis presentaciones y guiones | `sesiones/` | Primer borrador completo. En corrección |
-| Clase simulada | `pruebas/` | Hecha: siete participantes, 193 hallazgos. Decisiones en «Revisión 1» de `sesiones/DISENO.md` |
-| Segunda crítica, con ojos nuevos | `pruebas/` | Pendiente, después de las correcciones |
+| Torre del curso (Faro) | `torre/` | Terminada. Sigue las mismas reglas que la de rescate |
+| Carpeta de arranque | `arranque/` (se arma con `cimientos/armar.py`) | Terminada. Tiempos medidos en `pruebas/RESULTADOS.md` |
+| Carpeta de rescate | `rescate/` | Terminada. Misma torre, ya construida |
+| Seis presentaciones y guiones | `sesiones/` | Segunda versión, con las dos críticas aplicadas |
+| Clase simulada | `pruebas/` | Hecha: siete participantes, 193 hallazgos |
+| Segunda crítica, con ojos nuevos | `pruebas/SEGUNDA-CRITICA.md` | Hecha y aplicada. Decisiones en «Revisión 2» de `sesiones/DISENO.md` |
 
-Sin probar, porque hace falta la app de escritorio o cuentas reales: el nombre del modo de permisos en una instalación nueva, seis equipos construyendo a la vez, dos cuentas guardando en la misma página y la IA dentro de la página con una cuenta real.
+Para entregar: `python3 sesiones/entrega.py` arma la carpeta con todo lo que se usa en clase.
+
+## Lo que falta y solo puede hacer una persona
+
+1. El ensayo de `sesiones/ENSAYO.md` en la app de escritorio, con una cuenta de estudiante. Confirma el nombre del permiso, seis equipos construyendo a la vez, dos cuentas en la misma página y la IA dentro de la página.
+2. Llenar los once datos de `sesiones/fuente/enlaces.yaml`: enlaces, horarios de ayuda y nombre del permiso. Mientras estén vacíos sale un texto de reserva.
+3. Confirmar a quien cuenta su historia en la sesión 1 y a quien decide en la sesión 6.
+4. Medir los tiempos con gente. Los de aquí salen de una simulación.
