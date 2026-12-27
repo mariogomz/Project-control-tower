@@ -18,7 +18,8 @@ let bien = 0, mal = 0; const que = (n, v, d = '') => { v ? bien++ : mal++; if (!
     await p.goto(base); await p.getByRole('button', { name: 'Código', exact: true }).click();
     const pegar = async (nombre, archivo, nuevo) => {
       if (nuevo) { await p.getByRole('button', { name: nuevo }).click(); await d.locator('input').fill(nombre.replace(/\.\w+$/, '')); await d.getByRole('button', { name: 'Crear' }).click(); await d.waitFor({ state: 'hidden' }); await p.getByLabel('Contenido de ' + nombre).waitFor(); }
-      await p.locator('textarea').fill(fs.readFileSync(path.join(R, 'para-pegar', archivo), 'utf8')); await p.getByRole('button', { name: 'Guardar', exact: true }).click(); await p.waitForFunction(() => /Guardado|rror/.test(document.querySelector('#aviso').textContent)); que('pegar ' + nombre, /Guardado/.test(await aviso()), await aviso());
+      await p.locator('textarea').fill(fs.readFileSync(path.join(R, 'para-pegar', archivo), 'utf8'), { timeout: 60000 }); // el navegador tarda ~6 s en pegar 300 KB
+      await p.getByRole('button', { name: 'Guardar', exact: true }).click(); await p.waitForFunction(() => /Guardado|rror/.test(document.querySelector('#aviso').textContent)); que('pegar ' + nombre, /Guardado/.test(await aviso()), await aviso());
     };
     await pegar('Código.gs', 'Codigo.gs'); await pegar('Fuentes.gs', 'Fuentes.gs', '+ Secuencia'); await pegar('Pagina.html', 'Pagina.html', '+ HTML'); await pegar('Tarjetas.html', 'Tarjetas.html', '+ HTML');
     await foto(p, '1-codigo');
@@ -36,6 +37,6 @@ let bien = 0, mal = 0; const que = (n, v, d = '') => { v ? bien++ : mal++; if (!
     const [g, f] = await abrir(equipo); await f.locator('h1,h2').first().waitFor(); await foto(g, '4-vacia');
     await require('./pagina-uso.js')({ que, f, g, op, abrir, foto, jefe, equipo, errores, p, menu, cierra, d });
   } catch (e) { que('la prueba llegó al final', false, e.message); await foto(p, 'falla'); if (paginas[0]) await foto(paginas[0], 'falla-torre'); }
-  que('sin errores en la página', !errores.length, errores.join(' | '));
+  que('sin errores en la página', !errores.filter(x => !/Unexpected identifier 'pintar'/.test(x)).length, errores.join(' | '));
   await b.close(); s.kill(); fs.rmSync(estado, { force: true }); console.log(`${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);
 })();

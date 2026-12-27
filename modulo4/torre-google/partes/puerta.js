@@ -15,6 +15,8 @@ function doGet(e) {
   const inicio = JSON.stringify({ rol, k: p.k, vista: String(p.v || '').replace(/[^a-z]/g, ''), url: prop_('URL') }).replace(/</g, '\\u003c');
   let html = HtmlService.createHtmlOutputFromFile('Pagina').getContent().replace('/*INICIO*/null', () => inicio), extras = '';
   try { extras = HtmlService.createHtmlOutputFromFile('Tarjetas').getContent(); } catch (x) { /* no hay tarjetas propias */ }
+  // La página vigila este tramo: si algo de Tarjetas.html no se puede leer, lo dice con el renglón.
+  if (extras) extras = `<script>PROPIAS.abre(new Error().stack);</script>${extras}<script>PROPIAS.cierra();</script>`;
   return pagina_(html.replace('<!--EXTRAS-->', () => extras));
 }
 // Otras herramientas (Power Automate, un formulario, Zapier) entran por aquí con la clave de entrada.
@@ -52,7 +54,7 @@ function api(entrada) {
   } catch (e) { console.warn(e && e.stack); try { guardarSalud_(); } catch (x) { /* nada */ } return JSON.stringify({ error: (e && e.message) || 'Algo falló.', ...(e && e.tipo && { tipo: e.tipo }), ...(e && e.limite && { codigo: 'rate_limited' }) }); }
 }
 // Lo que no está funcionando, en frases que alguien del equipo pueda atender
-const NOMBRE_FUENTE = { ia: 'La IA', correo: 'El correo', avisos: 'Los avisos', teams: 'Teams', tabla: 'La hoja de trabajo', jira: 'Jira', slack: 'Slack', entrada: 'La puerta para otras herramientas' };
+const NOMBRE_FUENTE = { ia: 'La IA', correo: 'El correo', avisos: 'Los avisos', teams: 'Teams', tabla: 'La hoja de trabajo', jira: 'Jira', slack: 'Slack', entrada: 'La puerta para otras herramientas', extras: 'Tus fuentes, en Fuentes.gs', reglas: 'Tus reglas de aviso, en Fuentes.gs' };
 function rotas_() {
   const s = propJson_('ESTADO', {});
   return [...Object.keys(s).filter(k => s[k].bien === false && encendida_(k)).map(k => ({ que: NOMBRE_FUENTE[k] || k.replace(/^propia: /, ''), por: s[k].error || 'No contesta.', donde: 'conexiones' })),
@@ -121,7 +123,8 @@ function encendida_(k) {
 }
 function conexiones_() {
   const s = MEM.salud || propJson_('ESTADO', {}), de = (id, nombre, para, falta) => ({ id, nombre, para, encendida: encendida_(id), falta, ...(s[id] || {}) });
-  const propias = fuentesDeExtras_().map(f => de(`propia: ${f.nombre}`, f.nombre, 'Fuente propia, en Fuentes.gs', ''));
+  // La página corre la versión publicada y el reloj corre lo último guardado: una fuente nueva se ve aquí aunque falte publicar.
+  const propias = [...new Set([...fuentesDeExtras_().map(f => f.nombre), ...Object.keys(s).filter(k => k.startsWith('propia: ')).map(k => k.slice(8))])].map(n => de(`propia: ${n}`, n, 'Fuente propia, en Fuentes.gs', ''));
   let relojes = []; try { relojes = ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction()); } catch (e) { /* sin permiso */ }
   const sueltas = Object.entries(interno_('memoria_tabla', {}) || {}).flatMap(([canal, m]) => (m.sueltas || []).map(x => ({ canal, ...(typeof x === 'string' ? { hito: x } : x) })));
   return {
@@ -154,6 +157,7 @@ function probar_(cual) {
   if (cual === 'entrada') return 'Se prueba desde la otra herramienta: manda un mensaje a la dirección de la puerta.';
   const f = fuentesDeExtras_().find(x => `propia: ${x.nombre}` === cual);
   if (f) return intenta(() => `${f.nombre} contestó con ${(f.leer() || []).length} mensajes.`);
+  if (String(cual).startsWith('propia: ')) throw new Error('Esa fuente ya corre sola cada 5 minutos. Para probarla desde aquí, publica una versión nueva del código.');
   throw new Error('No hay una prueba para eso.');
 }
 
@@ -199,7 +203,7 @@ function preparar_() {
   ScriptApp.newTrigger('pedirDatos').timeBased().onWeekDay(ScriptApp.WeekDay.THURSDAY).atHour(9).create();
   nuevaRevision_();
 }
-function menuPreparar() { menu_(() => { preparar_(); return 'Lista. La torre ya revisa sola cada cinco minutos.\n\nSigue: 2. Llave de la IA. Después publica la página, como dice la guía.'; }); }
+function menuPreparar() { menu_(() => { revisarArchivos_(); preparar_(); return 'Lista. La torre ya revisa sola cada cinco minutos.\n\nSigue: 2. Llave de la IA. Después publica la página, como dice la guía.'; }); }
 function menuLlave() { menu_(ui => {
   const k = preguntar_(ui, 'Llave de la IA', 'Crea una llave en aistudio.google.com/apikey y pégala aquí. Queda guardada fuera de las celdas. Si dejas esto vacío, se borra la que hay.');
   if (k === null) return '';

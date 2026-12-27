@@ -129,7 +129,13 @@ function recogerSlack_() {
   if (m.length) ponerProp_('SLACK_DESDE', m[m.length - 1].externo);
   return llegaron_(n);
 }
-const fuentesDeExtras_ = () => { try { return typeof fuentesPropias_ === 'function' ? fuentesPropias_() || [] : []; } catch (e) { salud_('extras', false, `Fuentes.gs falló: ${e.message}`); return []; } };
+// Lo que escribe el equipo en Fuentes.gs. Un error ahí se dice en la torre y no detiene lo demás.
+const llamarPropia_ = (cual, que, hacer) => {
+  try { const x = hacer() || []; if (!Array.isArray(x)) throw new Error('debe devolver una lista entre corchetes: [ … ]'); if (((MEM.salud || propJson_('ESTADO', {}))[cual] || {}).bien === false) salud_(cual, true, 'Funciona otra vez.'); return x; }
+  catch (e) { salud_(cual, false, `En Fuentes.gs, ${que} falló: ${e.message}`); return null; }
+};
+const fuentesDeExtras_ = () => typeof fuentesPropias_ === 'function' ? (llamarPropia_('extras', 'fuentesPropias_', fuentesPropias_) || []).filter(f => f && f.nombre && typeof f.leer === 'function') : [];
+const avisosDeExtras_ = (d, w) => typeof avisosPropios_ === 'function' ? llamarPropia_('reglas', 'avisosPropios_', () => avisosPropios_(d, Motor.conHistoria(d, w), w)) : [];
 
 // ---------- tablas de trabajo: Jira, otra hoja de Google o una tabla que manda Power Automate
 function leerJira_() {
@@ -232,7 +238,7 @@ function avisar_({ aunqueSeaNoche = false } = {}) {
   if (!d.ficha.proyecto) return '';
   if (!canales.length) throw new Error('Falta decir a quién avisar: en la hoja, Torre de control › A quién avisar.');
   const h = hora_(); if (!aunqueSeaNoche && (h < DE_DIA[0] || h >= DE_DIA[1])) return '';
-  const w = Nucleo.semanaActual(d, hoy_()), { nuevos, cierran } = Nucleo.avisosPorEnviar(d, w), desde = prop_('PROPUESTAS_AVISADAS'), corte = ahora_();
+  const w = Nucleo.semanaActual(d, hoy_()), { nuevos, cierran } = Nucleo.avisosPorEnviar(d, w, avisosDeExtras_(d, w)), desde = prop_('PROPUESTAS_AVISADAS'), corte = ahora_();
   const propuestas = Object.values(d.propuestas).filter(p => p.estado === 'pendiente' && p.quien === 'Torre' && String(p.cuando) > desde);
   const dichas = propJson_('RESPUESTAS_AVISADAS', []), respuestas = Object.values(d.mensajes).filter(m => m.estado === 'respuesta' && !dichas.includes(m.id)).map(m => ({ id: m.id, sev: 'critica', titulo: `${m.de || 'Alguien'} contestó la petición ${m.peticion}`, detalle: String(m.texto).slice(0, 200) }));
   const marcar = () => {
@@ -281,7 +287,10 @@ function correrCiclo_(opciones) {
   try {
     if (prop_('SIN_CORREO') !== 'si') paso('correo', recogerCorreo_);
     if (prop_('SLACK_LLAVE') && prop_('SLACK_CANAL')) paso('slack', recogerSlack_);
-    for (const f of fuentesDeExtras_()) paso(`propia: ${f.nombre}`, () => llegaron_(guardarMensajes_((f.leer() || []).map(x => ({ canal: Motor.llano(f.nombre).slice(0, 20), externo: x.id, de: x.de, asunto: x.asunto, texto: x.texto, cuando: x.cuando })))));
+    const mias = fuentesDeExtras_(), s = MEM.salud || (MEM.salud = propJson_('ESTADO', {}));
+    // Una fuente que ya no existe no se queda dando la alarma
+    if ((s.extras || {}).bien !== false) for (const k of Object.keys(s)) if (k.startsWith('propia: ') && !mias.some(f => `propia: ${f.nombre}` === k)) delete s[k];
+    for (const f of mias) paso(`propia: ${f.nombre}`, () => { const { bien, nota } = Nucleo.mensajesPropios(f.nombre, f.leer()); return [llegaron_(guardarMensajes_(bien)), nota].filter(Boolean).join(' '); });
     if (propJson_('JIRA', null)) paso('jira', () => compararYProponer_('jira', 'Jira', leerJira_()));
     if (prop_('TABLA_URL')) paso('tabla', () => compararYProponer_('tabla', 'la hoja de trabajo', leerHojaTrabajo_()));
     paso('lectura', () => leerPendientes_(ini));

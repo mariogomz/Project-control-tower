@@ -1,5 +1,12 @@
 // ---------- Arranque en Google: habla con el servidor, recuerda en qué parte de la página estás y pone las palabras de esta versión
 const INICIO = /*INICIO*/null || { rol: 'equipo', k: '', vista: '', url: '' };
+// Las tarjetas del equipo (Tarjetas.html). Si no se pueden leer, la torre sigue y dice qué pasó y en qué renglón.
+const PROPIAS = {
+  fallas: [], dentro: false, renglon: 0,
+  abre(pila) { this.dentro = true; this.renglon = +(/:(\d+):\d+\)?\s*$/.exec(String(pila).trim()) || [])[1] || 0; },
+  cierra() { this.dentro = false; },
+};
+addEventListener('error', e => { if (PROPIAS.dentro && e.message) PROPIAS.fallas.push({ dice: e.message.replace(/^Uncaught\s+/, ''), renglon: PROPIAS.renglon && e.lineno >= PROPIAS.renglon ? e.lineno - PROPIAS.renglon + 1 : 0 }); });
 const Servidor = {
   // Toda petición al servidor pasa por aquí. Si Google no contesta en 90 segundos, se dice.
   pedir(que, mas = {}, alTardar = 'Google tardó demasiado en contestar. Recarga la página y revisa si quedó.') {

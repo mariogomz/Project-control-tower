@@ -1080,15 +1080,25 @@ const Nucleo = (() => {
   // ---------- 7. Lo que sale: avisos, resumen de la semana y datos que faltan
   const GRAVE = { atencion: 1, critica: 2 };
   // Avisa una vez por asunto. Vuelve a avisar solo si empeora o si se había resuelto y regresa.
-  function avisosPorEnviar(d, w) {
-    const e = Motor.conHistoria(d, w), previos = d.avisos || {}, nuevos = [], cierran = [];
-    const vivos = new Set(e.alertas.map(a => a.clave));
-    for (const a of e.alertas) {
+  // Los avisos que inventa el equipo (avisosPropios_ en Fuentes.gs) siguen la misma regla que los de la torre.
+  const avisosPropios = x => lista(x).filter(a => a && limpio(a.titulo)).map(a => ({ clave: `propio-${Motor.llano(String(a.clave || a.titulo)).replace(/[^a-z0-9]+/g, '-').slice(0, 60)}`, titulo: limpio(a.titulo), detalle: limpio(a.detalle), sev: a.sev === 'critica' ? 'critica' : 'atencion' }));
+  // Lo que devuelve una fuente propia: un renglón malo se salta y se dice; los demás entran.
+  function mensajesPropios(nombre, x) {
+    if (!Array.isArray(x)) throw new Error('leer() debe devolver una lista entre corchetes: [ { id, texto, de, asunto, cuando } ]');
+    const canal = Motor.llano(nombre).slice(0, 20), bien = [], mal = [];
+    x.forEach((m, i) => { const t = m && typeof m === 'object' ? m.texto : null; if (vacio(t) || !String(t).trim()) mal.push(i + 1); else bien.push({ canal, externo: vacio(m.id) ? '' : String(m.id), de: String(m.de ?? ''), asunto: String(m.asunto ?? ''), texto: String(t), cuando: m.cuando }); });
+    return { bien, nota: mal.length ? `${mal.length === 1 ? `Se saltó el renglón ${mal[0]}: no trae` : `Se saltaron ${mal.length} renglones (${mal.slice(0, 5).join(', ')}${mal.length > 5 ? '…' : ''}): no traen`} «texto».` : '' };
+  }
+  // propios = null quiere decir que las reglas del equipo fallaron: lo que ya avisaron se queda como estaba.
+  function avisosPorEnviar(d, w, propios = []) {
+    const e = Motor.conHistoria(d, w), previos = d.avisos || {}, nuevos = [], cierran = [], alertas = [...e.alertas, ...avisosPropios(propios || [])];
+    const vivos = new Set(alertas.map(a => a.clave));
+    for (const a of alertas) {
       if (a.decision) continue;
       const p = previos[a.clave];
       if (!p || p.estado === 'resuelto' || GRAVE[a.sev] > (GRAVE[p.sev] || 0)) nuevos.push(a);
     }
-    for (const p of lista(previos)) if (p.estado === 'activo' && !vivos.has(p.clave)) cierran.push(p);
+    for (const p of lista(previos)) if (p.estado === 'activo' && !vivos.has(p.clave) && !(propios === null && String(p.clave).startsWith('propio-'))) cierran.push(p);
     return { e, nuevos, cierran };
   }
   // une frases sin repetir puntos ni decir dos veces lo mismo
@@ -1181,7 +1191,7 @@ ${enTexto(h)}`;
   // lo que puede ver quien patrocina con su enlace: sin mensajes, propuestas ni historial
   const paraEnlacePatrocinador = d => ({ ...d, mensajes: {}, propuestas: {}, historial: {}, avisos: {}, permisos: {} });
 
-  return { correoConfirmacion, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, datosQueFaltan, hechosDeLaSemana, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
+  return { correoConfirmacion, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, mensajesPropios, datosQueFaltan, hechosDeLaSemana, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
 })();
 
 // ==================== La hoja como base de datos
@@ -1679,7 +1689,13 @@ function recogerSlack_() {
   if (m.length) ponerProp_('SLACK_DESDE', m[m.length - 1].externo);
   return llegaron_(n);
 }
-const fuentesDeExtras_ = () => { try { return typeof fuentesPropias_ === 'function' ? fuentesPropias_() || [] : []; } catch (e) { salud_('extras', false, `Fuentes.gs falló: ${e.message}`); return []; } };
+// Lo que escribe el equipo en Fuentes.gs. Un error ahí se dice en la torre y no detiene lo demás.
+const llamarPropia_ = (cual, que, hacer) => {
+  try { const x = hacer() || []; if (!Array.isArray(x)) throw new Error('debe devolver una lista entre corchetes: [ … ]'); if (((MEM.salud || propJson_('ESTADO', {}))[cual] || {}).bien === false) salud_(cual, true, 'Funciona otra vez.'); return x; }
+  catch (e) { salud_(cual, false, `En Fuentes.gs, ${que} falló: ${e.message}`); return null; }
+};
+const fuentesDeExtras_ = () => typeof fuentesPropias_ === 'function' ? (llamarPropia_('extras', 'fuentesPropias_', fuentesPropias_) || []).filter(f => f && f.nombre && typeof f.leer === 'function') : [];
+const avisosDeExtras_ = (d, w) => typeof avisosPropios_ === 'function' ? llamarPropia_('reglas', 'avisosPropios_', () => avisosPropios_(d, Motor.conHistoria(d, w), w)) : [];
 
 // ---------- tablas de trabajo: Jira, otra hoja de Google o una tabla que manda Power Automate
 function leerJira_() {
@@ -1782,7 +1798,7 @@ function avisar_({ aunqueSeaNoche = false } = {}) {
   if (!d.ficha.proyecto) return '';
   if (!canales.length) throw new Error('Falta decir a quién avisar: en la hoja, Torre de control › A quién avisar.');
   const h = hora_(); if (!aunqueSeaNoche && (h < DE_DIA[0] || h >= DE_DIA[1])) return '';
-  const w = Nucleo.semanaActual(d, hoy_()), { nuevos, cierran } = Nucleo.avisosPorEnviar(d, w), desde = prop_('PROPUESTAS_AVISADAS'), corte = ahora_();
+  const w = Nucleo.semanaActual(d, hoy_()), { nuevos, cierran } = Nucleo.avisosPorEnviar(d, w, avisosDeExtras_(d, w)), desde = prop_('PROPUESTAS_AVISADAS'), corte = ahora_();
   const propuestas = Object.values(d.propuestas).filter(p => p.estado === 'pendiente' && p.quien === 'Torre' && String(p.cuando) > desde);
   const dichas = propJson_('RESPUESTAS_AVISADAS', []), respuestas = Object.values(d.mensajes).filter(m => m.estado === 'respuesta' && !dichas.includes(m.id)).map(m => ({ id: m.id, sev: 'critica', titulo: `${m.de || 'Alguien'} contestó la petición ${m.peticion}`, detalle: String(m.texto).slice(0, 200) }));
   const marcar = () => {
@@ -1831,7 +1847,10 @@ function correrCiclo_(opciones) {
   try {
     if (prop_('SIN_CORREO') !== 'si') paso('correo', recogerCorreo_);
     if (prop_('SLACK_LLAVE') && prop_('SLACK_CANAL')) paso('slack', recogerSlack_);
-    for (const f of fuentesDeExtras_()) paso(`propia: ${f.nombre}`, () => llegaron_(guardarMensajes_((f.leer() || []).map(x => ({ canal: Motor.llano(f.nombre).slice(0, 20), externo: x.id, de: x.de, asunto: x.asunto, texto: x.texto, cuando: x.cuando })))));
+    const mias = fuentesDeExtras_(), s = MEM.salud || (MEM.salud = propJson_('ESTADO', {}));
+    // Una fuente que ya no existe no se queda dando la alarma
+    if ((s.extras || {}).bien !== false) for (const k of Object.keys(s)) if (k.startsWith('propia: ') && !mias.some(f => `propia: ${f.nombre}` === k)) delete s[k];
+    for (const f of mias) paso(`propia: ${f.nombre}`, () => { const { bien, nota } = Nucleo.mensajesPropios(f.nombre, f.leer()); return [llegaron_(guardarMensajes_(bien)), nota].filter(Boolean).join(' '); });
     if (propJson_('JIRA', null)) paso('jira', () => compararYProponer_('jira', 'Jira', leerJira_()));
     if (prop_('TABLA_URL')) paso('tabla', () => compararYProponer_('tabla', 'la hoja de trabajo', leerHojaTrabajo_()));
     paso('lectura', () => leerPendientes_(ini));
@@ -1898,6 +1917,8 @@ function doGet(e) {
   const inicio = JSON.stringify({ rol, k: p.k, vista: String(p.v || '').replace(/[^a-z]/g, ''), url: prop_('URL') }).replace(/</g, '\\u003c');
   let html = HtmlService.createHtmlOutputFromFile('Pagina').getContent().replace('/*INICIO*/null', () => inicio), extras = '';
   try { extras = HtmlService.createHtmlOutputFromFile('Tarjetas').getContent(); } catch (x) { /* no hay tarjetas propias */ }
+  // La página vigila este tramo: si algo de Tarjetas.html no se puede leer, lo dice con el renglón.
+  if (extras) extras = `<script>PROPIAS.abre(new Error().stack);</script>${extras}<script>PROPIAS.cierra();</script>`;
   return pagina_(html.replace('<!--EXTRAS-->', () => extras));
 }
 // Otras herramientas (Power Automate, un formulario, Zapier) entran por aquí con la clave de entrada.
@@ -1935,7 +1956,7 @@ function api(entrada) {
   } catch (e) { console.warn(e && e.stack); try { guardarSalud_(); } catch (x) { /* nada */ } return JSON.stringify({ error: (e && e.message) || 'Algo falló.', ...(e && e.tipo && { tipo: e.tipo }), ...(e && e.limite && { codigo: 'rate_limited' }) }); }
 }
 // Lo que no está funcionando, en frases que alguien del equipo pueda atender
-const NOMBRE_FUENTE = { ia: 'La IA', correo: 'El correo', avisos: 'Los avisos', teams: 'Teams', tabla: 'La hoja de trabajo', jira: 'Jira', slack: 'Slack', entrada: 'La puerta para otras herramientas' };
+const NOMBRE_FUENTE = { ia: 'La IA', correo: 'El correo', avisos: 'Los avisos', teams: 'Teams', tabla: 'La hoja de trabajo', jira: 'Jira', slack: 'Slack', entrada: 'La puerta para otras herramientas', extras: 'Tus fuentes, en Fuentes.gs', reglas: 'Tus reglas de aviso, en Fuentes.gs' };
 function rotas_() {
   const s = propJson_('ESTADO', {});
   return [...Object.keys(s).filter(k => s[k].bien === false && encendida_(k)).map(k => ({ que: NOMBRE_FUENTE[k] || k.replace(/^propia: /, ''), por: s[k].error || 'No contesta.', donde: 'conexiones' })),
@@ -2004,7 +2025,8 @@ function encendida_(k) {
 }
 function conexiones_() {
   const s = MEM.salud || propJson_('ESTADO', {}), de = (id, nombre, para, falta) => ({ id, nombre, para, encendida: encendida_(id), falta, ...(s[id] || {}) });
-  const propias = fuentesDeExtras_().map(f => de(`propia: ${f.nombre}`, f.nombre, 'Fuente propia, en Fuentes.gs', ''));
+  // La página corre la versión publicada y el reloj corre lo último guardado: una fuente nueva se ve aquí aunque falte publicar.
+  const propias = [...new Set([...fuentesDeExtras_().map(f => f.nombre), ...Object.keys(s).filter(k => k.startsWith('propia: ')).map(k => k.slice(8))])].map(n => de(`propia: ${n}`, n, 'Fuente propia, en Fuentes.gs', ''));
   let relojes = []; try { relojes = ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction()); } catch (e) { /* sin permiso */ }
   const sueltas = Object.entries(interno_('memoria_tabla', {}) || {}).flatMap(([canal, m]) => (m.sueltas || []).map(x => ({ canal, ...(typeof x === 'string' ? { hito: x } : x) })));
   return {
@@ -2037,6 +2059,7 @@ function probar_(cual) {
   if (cual === 'entrada') return 'Se prueba desde la otra herramienta: manda un mensaje a la dirección de la puerta.';
   const f = fuentesDeExtras_().find(x => `propia: ${x.nombre}` === cual);
   if (f) return intenta(() => `${f.nombre} contestó con ${(f.leer() || []).length} mensajes.`);
+  if (String(cual).startsWith('propia: ')) throw new Error('Esa fuente ya corre sola cada 5 minutos. Para probarla desde aquí, publica una versión nueva del código.');
   throw new Error('No hay una prueba para eso.');
 }
 
@@ -2082,7 +2105,7 @@ function preparar_() {
   ScriptApp.newTrigger('pedirDatos').timeBased().onWeekDay(ScriptApp.WeekDay.THURSDAY).atHour(9).create();
   nuevaRevision_();
 }
-function menuPreparar() { menu_(() => { preparar_(); return 'Lista. La torre ya revisa sola cada cinco minutos.\n\nSigue: 2. Llave de la IA. Después publica la página, como dice la guía.'; }); }
+function menuPreparar() { menu_(() => { revisarArchivos_(); preparar_(); return 'Lista. La torre ya revisa sola cada cinco minutos.\n\nSigue: 2. Llave de la IA. Después publica la página, como dice la guía.'; }); }
 function menuLlave() { menu_(ui => {
   const k = preguntar_(ui, 'Llave de la IA', 'Crea una llave en aistudio.google.com/apikey y pégala aquí. Queda guardada fuera de las celdas. Si dejas esto vacío, se borra la que hay.');
   if (k === null) return '';

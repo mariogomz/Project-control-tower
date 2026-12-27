@@ -49,4 +49,17 @@ const antes = api('abrir').datos, uno = Object.values;
 // 10. guardar encima de algo que otra persona borró no se pierde en silencio
 { const id = uno(api('abrir').datos.riesgos)[0].id, x = api('abrir').datos.riesgos[id]; ok(api('guardar', { ops: [{ tipo: 'borrar', col: 'riesgos', id, version: x._v, quien: 'Ana', accion: 'Borró' }] }).ok, 'borrar');
   const r = api('guardar', { ops: [{ tipo: 'guardar', col: 'riesgos', id, version: x._v, obj: { ...x, dueno: 'Luis' }, quien: 'Luis', accion: 'Editó' }] }); ok(r.tipo === 'conflicto', 'guardar sobre lo borrado avisa', r); }
+// 11. lo que escribe el equipo en Fuentes.gs: cada error se dice, nada más se cae y al corregir vuelve
+{ const f = m.archivos || m.e.archivos, real = f['Fuentes.gs'], pon = (a, b = '[]') => { f['Fuentes.gs'] = `function fuentesPropias_() { ${a} }\nfunction avisosPropios_(d, r, w) { ${b.includes('return') ? b : 'return ' + b} }`; m.pasar(6); };
+  const mios = () => uno(api('abrir').datos.avisos).filter(a => a.clave.startsWith('propio-')), correos = q => m.e.enviados.filter(x => (x.texto + x.asunto).includes(q)).length, fuente = "return [{ nombre: 'Junta', leer: () => [{ id: 'j1', texto: 'Se movió la firma.' }, { id: 'j2' }] }]";
+  pon(fuente); let c = api('conexiones').estado.lista.find(x => x.id === 'propia: Junta'); ok(c && c.bien && /renglón 2/.test(c.detalle), 'fuente propia: salta el malo y lo cuenta', c || api('conexiones').estado.lista.map(x => x.id)); ok(uno(api('abrir').datos.mensajes).some(x => /Se movió la firma/.test(x.texto)), 'fuente propia: entra el bueno');
+  pon("return [{ nombre: 'Junta', leer: () => 'hola' }]"); ok(/Junta/.test(JSON.stringify(api('abrir').rotas)), 'leer no devuelve lista: lo dice', api('abrir').rotas);
+  pon('return []'); ok(!/Junta/.test(JSON.stringify(api('abrir').rotas)), 'fuente quitada: deja de alarmar', api('abrir').rotas);
+  pon("throw new Error('se me fue')"); ok(/fuentesPropias_ falló: se me fue/.test(dice()), 'fuentesPropias_ falla: lo dice', dice()); pon('return []'); ok(!/se me fue/.test(dice()), 'al corregir se quita');
+  pon('return []', "[{ titulo: 'Ana carga demasiado', detalle: 'Reparte.', sev: 'atencion' }]"); m.pasar(12); ok(mios().length === 1 && mios()[0].estado === 'activo', 'regla propia: queda activa', mios()); ok(correos('Ana carga demasiado') === 1, 'regla propia: un solo correo', correos('Ana carga demasiado'));
+  const antesB = api('conexiones').estado.bitacora.length; pon('return []', "return d.nada.nada"); m.pasar(12); ok(mios()[0].estado === 'activo', 'la regla falla: el aviso no se cierra solo', mios()); ok(/avisosPropios_ falló/.test(dice()), 'la regla falla: lo dice', dice());
+  ok(api('conexiones').estado.bitacora.filter(b => /avisosPropios_ falló/.test(JSON.stringify(b))).length === 1, 'la regla falla: se apunta una vez, no cada 5 minutos', antesB);
+  pon('return []'); ok(mios()[0].estado === 'resuelto' && !/avisosPropios_/.test(dice()), 'la regla deja de cumplirse: se cierra', mios()); f['Fuentes.gs'] = real; }
+// 12. preparar con un archivo a medias lo dice antes de empezar
+{ const f = m.archivos || m.e.archivos, real = f['Pagina.html']; f['Pagina.html'] = ''; const t = menu('menuPreparar'); ok(/«Pagina» está vacío/.test(t), 'preparar revisa los archivos', t); f['Pagina.html'] = real; }
 console.log(`maltrato: ${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);

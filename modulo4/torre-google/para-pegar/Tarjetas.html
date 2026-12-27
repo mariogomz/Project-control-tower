@@ -1,9 +1,13 @@
 <script>
 // TUS TARJETAS. Este archivo es tuyo: aquí agregas lo que tu proyecto necesita ver y la torre no trae.
-// Si una tarjeta falla, falla solo ella: el resto de la torre sigue funcionando.
+// Si una tarjeta falla al pintarse, falla solo ella. Si este archivo tiene un error de escritura (una coma, un paréntesis),
+// no sale ninguna de tus tarjetas y la torre lo dice en Inicio, con el renglón. El resto de la torre sigue.
+// Para que otra IA te escriba una tarjeta, dale también el texto «Datos para tu IA» de la guía.
+// Después de cambiar este archivo hay que guardar y publicar una versión nueva (guía, «Cuando cambies el código»).
 //
 // Cada tarjeta dice en qué parte sale (vista), su título y cómo se pinta.
 //   vista: 'inicio', 'indicadores', 'riesgos', 'cambios', 'decidir', 'mensajes', 'datos' o 'conexiones'
+//   Con vista: 'patrocinador' sale en la página de tu patrocinador. Ahí d trae menos: sin mensajes, propuestas, historial, avisos ni permisos.
 //   d: los datos del proyecto (d.riesgos, d.hitos, d.indicadores, d.decisiones…)
 //   r: lo que ya calculó la torre (r.indicadores con su color, r.alertas…)
 //   w: la semana que se está viendo
@@ -15,7 +19,7 @@ TARJETAS.push({
   titulo: 'Quién carga más riesgos',
   pintar(d, r, w, h) {
     const carga = {};
-    for (const x of Object.values(d.riesgos)) if (x.estado !== 'cerrado') carga[x.dueno || 'Sin responsable'] = (carga[x.dueno || 'Sin responsable'] || 0) + 1;
+    for (const x of Object.values(d.riesgos)) if (x.estado !== 'mitigado') carga[x.dueno || 'Sin responsable'] = (carga[x.dueno || 'Sin responsable'] || 0) + 1;
     const orden = Object.entries(carga).sort((a, b) => b[1] - a[1]);
     if (!orden.length) return null;
     return h('ul', { class: 'lista' }, orden.map(([quien, n]) => h('li', {}, h('b', {}, String(n)), h('div', {}, quien))));

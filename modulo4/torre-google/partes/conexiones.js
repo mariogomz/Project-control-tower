@@ -115,11 +115,23 @@ ENTORNO.contestar = p => {
 };
 
 // ---------- tarjetas propias de esta versión
+const problemasPropios = () => ENTORNO.rol !== 'equipo' ? [] : [
+  ...PROPIAS.fallas.map(f => ({ que: 'Tarjetas.html', por: `No se pudo leer${f.renglon ? `, cerca del renglón ${f.renglon}` : ''}: «${f.dice}». Las tarjetas de ese archivo no salen; el resto de la torre funciona. Pega este mensaje y tu archivo en tu chat de IA, corrige, guarda y publica una versión nueva.` })),
+  ...TARJETAS.filter(t => !t || !VISTAS.some(([v]) => v === t.vista) && t.vista !== 'patrocinador' || typeof t.pintar !== 'function').map(t => ({ que: t?.titulo || 'Una tarjeta sin título', por: !t || typeof t.pintar !== 'function' ? 'Le falta la función pintar(d, r, w, h).' : `Dice vista: '${t.vista ?? ''}', y esa parte no existe. Usa una de estas: ${VISTAS.map(([v]) => v).join(', ')} o patrocinador.` })),
+];
+// Lo que avisan las reglas del equipo (avisosPropios_ en Fuentes.gs)
 TARJETAS.push({
-  vista: 'inicio', titulo: 'Algo necesita arreglo',
+  vista: 'inicio', arriba: true, titulo: 'Algo necesita arreglo',
   pintar(d, r, w, h) {
-    const x = Almacen.extra.rotas || []; if (!x.length) return null;
+    const x = [...problemasPropios(), ...(Almacen.extra.rotas || [])]; if (!x.length) return null;
     return h('ul', { class: 'lista' }, x.map(y => h('li', {}, marca('ambar', y.que), h('div', {}, y.por), y.donde === 'conexiones' ? boton('Ver conexiones', () => ir('conexiones'), 'chico') : null)));
+  },
+});
+TARJETAS.push({
+  vista: 'inicio', titulo: 'Avisos de tus reglas',
+  pintar(d, r, w, h) {
+    const x = M.lista(d.avisos).filter(a => a.estado === 'activo' && String(a.clave).startsWith('propio-')); if (!x.length) return null;
+    return h('ul', { class: 'lista' }, x.map(a => h('li', {}, marca(a.sev === 'critica' ? 'rojo' : 'ambar', a.sev === 'critica' ? 'Urge' : 'Atención'), h('div', {}, a.titulo))));
   },
 });
 const Pegado = { texto: '', tabla: null, plan: null, error: '', pisar: false };
@@ -137,7 +149,7 @@ async function guardarPegado() {
   Object.assign(Pegado, { texto: '', tabla: null, plan: null, pisar: false }); pintar();
 }
 TARJETAS.push({
-  vista: 'datos', titulo: 'Pegar una tabla de Excel',
+  vista: 'datos', arriba: true, titulo: 'Pegar una tabla de Excel',
   pintar(d, r, w, h) {
     const p = Pegado.plan, area = h('textarea', { id: 'pegar-tabla', rows: 6, 'aria-label': 'Tabla copiada de Excel', placeholder: 'Selecciona la tabla en Excel con sus títulos, copia y pega aquí.', oninput: e => { Pegado.texto = e.target.value; } }); area.value = Pegado.texto;
     return h('div', {}, h('p', { class: 'tenue' }, 'Sirve para tu backlog, tu lista de riesgos o tus mediciones. Ves lo que va a entrar antes de guardar.'), area,

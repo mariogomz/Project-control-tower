@@ -429,15 +429,25 @@ const Nucleo = (() => {
   // ---------- 7. Lo que sale: avisos, resumen de la semana y datos que faltan
   const GRAVE = { atencion: 1, critica: 2 };
   // Avisa una vez por asunto. Vuelve a avisar solo si empeora o si se había resuelto y regresa.
-  function avisosPorEnviar(d, w) {
-    const e = Motor.conHistoria(d, w), previos = d.avisos || {}, nuevos = [], cierran = [];
-    const vivos = new Set(e.alertas.map(a => a.clave));
-    for (const a of e.alertas) {
+  // Los avisos que inventa el equipo (avisosPropios_ en Fuentes.gs) siguen la misma regla que los de la torre.
+  const avisosPropios = x => lista(x).filter(a => a && limpio(a.titulo)).map(a => ({ clave: `propio-${Motor.llano(String(a.clave || a.titulo)).replace(/[^a-z0-9]+/g, '-').slice(0, 60)}`, titulo: limpio(a.titulo), detalle: limpio(a.detalle), sev: a.sev === 'critica' ? 'critica' : 'atencion' }));
+  // Lo que devuelve una fuente propia: un renglón malo se salta y se dice; los demás entran.
+  function mensajesPropios(nombre, x) {
+    if (!Array.isArray(x)) throw new Error('leer() debe devolver una lista entre corchetes: [ { id, texto, de, asunto, cuando } ]');
+    const canal = Motor.llano(nombre).slice(0, 20), bien = [], mal = [];
+    x.forEach((m, i) => { const t = m && typeof m === 'object' ? m.texto : null; if (vacio(t) || !String(t).trim()) mal.push(i + 1); else bien.push({ canal, externo: vacio(m.id) ? '' : String(m.id), de: String(m.de ?? ''), asunto: String(m.asunto ?? ''), texto: String(t), cuando: m.cuando }); });
+    return { bien, nota: mal.length ? `${mal.length === 1 ? `Se saltó el renglón ${mal[0]}: no trae` : `Se saltaron ${mal.length} renglones (${mal.slice(0, 5).join(', ')}${mal.length > 5 ? '…' : ''}): no traen`} «texto».` : '' };
+  }
+  // propios = null quiere decir que las reglas del equipo fallaron: lo que ya avisaron se queda como estaba.
+  function avisosPorEnviar(d, w, propios = []) {
+    const e = Motor.conHistoria(d, w), previos = d.avisos || {}, nuevos = [], cierran = [], alertas = [...e.alertas, ...avisosPropios(propios || [])];
+    const vivos = new Set(alertas.map(a => a.clave));
+    for (const a of alertas) {
       if (a.decision) continue;
       const p = previos[a.clave];
       if (!p || p.estado === 'resuelto' || GRAVE[a.sev] > (GRAVE[p.sev] || 0)) nuevos.push(a);
     }
-    for (const p of lista(previos)) if (p.estado === 'activo' && !vivos.has(p.clave)) cierran.push(p);
+    for (const p of lista(previos)) if (p.estado === 'activo' && !vivos.has(p.clave) && !(propios === null && String(p.clave).startsWith('propio-'))) cierran.push(p);
     return { e, nuevos, cierran };
   }
   // une frases sin repetir puntos ni decir dos veces lo mismo
@@ -530,5 +540,5 @@ ${enTexto(h)}`;
   // lo que puede ver quien patrocina con su enlace: sin mensajes, propuestas ni historial
   const paraEnlacePatrocinador = d => ({ ...d, mensajes: {}, propuestas: {}, historial: {}, avisos: {}, permisos: {} });
 
-  return { correoConfirmacion, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, datosQueFaltan, hechosDeLaSemana, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
+  return { correoConfirmacion, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, mensajesPropios, datosQueFaltan, hechosDeLaSemana, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
 })();
