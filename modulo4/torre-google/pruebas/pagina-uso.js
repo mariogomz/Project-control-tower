@@ -38,6 +38,8 @@ module.exports = async ({ que, f, g, op, abrir, foto, jefe, equipo, p, menu, cie
   que('ve la petición', /¿Quién paga la bodega/.test(tj), tj); que('sin botones para cambiar', !/Aprobar|Registrar|Conexiones|Pedir una decisión/.test(tj), tj);
   const [gt, ft] = await abrir(equipo, 390); await ft.locator('main h1, main h2').first().waitFor(); await foto(gt, '10-telefono'); que('en el teléfono no se desborda', await ft.locator('html').evaluate(x => x.scrollWidth <= x.clientWidth + 1));
 
+  await require('./pagina-decidir.js')({ que, f, g, op, abrir, foto, jefe, c, main, texto, espera, correos, llega });
+
   // ---------- una tarjeta y una fuente propias
   await op('guardarArchivo', { n: 'Tarjetas.html', texto: lee('Tarjetas.html').replace('</script>', "TARJETAS.push({ vista: 'inicio', titulo: 'Costo por siniestro avisado', pintar: (d, r, w, h) => h('p', {}, 'Son $129 cada uno') });\nTARJETAS.push({ vista: 'inicio', titulo: 'Tarjeta rota', pintar() { throw new Error('ups'); } });\n</script>") });
   await op('guardarArchivo', { n: 'Fuentes.gs', texto: "function fuentesPropias_() { return [{ nombre: 'Notas', leer: () => [{ id: 'n1', texto: 'En la junta: el proveedor sube su tarifa otra vez.', de: 'Junta', asunto: 'Notas de la junta' }] }]; }" });

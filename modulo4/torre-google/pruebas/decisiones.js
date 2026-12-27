@@ -37,4 +37,24 @@ const riesgo = uno(d.riesgos).find(x => x.estado === 'abierto') || uno(d.riesgos
 contesta = () => JSON.stringify([{ tipo: 'riesgo_estado', objetivo: riesgo.id, datos: { estado: 'materializado' }, cita: 'ya nos pasó con tres cuentas', motivo: 'ocurrió' }]);
 m.llega({ de: 'luis@x.mx', asunto: 'Aviso', texto: 'Les cuento que ya nos pasó con tres cuentas.' }); m.pasar(11); c = JSON.stringify(cartas().slice(n));
 ok(c.includes(String(riesgo.riesgo).slice(0, 25)), 'el correo nombra el riesgo', c.slice(0, 700)); ok(!/\. : /.test(c), 'sin puntos sueltos');
+
+// quién contestó, qué pasa si contesta después y qué pasa si la decisión se corrige
+contesta = () => '[]'; const resp = id => uno(abrir().mensajes).filter(x => x.estado === 'respuesta' && x.peticion === id);
+ok(resp('Q9').map(x => x.remite).sort().join() === 'desconocida,pedida', 'distingue a quien se le preguntó de quien nadie registró', resp('Q9').map(x => x.remite)); ok(/Ojo: no escribió Director/.test(avisos), 'y el aviso al equipo lo dice', avisos.slice(0, 900));
+n = cartas().length; m.llega({ de: 'dir@ejemplo.mx', asunto: 'Re: [Torre] Registramos tu decisión: ' + obj.pido, texto: 'Me arrepiento: mejor sigan igual.' }); m.pasar(11);
+ok(resp('Q9').length === 3 && /arrepiento/.test(JSON.stringify(resp('Q9'))), 'contestar el acuse queda junto a la petición', resp('Q9').length); ok(/ya estaba registrada/.test(JSON.stringify(cartas().slice(n))), 'el equipo se entera de que llegó tarde', cartas().slice(n).map(x => x.texto)); ok(abrir().decisiones.D9.decision === 'Contratar a una persona más', 'y nada cambia solo');
+const cambia = (col, id, mas) => { const { _v, id: _, ...o } = abrir()[col][id]; return api('guardar', { ops: [{ tipo: 'guardar', col, id, version: _v, obj: { ...o, ...mas }, quien: 'Ana', accion: 'corrigió' }] }); };
+n = cartas().length; r = cambia('decisiones', 'D9', { decision: 'Seguir igual', cita_correo: 'Me arrepiento: mejor sigan igual.' }); ok(r.ok, 'corregir la decisión', r); m.pasar(11);
+c = cartas().slice(n).filter(x => /Se corrigió tu decisión/.test(x.asunto)); ok(c.length === 1 && /dir@ejemplo\.mx/.test(JSON.stringify(c)) && /Antes decía: «Contratar a una persona más»/.test(c[0].texto) && /Ahora dice: «Seguir igual»/.test(c[0].texto), 'quien decidió recibe la corrección con el antes y el ahora', cartas().slice(n).map(x => x.asunto));
+n = cartas().length; m.pasar(30); ok(!cartas().slice(n).some(x => /Se corrigió/.test(x.asunto)), 'la corrección no se repite');
+r = api('enviarPeticion', { id: 'Q9' }); ok(/ya está contestada/.test(r.error), 'una petición contestada no se vuelve a mandar', r);
+const tarde = resp('Q9').find(x => /arrepiento/.test(x.texto)); r = api('olvidar', { id: tarde.id }); ok(r.ok !== false && !r.error && !/Me arrepiento/.test(JSON.stringify(abrir())), 'olvidar el correo borra también lo que se copió a la decisión', r);
+
+// pasarla a otra persona
+api('guardarContactos', { equipo: 'ana@ejemplo.mx', patrocinador: 'dir@ejemplo.mx', lista: [{ nombre: 'Luis Prado', correo: 'luis@ejemplo.mx' }] });
+api('guardar', { ops: [{ tipo: 'crear', col: 'peticiones', id: 'Q10', obj: { ...obj, pido: '¿Pagamos el turno extra?', refs: ['dinero'] }, quien: 'Ana', accion: 'pidió' }] }); api('enviarPeticion', { id: 'Q10' }); ok(/Techo: /.test(cartas().at(-1).texto), 'si es de dinero, el correo trae el dinero', cartas().at(-1).texto);
+cambia('peticiones', 'Q10', { a_quien: 'Luis Prado', enviada: null, pasada: [{ de: 'Director', a: 'Luis Prado', semana: 8, cuando: new Date(m.ahora || Date.parse('2027-01-21')).toISOString(), hasta: 'Hasta 40,000' }] });
+n = cartas().length; r = api('enviarPeticion', { id: 'Q10' }); ok(r.ok && /luis@ejemplo\.mx/.test(JSON.stringify(cartas().slice(n))) && abrir().peticiones.Q10.estado === 'abierta' && abrir().peticiones.Q10.pasada[0].a === 'Luis Prado', 'le llega a la nueva persona y sigue abierta', [r, cartas().slice(n)]);
+m.pasar(6); m.llega({ de: 'dir@ejemplo.mx', asunto: cartas().slice(n)[0]?.asunto || '', texto: 'B' }); m.llega({ de: 'luis@ejemplo.mx', asunto: cartas().slice(n)[0]?.asunto || '', texto: 'A' }); m.pasar(11);
+ok(resp('Q10').find(x => x.texto.includes('A'))?.remite === 'pedida' && resp('Q10').find(x => /\bB\b/.test(x.texto))?.remite === 'otra', 'ahora la que vale es la suya', resp('Q10').map(x => [x.remite, x.texto]));
 console.log(`${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);

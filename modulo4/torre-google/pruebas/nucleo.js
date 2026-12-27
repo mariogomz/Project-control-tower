@@ -120,4 +120,29 @@ con('la semana actual y el correo de la semana', () => {
   const q = copia(faro), r = N.importar(q, N.reconocerTabla(N.leerTabla('Riesgo\tProbabilidad\tImpacto\nSe cae el proveedor\tMedia\tAlto')), 6), dudas = JSON.stringify(r.dudas || r); si('las dos palabras del riesgo se dicen', /probabilidad «Media» e impacto «Alto»/.test(dudas), dudas);
 });
 con('huella', () => { const r = faro.riesgos.R1 || Object.values(faro.riesgos)[0]; es('la huella no depende del orden', N.huella('riesgos', r), N.huella('riesgos', Object.fromEntries(Object.entries(r).reverse()))); si('cambia si cambia el dato', N.huella('riesgos', r) !== N.huella('riesgos', { ...r, riesgo: 'otro' })); });
+con('decidir: lo que dice una respuesta', () => {
+  const op = 'Seguir igual\nContratar a una persona\nParar';
+  es('letra sola', N.letraDe('B', op), 'B'); es('con palabras', N.letraDe('Va la B, pero solo si TI me entrega antes la cotización.', op), 'B'); es('opción entre comillas', N.letraDe('Me quedo con la opción C. Gracias', op), 'C');
+  si('una pregunta no trae letra', !N.letraDe('El director pide saber de quién sale el dinero.', op)); si('«a más tardar» no es la A', !N.letraDe('Les contesto a más tardar el jueves.', op)); si('una letra que no existe', !N.letraDe('Elijo la F', op));
+  const c = N.condicionDe('Va la B, pero solo si TI me entrega antes la cotización firmada del proveedor. La quiero a más tardar el 8 de enero de 2027. Saludos.', '2026-12-20T10:00:00Z');
+  si('ve la condición', /cotización firmada/.test(c?.frase), JSON.stringify(c)); es('y su fecha', c?.fecha, '2027-01-08');
+  for (const f of ['De acuerdo, siempre que no suba el costo.', 'Autorizado, sujeto a que legal lo revise.', 'Sí, con la condición de que Ana lo lleve.']) si('condición: ' + f, N.condicionDe(f, '2027-01-20T10:00:00Z'));
+  si('sin condición', !N.condicionDe('Elijo B, adelante.', '2027-01-20T10:00:00Z'));
+});
+con('decidir: lo que llega después', () => {
+  const d = copia(faro); d.peticiones = { Q1: { id: 'Q1', semana: 7, pido: '¿Contratamos a una persona más?', a_quien: 'Director', opciones: 'No\nSí', estado: 'decidida', decision: 'D1', respuesta: 'B', semana_cierre: 8, enviada: '2027-03-01T10:00:00Z', confirmada: '2027-03-02T10:00:00Z' }, Q2: { id: 'Q2', semana: 8, pido: '¿Movemos la fecha del piloto con cuentas grandes?', a_quien: 'Director', opciones: 'No\nSí', estado: 'abierta', enviada: '2027-03-01T10:00:00Z' } };
+  d.decisiones = { D1: { id: 'D1', semana: 8, decision: 'Contratar a una persona más', decide: 'Director' } };
+  d.mensajes = { M1: { id: 'M1', estado: 'respuesta', peticion: 'Q1', cuando: '2027-03-01T12:00:00Z', texto: 'B', remite: 'pedida' } };
+  es('lo que llegó antes no está en disputa', N.tardias(d, d.peticiones.Q1).length, 0);
+  d.mensajes.M2 = { id: 'M2', estado: 'respuesta', peticion: 'Q1', cuando: '2027-03-03T12:00:00Z', texto: 'Me arrepiento, no contraten.', remite: 'pedida' };
+  es('lo que llegó después, sí', N.tardias(d, d.peticiones.Q1).map(m => m.id), ['M2']);
+  const v = N.paraEnlacePatrocinador ? JSON.stringify(N.paraEnlacePatrocinador(d, 8)) : ''; si('quien patrocina ve la disputa', /"disputa":"Me arrepiento/.test(v), v.slice(0, 300));
+  d.peticiones.Q1.vistas = ['M1', 'M2']; es('«ya la vi» la quita', N.tardias(d, d.peticiones.Q1).length, 0);
+  es('se arrepiente en un correo nuevo', N.esRespuesta(d, { patrocina: true, asunto: 'Sobre contratar a una persona', texto: 'Me arrepiento: no contratamos a la persona más, cancelen.' })?.peticion, 'Q1');
+  d.mensajes.M3 = { id: 'M3', estado: 'respuesta', peticion: 'Q2', cuando: '2027-03-03T12:00:00Z', texto: 'Sí.' }; const w = JSON.stringify(N.paraEnlacePatrocinador(d, 8)); si('quien contestó ve que llegó', /"recibida":"2027-03-03/.test(w)); si('sin el correo de nadie', !/"(remite|vistas|confirmado|cita_correo)"/.test(w), w.slice(0, 300));
+  const p = d.peticiones.Q1; p.confirmado = N.loConfirmado(d, p); si('sin cambios no hay corrección', !N.seCorrigio(d, p));
+  d.decisiones.D1.decision = 'No contratar'; d.decisiones.D1.condicion = 'si baja el volumen'; d.decisiones.D1.condicion_quien = 'Ana'; d.decisiones.D1.condicion_fecha = '2027-03-19';
+  si('con cambios, sí', N.seCorrigio(d, p)); const k = N.correoCorreccion(d, p, 'https://x'); si('dice el antes y el ahora', /Se corrigió/.test(k.asunto) && /Antes decía: «Contratar a una persona más»/.test(k.texto) && /Ahora dice: «No contratar»/.test(k.texto) && /Le toca a Ana/.test(k.texto) && /19 de marzo de 2027/.test(k.texto), k.texto);
+  const q = N.correoPeticion(d, { ...d.peticiones.Q2, refs: ['dinero'] }, 'https://x'); si('si se pide por dinero, cita el dinero', /Techo: /.test(q.texto), q.texto);
+});
 console.log(`${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);

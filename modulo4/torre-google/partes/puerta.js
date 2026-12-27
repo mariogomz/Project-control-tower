@@ -74,11 +74,13 @@ function olvidar_(id, quien) {
     const d = datos_({ fresca: true }), m = d.mensajes[id];
     if (!m) throw new Error('Ese mensaje ya no está en la torre.');
     const ps = Object.values(d.propuestas).filter(p => p.mensaje === id), citas = new Set(ps.map(p => p.cita).filter(Boolean)), NADA = 'Texto borrado', ops = [], quedan = [];
-    const limpia = o => o && citas.has(o.cita) ? { ...o, cita: NADA } : o;
+    const suCita = Nucleo.citaDe(m), suya = o => !!o?.cita_correo && !!suCita && o.cita_correo === suCita, sinSuya = o => suya(o) ? { ...o, cita_correo: NADA } : o;
+    const limpia = o => sinSuya(o && citas.has(o.cita) ? { ...o, cita: NADA } : o);
     ops.push({ tipo: 'guardar', col: 'mensajes', id, obj: { id, cuando: m.cuando, canal: m.canal, semana: m.semana, peticion: m.peticion, estado: 'olvidado', asunto: 'Mensaje olvidado', texto: '', de: '', direccion: '', detalle: `${quien} borró lo que decía.`, propuestas: 0, intentos: m.intentos } });
     for (const p of ps) ops.push(p.estado === 'pendiente' ? { tipo: 'borrar', col: 'propuestas', id: p.id } : { tipo: 'guardar', col: 'propuestas', id: p.id, obj: { ...p, cita: NADA, motivo: '', pregunta: '', duda: '', datos: {}, fuente: 'Mensaje olvidado' } });
     for (const c of Nucleo.COLS) if (!['ficha', 'mensajes', 'propuestas', 'historial'].includes(c)) for (const x of Object.values(d[c] || {})) if (citas.has(x.cita)) { quedan.push(x.id); ops.push({ tipo: 'guardar', col: c, id: x.id, obj: { ...x, cita: NADA }, callado: true }); }
-    for (const x of Object.values(d.historial)) if (citas.has(x.antes?.cita) || citas.has(x.despues?.cita)) ops.push({ tipo: 'guardar', col: 'historial', id: x.id, obj: { ...x, antes: limpia(x.antes), despues: limpia(x.despues) } });
+    for (const x of Object.values(d.decisiones)) if (suya(x)) { quedan.push(x.id); ops.push({ tipo: 'guardar', col: 'decisiones', id: x.id, obj: limpia(x), callado: true }); }
+    for (const x of Object.values(d.historial)) if (citas.has(x.antes?.cita) || citas.has(x.despues?.cita) || suya(x.antes) || suya(x.despues)) ops.push({ tipo: 'guardar', col: 'historial', id: x.id, obj: { ...x, antes: limpia(x.antes), despues: limpia(x.despues) } });
     guardar_(ops);
     apuntar_([{ quien, accion: 'Olvidó un mensaje', origen: 'persona', coleccion: 'mensajes', objetivo: id, antes: null, despues: null }]);
     return `Olvidado.${quedan.length ? ` Lo que ya habían aprobado sigue en la torre: ${quedan.join(', ')}. Revísalo y bórralo aparte si hace falta.` : ''}${m.canal === 'correo' ? ' El correo original sigue en el buzón.' : ''}`;
@@ -125,6 +127,7 @@ const OPERACIONES_ = {
     const d = datos_(), x = d.peticiones[p.id]; if (!x) throw new Error('Esa petición ya no está.');
     const para = correoDe_(x.a_quien) || prop_('CORREO_PATROCINADOR');
     if (!para) throw new Error(`La torre no tiene el correo de ${x.a_quien || 'quien patrocina'}. Escríbelo en Conexiones › Quién recibe qué.`);
+    if (x.estado !== 'abierta') throw new Error('Esa petición ya está contestada.');
     const { _v, ...limpia } = x;
     mandarCorreo_(para, Nucleo.correoPeticion(d, x, enlace_('CLAVE_PATROCINADOR')));
     guardar_([{ tipo: 'guardar', col: 'peticiones', id: p.id, version: _v || 0, quien: String(p.quien || 'Alguien').slice(0, 60), accion: 'Envió la petición por correo', obj: { ...limpia, enviada: ahora_() } }]);

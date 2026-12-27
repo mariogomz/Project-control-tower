@@ -80,6 +80,8 @@ function conocidos_() {
   return sale;
 }
 const patrocina_ = direccion => !!direccion && correosDe_(prop_('CORREO_PATROCINADOR') || '').map(x => x.toLowerCase()).includes(direccion);
+// ¿Escribió la persona a quien se le preguntó, otra conocida o una dirección que nadie registró?
+const remite_ = (p, m) => { const suyo = correoDe_(p.a_quien); return (suyo ? [suyo.toLowerCase()] : correosDe_(prop_('CORREO_PATROCINADOR') || '').map(x => x.toLowerCase())).includes(m.direccion) ? 'pedida' : m.ojo ? 'desconocida' : 'otra'; };
 function guardarMensajes_(lista) {
   if (!lista.length) return 0;
   return conCandado_(() => {
@@ -183,7 +185,8 @@ function leerMensaje_(id, { forzar = false, quien = '' } = {}) {
     // lo primero es que el texto con datos de salud no se quede guardado ni salga de aquí
     const salud = Motor.salud(`${m.asunto || ''}\n${m.de || ''}\n${m.texto}`, d), r = Nucleo.esRespuesta(d, { ...m, patrocina: patrocina_(m.direccion) });
     const tapado = salud ? { texto: '', asunto: 'Asunto oculto', ...(Motor.salud(m.de || '', d) && { de: '' }) } : {}, aviso = salud ? `Parece traer datos de salud de una persona. La torre no guardó el texto ni lo mandó a la IA.${m.canal === 'correo' ? ' Ábrelo en el correo de la torre.' : ''}` : '';
-    if (r) { cierra({ estado: 'respuesta', peticion: r.peticion, ...tapado, detalle: `${nota}${r.peticion ? 'Contesta algo que le pediste. Regístralo en «¿Quién decide?».' : 'Es de quien patrocina. Léelo: la torre no supo a qué petición contesta.'} ${aviso}`.trim() }); return { estado: 'respuesta', propuestas: 0 }; }
+    const remite = r && r.peticion ? remite_(d.peticiones[r.peticion], m) : '';
+    if (r) { cierra({ estado: 'respuesta', peticion: r.peticion, ...(remite && { remite }), ...tapado, detalle: `${nota}${r.peticion ? 'Contesta algo que le pediste. Regístralo en «¿Quién decide?».' : 'Es de quien patrocina. Léelo: la torre no supo a qué petición contesta.'} ${aviso}`.trim() }); return { estado: 'respuesta', propuestas: 0 }; }
     if (salud) { cierra({ estado: 'detenido', ...tapado, detalle: `${nota}${aviso}` }); return { estado: 'detenido', propuestas: 0 }; }
   } else if (!m.texto) {
     // se pidió leer uno detenido: se trae otra vez del correo, solo para esta lectura
@@ -247,7 +250,7 @@ function avisar_({ aunqueSeaNoche = false } = {}) {
   const h = hora_(); if (!aunqueSeaNoche && (h < DE_DIA[0] || h >= DE_DIA[1])) return '';
   const w = Nucleo.semanaActual(d, hoy_()), { nuevos, cierran } = Nucleo.avisosPorEnviar(d, w, avisosDeExtras_(d, w)), desde = prop_('PROPUESTAS_AVISADAS'), corte = ahora_();
   const propuestas = Object.values(d.propuestas).filter(p => p.estado === 'pendiente' && p.quien === 'Torre' && String(p.cuando) > desde);
-  const dichas = propJson_('RESPUESTAS_AVISADAS', []), respuestas = Object.values(d.mensajes).filter(m => m.estado === 'respuesta' && !dichas.includes(m.id)).map(m => ({ id: m.id, sev: 'critica', titulo: `${m.de || 'Alguien'} contestó${d.peticiones[m.peticion]?.pido ? `: «${Motor.limpio(d.peticiones[m.peticion].pido).slice(0, 90)}»` : ' una petición'}`, detalle: String(m.texto).slice(0, 200) }));
+  const dichas = propJson_('RESPUESTAS_AVISADAS', []), respuestas = Object.values(d.mensajes).filter(m => m.estado === 'respuesta' && !dichas.includes(m.id)).map(m => ({ id: m.id, sev: 'critica', titulo: `${m.de || 'Alguien'} contestó${d.peticiones[m.peticion]?.pido ? `: «${Motor.limpio(d.peticiones[m.peticion].pido).slice(0, 90)}»` : ' una petición'}`, detalle: `${m.peticion && Nucleo.remiteDe(m) !== 'pedida' ? `Ojo: no escribió ${d.peticiones[m.peticion]?.a_quien || 'la persona a quien se le preguntó'}. ` : ''}${d.peticiones[m.peticion] && d.peticiones[m.peticion].estado !== 'abierta' ? 'La decisión ya estaba registrada. ' : ''}${String(m.texto).slice(0, 200)}` }));
   const conSueltas = Object.values(d.mensajes).filter(m => m.sueltas?.length && !dichas.includes(`s-${m.id}`)), sueltas = conSueltas.flatMap(m => m.sueltas.map(x => `${x.que} (${Nucleo.fuenteDe(m)})`));
   const marcar = () => {
     const ops = [...nuevos.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.clave, obj: { ...(d.avisos[a.clave] || {}), clave: a.clave, sev: a.sev, titulo: a.titulo, semana: w, cuando: corte, estado: 'activo', por: canales.join(', ') } })),
@@ -271,14 +274,14 @@ function avisar_({ aunqueSeaNoche = false } = {}) {
 // A quien decidió por correo le llega lo que quedó registrado. Sale en la vuelta siguiente, así que hay unos minutos para deshacer un error.
 function confirmar_({ aunqueSeaNoche = false } = {}) {
   const h = hora_(); if (!aunqueSeaNoche && (h < DE_DIA[0] || h >= DE_DIA[1])) return '';
-  const d = datos_(), faltan = Object.values(d.peticiones).filter(p => p.enviada && !p.confirmada && p.estado === 'decidida'), a = [];
+  const d = datos_(), faltan = Object.values(d.peticiones).filter(p => p.enviada && p.estado === 'decidida' && (!p.confirmada || Nucleo.seCorrigio(d, p))), a = [], b = [];
   for (const p of faltan) {
     const para = correoDe_(p.a_quien) || prop_('CORREO_PATROCINADOR'); if (!para) continue;
-    const { _v, ...limpia } = p;
-    mandarCorreo_(para, Nucleo.correoConfirmacion(d, p, enlace_('CLAVE_PATROCINADOR')));
-    guardar_([{ tipo: 'guardar', col: 'peticiones', id: p.id, version: _v || 0, quien: 'La torre', accion: 'Confirmó por correo la decisión', obj: { ...limpia, confirmada: ahora_() } }]); a.push(p.a_quien || 'quien patrocina');
+    const { _v, ...limpia } = p, corrige = !!p.confirmada;
+    mandarCorreo_(para, Nucleo[corrige ? 'correoCorreccion' : 'correoConfirmacion'](d, p, enlace_('CLAVE_PATROCINADOR')));
+    guardar_([{ tipo: 'guardar', col: 'peticiones', id: p.id, version: _v || 0, quien: 'La torre', accion: corrige ? 'Avisó por correo que la decisión se corrigió' : 'Confirmó por correo la decisión', obj: { ...limpia, confirmada: ahora_(), confirmado: Nucleo.loConfirmado(d, p) } }]); (corrige ? b : a).push(p.a_quien || 'quien patrocina');
   }
-  return a.length ? `Confirmó por correo lo que quedó registrado a ${a.join(', ')}.` : '';
+  return [a.length && `Confirmó por correo lo que quedó registrado a ${a.join(', ')}.`, b.length && `Avisó por correo una corrección a ${b.join(', ')}.`].filter(Boolean).join(' ');
 }
 
 // ---------- la vuelta completa, cada cinco minutos
