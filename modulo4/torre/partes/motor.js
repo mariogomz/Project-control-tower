@@ -442,7 +442,7 @@ ${texto}
     if (typeof t !== 'string') return Array.isArray(t) ? t : t?.propuestas || [];
     const a = t.indexOf('['), b = t.lastIndexOf(']');
     if (a < 0 || b < a) throw new Error('La respuesta no trae la lista de propuestas.');
-    try { return JSON.parse(t.slice(a, b + 1)); } catch { throw new Error('La respuesta de Claude llegó mal formada. Vuelve a pedirla.'); }
+    try { return JSON.parse(t.slice(a, b + 1)); } catch { throw new Error('La respuesta de la IA llegó mal formada. Vuelve a pedirla.'); }
   }
 
   // ---------- lo que traen del módulo 1: el bloque POS se convierte en registros; lo desconocido queda vacío

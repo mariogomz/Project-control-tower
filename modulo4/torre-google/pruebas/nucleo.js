@@ -1,0 +1,85 @@
+// Prueba el núcleo solo, sin Google: node pruebas/nucleo.js
+const fs = require('fs'), path = require('path'), lee = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const { M, N } = new Function(lee('../torre/partes/motor.js') + lee('partes/nucleo.js') + ';return {M:Motor,N:Nucleo}')();
+const faro = JSON.parse(lee('../torre/ejemplo-faro.json')).datos, copia = x => JSON.parse(JSON.stringify(x));
+let bien = 0, mal = 0;
+const es = (que, sale, espera = true) => { const a = JSON.stringify(sale), b = JSON.stringify(espera); if (a === b) bien++; else { mal++; console.log('FALLA', que, '\n   sale  ', a?.slice(0, 400), '\n   espera', b?.slice(0, 400)); } };
+const si = (que, v, nota) => { if (v) bien++; else { mal++; console.log('FALLA', que, nota ? '\n   ' + String(nota).slice(0, 600) : ''); } };
+const con = (que, f) => { try { f(); } catch (e) { mal++; console.log('FALLA', que, e.stack.split('\n').slice(0, 3).join(' | ')); } };
+
+con('celdas', () => {
+  for (const col of N.COLS) for (const [id, o] of Object.entries(col === 'ficha' ? { principal: faro.ficha } : faro[col] || {})) for (const [k, v] of Object.entries(o)) {
+    if (k[0] === '_' || M.vacio(v) || (Array.isArray(v) && !v.length)) continue;
+    es(`${col}.${id}.${k} va y vuelve`, N.leerCampo(col, k, N.escribirCampo(col, k, v)), v);
+  }
+  es('un número escrito en la hoja con coma', N.leerCampo('mediciones', 'valor', '38,5'), 38.5);
+  es('un número de verdad', N.leerCampo('mediciones', 'valor', 38), 38);
+  es('una fecha de verdad', N.leerCampo('ficha', 'inicio', new Date(2027, 0, 18)), '2027-01-18');
+  si('una fórmula escrita en un mensaje no se ejecuta', !String(N.escribirCampo('riesgos', 'riesgo', '=IMPORTXML("x")')).startsWith('='));
+  es('y vuelve igual', N.leerCampo('riesgos', 'riesgo', N.escribirCampo('riesgos', 'riesgo', '=1+1')), '=1+1');
+});
+con('correos', () => {
+  const m = N.limpiarCorreo({ asunto: 'RV: Retraso del mapeo', de: 'Líder <lider@empresa.com>', cuerpo: '---------- Forwarded message ---------\nDe: Ana Ruiz <ana.ruiz@faro.mx>\nEnviado: lunes\nPara: Líder <lider@empresa.com>\nAsunto: Retraso del mapeo\n\nHola:\nEl mapeo se atrasa a la semana 8.\nTel. 55 1234 5678\n\n-- \nAna Ruiz\nGerente' });
+  si('un reenvío conserva lo que dice', /semana 8/.test(m.texto), JSON.stringify(m)); si('quita la firma', !/Gerente/.test(m.texto), m.texto);
+  const o = N.tapar(m.texto); si('tapa correos y teléfonos', !/@|1234 5678/.test(o) && /semana 8/.test(o), o);
+  const r = N.limpiarCorreo({ asunto: 'Re: [Torre] Falta el dato: Llamadas (I1)', de: 'Beto <b@x.com>', cuerpo: '42%\n\nEl jue, 4 feb 2027 a las 9:00, Torre (<t@x.com>) escribió:\n> Falta el dato\n> Meta 40%' });
+  es('una respuesta solo trae lo nuevo', M.limpio(r.texto).replace(/.*42%/, '42%'), '42%');
+  si('un correo con html', /Se atrasa/.test(N.sinHtml('<div>Hola<br><b>Se atrasa</b></div><style>x{}</style>')) && !/x\{\}/.test(N.sinHtml('<style>x{}</style>a')));
+  si('montos y semanas no se tapan', /1,250,000/.test(N.tapar('Cuesta 1,250,000 pesos en la semana 12')), N.tapar('Cuesta 1,250,000 pesos en la semana 12'));
+  si('una clave con fecha no se tapa', /2027-01-18/.test(N.tapar('El 2027-01-18 entregan')), N.tapar('El 2027-01-18 entregan'));
+});
+con('respuesta directa', () => {
+  const ind = Object.values(faro.indicadores)[0], falta = N.datosQueFaltan(faro, 6), c = N.correoDatos(falta, 6, 'https://x/exec');
+  si('pide un dato en la semana 6', falta.length === 1, JSON.stringify(falta).slice(0, 200));
+  const x = N.respuestaDirecta(faro, { asunto: 'Re: ' + c.asunto, texto: '82' });
+  si('contestar con un número crea una propuesta', x?.propuestas?.length === 1, c.asunto + ' → ' + JSON.stringify(x));
+  si('la propuesta pasa la misma revisión', M.revisarPropuesta(x.propuestas[0], faro, x.texto, 6).length === 0, JSON.stringify(M.revisarPropuesta(x.propuestas[0], faro, x.texto, 6)));
+  const todos = N.correoDatos(Object.values(faro.indicadores).slice(0, 3), 6, 'https://x'), y = N.respuestaDirecta(faro, { asunto: 'RE: ' + todos.asunto, texto: Object.values(faro.indicadores).slice(0, 3).map((i, n) => `${i.nombre}: ${n + 10}`).join('\n') });
+  es('tres renglones, tres propuestas', y?.propuestas?.map(p => p.datos.valor), ['10', '11', '12']);
+  es('una plática normal no es respuesta directa', N.respuestaDirecta(faro, { asunto: 'Junta', texto: '82' }), null);
+  const z = N.respuestaDirecta(faro, { asunto: 'Re: ' + c.asunto, texto: 'No lo tengo todavía, Julia lo manda el lunes' });
+  es('si contesta otra cosa, la lee la IA', z === null || !z.propuestas.length, true);
+});
+con('IA', () => {
+  const g = (t, mas) => JSON.stringify({ candidates: [{ content: { parts: [{ text: t }] }, finishReason: 'STOP', ...mas }] });
+  es('lee la respuesta', N.leerIA(200, g('[1]')), '[1]');
+  const e = (s, c) => { try { N.leerIA(s, c); return 'nada'; } catch (x) { return x; } };
+  si('sin cuota se reintenta', e(429, '{"error":{"message":"quota"}}').limite === true); si('ocupado se reintenta', e(503, '{}').reintentar === true);
+  si('modelo que no existe', e(404, '{}').modelo === true); si('llave mala', e(400, '{"error":{"message":"API key not valid. Please pass a valid API key."}}').llave === true); si('cortada', e(200, g('[{', { finishReason: 'MAX_TOKENS' })) instanceof Error); si('bloqueada', e(200, '{"promptFeedback":{"blockReason":"SAFETY"}}') instanceof Error); si('no es JSON', e(502, '<html>') instanceof Error);
+  const ms = N.elegirModelos({ models: ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-embedding'].map(n => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) }); es('prefiere el flash estable más nuevo', ms[0], 'gemini-3.8-flash'); si('y guarda repuestos', ms.length > 1, ms.join());
+  const p = N.pedirIA({ modelo: 'm', texto: 'hola', llave: 'k' }); si('la llave va en la cabecera, no en la dirección', !p.url.includes('k=') && p.cabeceras['x-goog-api-key'] === 'k'); si('el cuerpo es JSON', JSON.parse(p.cuerpo).contents);
+});
+con('tablas', () => {
+  const t = N.leerTabla('Ítem\tValor\tEsfuerzo\tMoSCoW\tDueño\tCriterio de hecho\tEstado\tSemana\n"Mapa de\nprocesos"\t5\t2\tDebe\tJulia\tFirmado\tTerminado\t3\nPiloto\t4\t3\tDebería\tTomás\t30 casos\tEn proceso\t6');
+  es('celdas con salto de línea', t.length, 3); const r = N.reconocerTabla(t); es('reconoce el backlog del Módulo 3', r?.tipo, 'entregas');
+  const v = Object.fromEntries(N.COLS.map(c => [c, {}])); v.ficha = { id: 'principal', inicio: '2027-01-18', semanas: 12 };
+  const i = N.importar(v, r, 4); es('importa las dos', i.ordenes.filter(o => o.col === 'hitos').length, 2); si('con su dueño y criterio', /Julia/.test(JSON.stringify(i.ordenes)) && /Firmado/.test(JSON.stringify(i.ordenes)), JSON.stringify(i).slice(0, 500));
+  const d = copia(v); for (const o of i.ordenes) d[o.col][o.id || o.obj.id] = { ...o.obj, id: o.id || o.obj.id };
+  es('importar otra vez no duplica', N.importar(d, r, 4).ordenes.filter(o => o.col === 'hitos' && !d.hitos[o.id]).length, 0);
+  const c0 = N.compararTabla(d, r, null, 4), t2 = N.reconocerTabla(N.leerTabla('Ítem\tEstado\nMapa de procesos\tTerminado\nPiloto\tBloqueado')), c1 = N.compararTabla(d, t2, c0.memoria, 5);
+  es('una tarea que se bloquea crea una propuesta', c1.propuestas.map(x => [x.p.tipo, x.p.datos.estado]), [['avance', 'bloqueado']]);
+  es('que pasa la revisión', M.revisarPropuesta(c1.propuestas[0].p, d, c1.propuestas[0].texto, 5), []);
+  es('y no se repite si nada cambia', N.compararTabla(d, t2, c1.memoria, 5).propuestas.length, 0);
+  es('riesgos', N.reconocerTabla(N.leerTabla('Riesgo,Probabilidad,Impacto,Dueño\nSe va el proveedor,3,5,Ana'))?.tipo, 'riesgos');
+  es('una tabla rara no se adivina', N.reconocerTabla(N.leerTabla('Foo,Bar\n1,2')), null);
+  es('punto y coma', N.leerTabla('a;b\n1,5;2').length, 2); es('fecha en día/mes', N.fechaIso('18/01/2027'), '2027-01-18');
+});
+con('conectores', () => {
+  const j = N.Conector.jira.pedir({ sitio: 'equipo.atlassian.net', correo: 'a@b.c', llave: 't', proyecto: 'POS' }); si('Jira: https y clave en cabecera', /^https:\/\/equipo\.atlassian\.net\//.test(j.url) && /^Basic /.test(j.cabeceras.Authorization), JSON.stringify(j));
+  es('Jira: clave bien codificada', Buffer.from(j.cabeceras.Authorization.slice(6), 'base64').toString(), 'a@b.c:t');
+  const l = N.Conector.jira.leer(200, JSON.stringify({ issues: [{ key: 'POS-1', fields: { summary: 'Mapeo', status: { name: 'In Progress', statusCategory: { key: 'indeterminate' } }, assignee: { displayName: 'Ana' } } }] })); si('Jira: tarea leída', l.tipo === 'entregas' && l.filas[0].clave_externa === 'POS-1', JSON.stringify(l));
+  const s = N.Conector.slack.leer(200, JSON.stringify({ ok: true, messages: [{ type: 'message', user: 'U1', text: 'El piloto se atrasa', ts: '1800000000.0001' }, { subtype: 'channel_join', text: 'x', ts: '1' }, { bot_id: 'B', text: '[Torre] aviso', ts: '2' }] })); es('Slack: solo mensajes de personas', s.map(x => x.texto), ['El piloto se atrasa']);
+  let er = ''; try { N.Conector.slack.leer(200, '{"ok":false,"error":"not_in_channel"}'); } catch (e) { er = e.message; } si('Slack: error en español', /canal/.test(er), er);
+  let e2 = ''; try { N.Conector.slack.leer(200, '<html>'); } catch (e) { e2 = e.message; } si('Slack: respuesta rara explicada', e2 && !/JSON|token/.test(e2), e2);
+  const w = N.leerEntrada(JSON.stringify({ texto: 'Se cayó el ambiente de pruebas', de: 'Power Automate' }), {}); si('entrada por enlace', /ambiente/.test(JSON.stringify(w)), JSON.stringify(w)); si('Teams trae JSON válido', JSON.parse(N.paraTeams('T', ['a'], 'https://x')).attachments.length === 1); si('Slack trae JSON válido', JSON.parse(N.paraSlack('T', ['a'], 'https://x')).text.includes('T'));
+});
+con('avisos', () => {
+  const d = copia(faro); d.avisos = {}; const a = N.avisosPorEnviar(d, 6); si('la semana 6 tiene avisos', a.nuevos.length > 0);
+  for (const x of a.nuevos) d.avisos[x.clave] = { clave: x.clave, sev: x.sev, estado: 'activo' }; es('un aviso no se manda dos veces', N.avisosPorEnviar(d, 6).nuevos.length, 0);
+  const c = N.correoCiclo(d, 6, { nuevos: a.nuevos, propuestas: [], enlace: 'https://x' }); si('el correo se entiende', /Hay que decidir/.test(c.texto) && !/undefined|null|NaN|\.\./.test(c.texto), c.texto);
+  for (let w = 1; w <= 12; w++) { const h = N.hechosDeLaSemana(faro, w), t = N.enTexto(h) + '\n' + N.entradaFija(h); si(`resumen de la semana ${w} limpio`, !/undefined|NaN|null|[^.]\.\.(?!\.)|\[object/.test(t), (t.match(/.{40}(undefined|NaN|null|\.\.|\[object).{20}/) || [])[0]); }
+  const h = N.hechosDeLaSemana(faro, 6); si('un número inventado se rechaza', !N.revisarResumen('Vamos al 73.4% y faltan 981 casos por revisar esta semana.', h)); si('un resumen fiel pasa', N.revisarResumen(N.entradaFija(h), h), N.entradaFija(h) + '\n' + N.enTexto(h));
+  const p = N.correoPeticion(faro, Object.values(faro.peticiones)[0], 'https://x'); si('la petición lleva opciones', /A\./.test(p.texto) && !/undefined|null/.test(p.texto), p.texto); const pp = N.paraEnlacePatrocinador(faro); es('quien patrocina no ve el historial', Object.keys(pp.historial).length + Object.keys(pp.propuestas).length, 0); si('el correo escapa etiquetas', !/<script>/.test(N.correo({ asunto: 'a', entrada: '<script>' }).html));
+});
+con('huella', () => { const r = faro.riesgos.R1 || Object.values(faro.riesgos)[0]; es('la huella no depende del orden', N.huella('riesgos', r), N.huella('riesgos', Object.fromEntries(Object.entries(r).reverse()))); si('cambia si cambia el dato', N.huella('riesgos', r) !== N.huella('riesgos', { ...r, riesgo: 'otro' })); });
+console.log(`${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);

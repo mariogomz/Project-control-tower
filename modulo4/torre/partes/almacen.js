@@ -121,5 +121,5 @@ const Almacen = (() => {
   }
   // La semana en pantalla viaja en el respaldo: es opcional, uno sin ella también abre.
   const respaldo = semana => ({ formato: 'torre-1', fecha: new Date().toISOString(), ...(Number.isFinite(semana) && { semana }), datos: Object.fromEntries(COLS.map(c => [c, copia(D[c])])) });
-  return { abrir, abrirLocal, guardar, crear, borrar, reemplazar, respaldo, Conflicto, get datos() { return D; }, get modo() { return modo; }, version: (c, id) => enD(c, id)?._v || 0 };
+  return { abrir, abrirLocal, lote: hacer => hacer(), guardar, crear, borrar, reemplazar, respaldo, Conflicto, get datos() { return D; }, get modo() { return modo; }, version: (c, id) => enD(c, id)?._v || 0 };
 })();
