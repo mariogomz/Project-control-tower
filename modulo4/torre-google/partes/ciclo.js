@@ -1,0 +1,276 @@
+// Lo que la torre hace sola: leer lo que llega, proponer, avisar, pedir datos y resumir la semana.
+const DE_DIA = [7, 21];                       // fuera de este horario no manda nada; lo guarda para la mañana
+const POR_VUELTA = 5;                         // mensajes que lee la IA en cada vuelta
+const ahora_ = () => new Date().toISOString();
+const correosDe_ = t => [...new Set(String(t || '').split(/[,;\s]+/).map(x => x.trim()).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)))];
+const cuenta_ = () => prop_('CUENTA') || Session.getEffectiveUser().getEmail();
+const alias_ = () => cuenta_().replace('@', '+torre@');
+const enlace_ = clave => prop_('URL') ? `${prop_('URL')}?k=${prop_(clave || 'CLAVE_EQUIPO')}` : '';
+
+// ---------- salidas a internet
+function viaje_(p) {
+  const { 'Content-Type': tipo, ...cabeceras } = p.cabeceras || {};
+  const r = UrlFetchApp.fetch(p.url, { method: p.metodo || 'get', headers: cabeceras, contentType: tipo || 'application/json', ...(p.cuerpo ? { payload: p.cuerpo } : {}), muteHttpExceptions: true });
+  return { estado: r.getResponseCode(), cuerpo: r.getContentText() };
+}
+function buscarModelos_(llave) {
+  const r = viaje_(Nucleo.pedirModelos(llave));
+  if (r.estado !== 200) Nucleo.leerIA(r.estado, r.cuerpo);
+  const m = Nucleo.elegirModelos(JSON.parse(r.cuerpo));
+  if (!m.length) throw new Error('La llave funciona, pero no da acceso a ningún modelo que la torre sepa usar.');
+  return m;
+}
+function ia_(texto, { json = true } = {}) {
+  const llave = prop_('LLAVE_IA');
+  if (!llave) throw Object.assign(new Error('Falta la llave de la IA. Guárdala en la hoja: Torre de control › Llave de la IA.'), { sinLlave: true });
+  let modelos = prop_('MODELOS').split(',').filter(Boolean), ultimo = null;
+  for (let vuelta = 0; vuelta < 2; vuelta++) {
+    if (!modelos.length) { modelos = buscarModelos_(llave); ponerProp_('MODELOS', modelos.join(',')); }
+    for (const modelo of modelos) {
+      try { const r = viaje_(Nucleo.pedirIA({ modelo, texto, llave, json })), t = Nucleo.leerIA(r.estado, r.cuerpo); salud_('ia', true, `Contestó ${modelo}`, true); return t; }
+      catch (e) { ultimo = e; if (!e.ia || !e.reintentar) { salud_('ia', false, e.message); throw e; } }
+    }
+    if (!ultimo.modelo) break;
+    modelos = [];                                  // el modelo desapareció: se vuelve a preguntar cuáles hay
+  }
+  salud_('ia', false, ultimo.message);
+  throw ultimo;
+}
+
+// ---------- estado de cada conexión
+function salud_(fuente, bien, detalle, callado) {
+  const s = MEM.salud || (MEM.salud = propJson_('ESTADO', {})), a = s[fuente] || {}, d = String(detalle || '').slice(0, 220);
+  s[fuente] = { bien, cuando: ahora_(), exito: bien ? ahora_() : a.exito || '', error: bien ? '' : d, detalle: bien ? d || a.detalle || '' : a.detalle || '' };
+  if (!bien && (a.bien !== false || a.error !== d)) bitacora_(fuente, d, 'error');
+  else if (bien && a.bien === false) bitacora_(fuente, 'Volvió a funcionar.');
+  else if (bien && d && !callado) bitacora_(fuente, d);
+}
+const guardarSalud_ = () => { if (MEM.salud) ponerProp_('ESTADO', JSON.stringify(MEM.salud)); };
+
+// ---------- guardar lo que llega
+function guardarMensajes_(lista) {
+  if (!lista.length) return 0;
+  return conCandado_(() => {
+    const vistos = new Set(interno_('vistos', [])), hay = tabla_('mensajes', { fresca: true }).filas, d = { ficha: datosDe_('ficha') };
+    const nuevos = [];
+    for (const m of lista) {
+      const l = Nucleo.limpiarCorreo({ asunto: m.asunto, de: m.de, cuerpo: m.texto });
+      const texto = Nucleo.tapar(l.texto);
+      if (!texto) continue;
+      const cuando = isNaN(new Date(m.cuando)) || !m.cuando ? ahora_() : new Date(m.cuando).toISOString();
+      const id = `${m.canal}-${m.externo || Nucleo.huella('mensajes', { texto, asunto: l.asunto, cuando: cuando.slice(0, 10) })}`.replace(/\s+/g, '').slice(0, 120);
+      if (vistos.has(id) || hay[id] || nuevos.some(x => x.id === id)) continue;
+      nuevos.push({ id, cuando, canal: m.canal, de: l.de, asunto: Nucleo.tapar(l.asunto), texto, semana: Nucleo.semanaDeFecha(d, hoy_(new Date(cuando)), hoy_()), estado: 'nuevo', propuestas: 0, intentos: 0, detalle: [m.nota, l.cortado ? 'Era muy largo: la torre leyó la primera parte.' : ''].filter(Boolean).join(' ') });
+    }
+    if (!nuevos.length) return 0;
+    guardar_(nuevos.map(obj => ({ tipo: 'crear', col: 'mensajes', id: obj.id, obj })));
+    ponerInterno_('vistos', [...vistos, ...nuevos.map(m => m.id)].slice(-600));
+    return nuevos.length;
+  });
+}
+const datosDe_ = col => { const t = tabla_(col); return col === 'ficha' ? (t.filas.principal ? t.filas.principal.obj : {}) : Object.fromEntries(t.orden.filter(id => t.filas[id]).map(id => [id, t.filas[id].obj])); };
+const llegaron_ = n => n ? `${n === 1 ? 'Llegó 1 mensaje' : `Llegaron ${n} mensajes`}.` : '';
+
+function recogerCorreo_() {
+  const yo = cuenta_().toLowerCase(), alias = alias_(), vistos = interno_('hilos', {}), lista = [];
+  const hilos = GmailApp.search(`(to:${alias} OR deliveredto:${alias} OR label:torre) newer_than:30d`, 0, 40);
+  let cambio = false;
+  for (const h of hilos) {
+    const id = h.getId(), n = h.getMessageCount(), antes = vistos[id] || 0;
+    if (n <= antes) continue;
+    for (const m of h.getMessages().slice(antes)) {
+      const de = m.getFrom(), asunto = m.getSubject() || '';
+      if (m.isDraft()) continue;
+      if (de.toLowerCase().includes(yo) && /^\s*\[Torre\]/.test(asunto)) continue;      // lo que mandó la propia torre
+      const adj = m.getAttachments({ includeInlineImages: false }).length;
+      lista.push({ canal: 'correo', externo: m.getId(), de, asunto, texto: m.getPlainBody(), cuando: m.getDate().toISOString(), nota: adj ? `Trae ${adj === 1 ? 'un archivo adjunto' : `${adj} archivos adjuntos`} que la torre no lee.` : '' });
+    }
+    vistos[id] = n; cambio = true;
+  }
+  const n = guardarMensajes_(lista);
+  if (cambio) ponerInterno_('hilos', Object.fromEntries(Object.entries(vistos).slice(-300)));
+  return llegaron_(n);
+}
+function recogerSlack_() {
+  const r = viaje_(Nucleo.Conector.slack.pedir({ llave: prop_('SLACK_LLAVE'), canal: prop_('SLACK_CANAL'), desde: prop_('SLACK_DESDE') || String(Math.floor(Date.now() / 1000) - 86400) }));
+  const m = Nucleo.Conector.slack.leer(r.estado, r.cuerpo), n = guardarMensajes_(m);
+  if (m.length) ponerProp_('SLACK_DESDE', m[m.length - 1].externo);
+  return llegaron_(n);
+}
+const fuentesDeExtras_ = () => { try { return typeof fuentesPropias_ === 'function' ? fuentesPropias_() || [] : []; } catch (e) { salud_('extras', false, `Extras.gs falló: ${e.message}`); return []; } };
+
+// ---------- tablas de trabajo: Jira, otra hoja de Google o una tabla que manda Power Automate
+function leerJira_() {
+  const c = propJson_('JIRA', null), r = viaje_(Nucleo.Conector.jira.pedir(c));
+  return Nucleo.Conector.jira.leer(r.estado, r.cuerpo);
+}
+function leerHojaTrabajo_() {
+  let h; const url = prop_('TABLA_URL');
+  try { const l = SpreadsheetApp.openByUrl(url), g = (url.match(/[#&?]gid=(\d+)/) || [])[1]; h = (g && l.getSheets().find(x => String(x.getSheetId()) === g)) || l.getSheets()[0]; }
+  catch (e) { throw new Error('La torre no pudo abrir la hoja de trabajo. Revisa el enlace y que la cuenta de la torre tenga acceso.'); }
+  return Nucleo.reconocerTabla(h.getDataRange().getDisplayValues());
+}
+function compararYProponer_(canal, nombre, tabla) {
+  return conCandado_(() => {
+    const d = datos_({ fresca: true }), w = Nucleo.semanaActual(d, hoy_()), todas = interno_('memoria_tabla', {}) || {};
+    const r = Nucleo.compararTabla(d, tabla, todas[canal] ? { filas: todas[canal].filas } : null, w);
+    if (r.problema) throw new Error(r.problema);
+    let hechas = 0;
+    for (let i = 0; i < r.propuestas.length; i += 25) {
+      const tanda = r.propuestas.slice(i, i + 25), cuando = ahora_();
+      const m = { id: `${canal}-${cuando.replace(/\D/g, '')}-${i}`, cuando, canal, de: '', asunto: `Cambios en ${nombre}`, texto: Nucleo.tapar(tanda.map(x => x.texto).join('\n')).slice(0, Nucleo.TOPE_TEXTO), semana: w, estado: 'sin_nada', intentos: 1 };
+      const { buenas, malas } = Nucleo.proponer(d, m, tanda.map(x => ({ ...x.p, cita: Nucleo.tapar(x.p.cita || '') })), w, cuando);
+      if (!buenas.length && !malas.length) continue;
+      guardar_([{ tipo: 'crear', col: 'mensajes', id: m.id, obj: { ...m, propuestas: buenas.length, estado: buenas.length ? 'leido' : 'sin_nada', detalle: malas.map(x => `${x.tipo}: ${x.por}`).join(' ').slice(0, 600) } }, ...buenas.map(p => ({ tipo: 'crear', col: 'propuestas', obj: { ...p, quien: 'Torre' } }))]);
+      buenas.forEach((p, k) => { d.propuestas[`_${i}_${k}`] = p; });
+      hechas += buenas.length;
+    }
+    const sueltas = (r.sueltas || []).slice(0, 60);
+    if (JSON.stringify([r.memoria.filas, sueltas]) !== JSON.stringify([todas[canal]?.filas, todas[canal]?.sueltas])) { todas[canal] = { filas: r.memoria.filas, sueltas }; ponerInterno_('memoria_tabla', todas); }
+    return `${hechas ? `${hechas === 1 ? 'Un cambio' : `${hechas} cambios`} por revisar.` : ''}${tabla.faltan ? ' Solo se leyeron las 100 tareas más recientes.' : ''}`.trim();
+  });
+}
+
+// ---------- leer un mensaje y proponer
+function leerMensaje_(id, { forzar = false } = {}) {
+  const d = datos_(), m = d.mensajes[id];
+  if (!m) throw new Error('Ese mensaje ya no está en la torre.');
+  const w = m.semana === undefined ? Nucleo.semanaActual(d, hoy_()) : m.semana, cierra = (mas, props = []) =>
+    guardar_([{ tipo: 'guardar', col: 'mensajes', id, version: m._v || 0, obj: { ...m, ...mas } }, ...props.map(p => ({ tipo: 'crear', col: 'propuestas', obj: { ...p, quien: 'Torre' } }))]);
+  const nota = m.detalle && /^(Trae|Era muy)/.test(m.detalle) ? `${m.detalle} ` : '';
+  // ¿contesta una petición que mandó la torre?
+  const pet = Object.values(d.peticiones).find(p => p.estado !== 'cerrada' && m.asunto && /\[Torre\] Necesitamos tu decisión:/.test(m.asunto) && m.asunto.includes(String(p.pido || '').replace(/\s+/g, ' ').trim().slice(0, 60)));
+  if (pet && !forzar) { cierra({ estado: 'respuesta', peticion: pet.id, detalle: `${nota}Contesta la petición ${pet.id}. Regístrala en «¿Quién decide?».` }); return { estado: 'respuesta', propuestas: 0 }; }
+  if (!forzar && Motor.delicados(m.texto).length) { cierra({ estado: 'detenido', detalle: `${nota}Parece traer datos de salud de una persona. La torre no lo mandó a la IA.` }); return { estado: 'detenido', propuestas: 0 }; }
+  const directa = Nucleo.respuestaDirecta(d, m);
+  let propuestas, texto = m.texto;
+  if (directa) { propuestas = directa.propuestas; texto = directa.texto; }
+  else {
+    const fuente = Nucleo.fuenteDe(m);
+    let t;
+    try { t = ia_(Motor.instruccionIA(d, `${m.asunto ? `Asunto: ${m.asunto}\n` : ''}${m.texto}`, fuente, w)); propuestas = Motor.leerRespuestaIA(t); }
+    catch (e) {
+      if (e.sinLlave || e.limite || e.llave) { if (m.detalle !== nota + e.message) cierra({ detalle: nota + e.message }); throw e; }     // no cuenta como intento: el mensaje no tiene la culpa
+      const n = (m.intentos || 0) + 1;
+      cierra({ intentos: n, estado: n >= 3 || (e.ia && !e.reintentar) ? 'error' : 'nuevo', detalle: nota + e.message }); throw Object.assign(e, { suave: true });
+    }
+    texto = `${m.asunto ? `Asunto: ${m.asunto}\n` : ''}${m.texto}`;
+  }
+  const { buenas, malas } = Nucleo.proponer(d, { ...m, texto }, propuestas, w, ahora_());
+  cierra({ estado: buenas.length ? 'leido' : 'sin_nada', propuestas: (m.propuestas || 0) + buenas.length, intentos: (m.intentos || 0) + 1,
+    detalle: (nota + (buenas.length ? '' : 'No encontró nada que cambie la torre. ') + (malas.length ? `La torre descartó: ${malas.map(x => `${x.tipo} (${x.por})`).join(' ')}` : '')).trim().slice(0, 900) }, buenas);
+  return { estado: buenas.length ? 'leido' : 'sin_nada', propuestas: buenas.length };
+}
+function leerPendientes_(ini) {
+  const pend = Object.values(datosDe_('mensajes')).filter(m => m.estado === 'nuevo').sort((a, b) => a.cuando < b.cuando ? -1 : 1);
+  let hechos = 0, props = 0;
+  for (const m of pend.slice(0, POR_VUELTA)) {
+    if (Date.now() - ini > 240000) break;
+    try { props += leerMensaje_(m.id).propuestas; hechos++; }
+    catch (e) { if (e.sinLlave || e.limite || e.llave) throw e; if (!e.suave && e.tipo !== 'conflicto') throw e; }
+  }
+  return hechos ? `Leyó ${hechos === 1 ? '1 mensaje' : `${hechos} mensajes`} y propuso ${props === 1 ? '1 cambio' : `${props} cambios`}.` : '';
+}
+
+// ---------- avisar
+function mandarCorreo_(para, c) {
+  const a = correosDe_(para);
+  if (!a.length) throw new Error('Falta decir a quién avisar: en la hoja, Torre de control › A quién avisar.');
+  if (MailApp.getRemainingDailyQuota() < a.length) throw new Error('Google ya no deja mandar más correos hoy desde esta cuenta. Mañana sigue.');
+  MailApp.sendEmail({ to: a.join(','), subject: c.asunto, body: c.texto, htmlBody: c.html, name: 'Torre de control', replyTo: alias_() });
+  return a;
+}
+function publicar_(cual, titulo, renglones, enlace) {
+  const url = prop_(cual === 'teams' ? 'TEAMS_WEBHOOK' : 'SLACK_WEBHOOK'); if (!url) return false;
+  const r = viaje_({ url, metodo: 'post', cabeceras: { 'Content-Type': 'application/json' }, cuerpo: (cual === 'teams' ? Nucleo.paraTeams : Nucleo.paraSlack)(titulo, renglones, enlace) });
+  if (r.estado >= 300) throw new Error(`${cual === 'teams' ? 'Teams' : 'Slack'} no aceptó el aviso (${r.estado}). Revisa que el enlace del canal siga vivo.`);
+  return true;
+}
+function avisar_({ aunqueSeaNoche = false } = {}) {
+  const canales = [prop_('AVISAR_A') && 'correo', prop_('TEAMS_WEBHOOK') && 'teams', prop_('SLACK_WEBHOOK') && 'slack'].filter(Boolean);
+  const d = datos_();
+  if (!d.ficha.proyecto) return '';
+  if (!canales.length) throw new Error('Falta decir a quién avisar: en la hoja, Torre de control › A quién avisar.');
+  const h = hora_(); if (!aunqueSeaNoche && (h < DE_DIA[0] || h >= DE_DIA[1])) return '';
+  const w = Nucleo.semanaActual(d, hoy_()), { nuevos, cierran } = Nucleo.avisosPorEnviar(d, w), desde = prop_('PROPUESTAS_AVISADAS'), corte = ahora_();
+  const propuestas = Object.values(d.propuestas).filter(p => p.estado === 'pendiente' && p.quien === 'Torre' && String(p.cuando) > desde);
+  const respuestas = Object.values(d.mensajes).filter(m => m.estado === 'respuesta' && String(m.cuando) > (prop_('RESPUESTAS_AVISADAS') || '')).map(m => ({ sev: 'critica', titulo: `${m.de || 'Alguien'} contestó la petición ${m.peticion}`, detalle: String(m.texto).slice(0, 200) }));
+  const marcar = () => {
+    const ops = [...nuevos.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.clave, obj: { ...(d.avisos[a.clave] || {}), clave: a.clave, sev: a.sev, titulo: a.titulo, semana: w, cuando: corte, estado: 'activo', por: canales.join(', ') } })),
+      ...cierran.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.id || a.clave, obj: { ...a, estado: 'resuelto', cuando: corte } }))];
+    if (ops.length) guardar_(ops);
+    if (propuestas.length) ponerProp_('PROPUESTAS_AVISADAS', propuestas.map(p => p.cuando).sort().at(-1));
+    if (respuestas.length) ponerProp_('RESPUESTAS_AVISADAS', corte);
+  };
+  if (!nuevos.length && !propuestas.length && !respuestas.length) { if (cierran.length) marcar(); return ''; }
+  const c = Nucleo.correoCiclo(d, w, { nuevos: [...respuestas, ...nuevos], propuestas, enlace: enlace_() }), fallas = [];
+  let salio = 0;
+  for (const canal of canales) {
+    try { if (canal === 'correo') mandarCorreo_(prop_('AVISAR_A'), c); else publicar_(canal, c.asunto.replace(/^\[Torre\]\s*/, ''), [...respuestas, ...nuevos].map(Nucleo.renglonAviso).concat(propuestas.length ? [`${propuestas.length} por revisar en la torre.`] : []).slice(0, 8), enlace_()); salio++; }
+    catch (e) { fallas.push(e.message); }
+  }
+  if (salio) marcar();
+  if (fallas.length) { if (salio) bitacora_('avisos', fallas.join(' '), 'error'); throw new Error(fallas.join(' ')); }
+  return `Avisó: ${c.asunto.replace(/^\[Torre\]\s*/, '')}`;
+}
+
+// ---------- la vuelta completa, cada cinco minutos
+function correrCiclo_(opciones) {
+  const ini = Date.now();
+  const mia = conCandado_(() => { MEM.props = null; if (ini - Number(prop_('OCUPADO') || 0) < 330000) return false; ponerProp_('OCUPADO', ini); ponerProp_('ULTIMO_CICLO', ini); return true; });
+  if (!mia) return { ocupado: true };
+  const hecho = [];
+  const paso = (fuente, hacer) => {
+    if (Date.now() - ini > 240000) return;
+    try { const r = hacer(); salud_(fuente, true, r); if (r) hecho.push(r); }
+    catch (e) { if (!(fuente === 'lectura' && (e.ia || e.sinLlave))) salud_(fuente, false, e.message); else if (e.sinLlave) salud_('ia', false, e.message); hecho.push(e.message); }
+  };
+  try {
+    if (prop_('SIN_CORREO') !== 'si') paso('correo', recogerCorreo_);
+    if (prop_('SLACK_LLAVE') && prop_('SLACK_CANAL')) paso('slack', recogerSlack_);
+    for (const f of fuentesDeExtras_()) paso(`propia: ${f.nombre}`, () => llegaron_(guardarMensajes_((f.leer() || []).map(x => ({ canal: Motor.llano(f.nombre).slice(0, 20), externo: x.id, de: x.de, asunto: x.asunto, texto: x.texto, cuando: x.cuando })))));
+    if (propJson_('JIRA', null)) paso('jira', () => compararYProponer_('jira', 'Jira', leerJira_()));
+    if (prop_('TABLA_URL')) paso('tabla', () => compararYProponer_('tabla', 'la hoja de trabajo', leerHojaTrabajo_()));
+    paso('lectura', () => leerPendientes_(ini));
+    paso('avisos', () => avisar_(opciones || {}));
+  } finally { guardarSalud_(); ponerProp_('OCUPADO', null); }
+  return { hecho };
+}
+// Los relojes. La página no puede abusar de ellos: cada uno se niega si ya corrió hace poco.
+function ciclo() { if (Date.now() - Number(prop_('ULTIMO_CICLO') || 0) < 60000) return; correrCiclo_(); }
+function unaVezAlDia_(cual, dia, hacer) {
+  const toca = conCandado_(() => { MEM.props = null; if (prop_(cual) === hoy_() || Utilities.formatDate(new Date(), zona_(), 'u') !== String(dia)) return false; ponerProp_(cual, hoy_()); return true; });
+  if (!toca) return;
+  try { salud_('avisos', true, hacer()); } catch (e) { salud_('avisos', false, e.message); }
+  guardarSalud_();
+}
+function resumenSemanal() { unaVezAlDia_('DIA_RESUMEN', 1, () => enviarResumen_('equipo')); }
+function pedirDatos() { unaVezAlDia_('DIA_DATOS', 4, pedirDatos_); }
+
+function armarResumen_(para) {
+  const d = datos_(); if (!d.ficha.proyecto) throw new Error('Todavía no hay un proyecto en la torre.');
+  const ayer = new Date(Date.now() - 86400000), w = Nucleo.semanaDeFecha(d, hoy_(ayer), hoy_()), h = Nucleo.hechosDeLaSemana(d, w);
+  let entrada = Nucleo.entradaFija(h), conIA = false;
+  try { const t = Nucleo.revisarResumen(ia_(Nucleo.instruccionResumen(h), { json: false }), h); if (t) { entrada = t; conIA = true; } } catch (e) { /* sin IA sale igual, con los hechos */ }
+  return { ...Nucleo.correoResumen(h, entrada, enlace_(para === 'patrocinador' ? 'CLAVE_PATROCINADOR' : 'CLAVE_EQUIPO')), semana: w, entrada, conIA };
+}
+function enviarResumen_(para) {
+  const c = armarResumen_(para), a = mandarCorreo_(para === 'patrocinador' ? prop_('CORREO_PATROCINADOR') : prop_('AVISAR_A'), c);
+  return `Mandó el resumen de la semana ${c.semana} a ${a.length === 1 ? 'una persona' : `${a.length} personas`}.`;
+}
+// contactos: pestaña opcional con nombre y correo. Sin ella todo va a quien recibe los avisos.
+function correoDe_(nombre) {
+  const h = libro_().getSheetByName('contactos'); if (!h || !nombre || h.getLastRow() < 2) return '';
+  const n = Motor.llano(nombre), f = h.getRange(2, 1, h.getLastRow() - 1, 2).getValues().find(x => { const y = Motor.llano(x[0]); return y && (y === n || n.includes(y) || y.includes(n)); });
+  return f ? correosDe_(f[1])[0] || '' : '';
+}
+function pedirDatos_() {
+  const d = datos_(); if (!d.ficha.proyecto) return '';
+  const w = Nucleo.semanaActual(d, hoy_()), faltan = Nucleo.datosQueFaltan(d, w), por = {};
+  if (!faltan.length) return 'No falta ningún dato esta semana.';
+  for (const i of faltan) { const c = correoDe_(i.dueno) || prop_('AVISAR_A'); (por[c] = por[c] || []).push(i); }
+  let n = 0; const fallas = [];
+  for (const [c, x] of Object.entries(por)) try { n += mandarCorreo_(c, Nucleo.correoDatos(x, w, enlace_())).length; } catch (e) { fallas.push(e.message); }
+  if (fallas.length) throw new Error(fallas[0]);
+  return `Pidió ${faltan.length === 1 ? 'un dato' : `${faltan.length} datos`} a ${n === 1 ? 'una persona' : `${n} personas`}.`;
+}

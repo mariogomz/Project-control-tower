@@ -1,0 +1,247 @@
+// La puerta: la página web, lo que la página puede pedir, lo que mandan otras herramientas y el menú de la hoja.
+const clave_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 24);
+const rolDe_ = k => k && k === prop_('CLAVE_EQUIPO') ? 'equipo' : k && k === prop_('CLAVE_PATROCINADOR') ? 'patrocinador' : '';
+const pagina_ = html => HtmlService.createHtmlOutput(html).setTitle('Torre de control').addMetaTag('viewport', 'width=device-width, initial-scale=1').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+const cartel_ = (titulo, texto) => pagina_(`<!DOCTYPE html><html lang="es"><head><base target="_top"></head><body style="font:18px/1.5 system-ui,sans-serif;max-width:34em;margin:12vh auto;padding:0 1.5em;color:#1f1d2b"><h1 style="font-size:1.6em">${titulo}</h1><p>${texto}</p></body></html>`);
+
+function doGet(e) {
+  MEM = {};
+  const p = (e && e.parameter) || {}, url = ScriptApp.getService().getUrl() || '';
+  if (!prop_('CLAVE_EQUIPO')) return cartel_('Falta preparar la torre', 'Abre la hoja de Google y elige <b>Torre de control › Preparar la torre</b>. Después vuelve a abrir esta página.');
+  if (/\/exec$/.test(url) && url !== prop_('URL')) ponerProp_('URL', url);
+  const rol = rolDe_(p.k);
+  if (!rol) return cartel_('La torre está publicada', 'Este enlace no trae clave, así que no enseña nada. Para entrar, abre la hoja de Google y elige <b>Torre de control › Ver mis enlaces</b>.');
+  const inicio = JSON.stringify({ rol, k: p.k, vista: String(p.v || '').replace(/[^a-z]/g, ''), url: prop_('URL') }).replace(/</g, '\\u003c');
+  let html = HtmlService.createHtmlOutputFromFile('Pagina').getContent().replace('/*INICIO*/null', () => inicio), extras = '';
+  try { extras = HtmlService.createHtmlOutputFromFile('Extras').getContent(); } catch (x) { /* no hay tarjetas propias */ }
+  return pagina_(html.replace('<!--EXTRAS-->', () => extras));
+}
+// Otras herramientas (Power Automate, un formulario, Zapier) entran por aquí con la clave de entrada.
+function doPost(e) {
+  MEM = {};
+  const di = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+  try {
+    const p = (e && e.parameter) || {};
+    if (!p.k || p.k !== prop_('CLAVE_ENTRADA')) return di({ error: 'Falta la clave de entrada o no es la correcta.' });
+    const cuerpo = (e.postData && e.postData.contents) || '';
+    if (cuerpo.length > 400000) return di({ error: 'Es demasiado grande.' });
+    const { k, ...resto } = p, x = Nucleo.leerEntrada(cuerpo, resto);
+    if (!x) return di({ error: 'No llegó ningún texto. Manda {"texto": "…"} o {"filas": […]}.' });
+    let hecho;
+    if ('tabla' in x) { if (!x.tabla) return di({ error: 'No se reconoce la tabla: necesita una columna de tarea y otra de estado.' }); hecho = compararYProponer_('envio', 'la tabla que llegó', x.tabla) || 'Sin cambios.'; }
+    else hecho = llegaron_(guardarMensajes_([x.mensaje])) || 'Ese mensaje ya estaba.';
+    salud_('entrada', true, hecho); guardarSalud_();
+    return di({ ok: true, hecho });
+  } catch (err) { salud_('entrada', false, err.message); guardarSalud_(); return di({ error: err.message }); }
+}
+function onEdit() { try { nuevaRevision_(); } catch (e) { /* sin permisos todavía */ } }
+
+// ---------- lo que la página puede pedir
+const DEL_EQUIPO = ['guardar', 'reemplazar', 'ia', 'conexiones', 'probar', 'leerAhora', 'enviarPeticion', 'leerMensaje', 'resumen'];
+function api(entrada) {
+  MEM = {};
+  try {
+    const p = JSON.parse(entrada), rol = rolDe_(p.k);
+    if (!rol) return JSON.stringify({ error: 'Este enlace ya no sirve. Pide el nuevo a quien cuida la hoja.', tipo: 'enlace' });
+    if (DEL_EQUIPO.includes(p.que) && rol !== 'equipo') return JSON.stringify({ error: 'Con este enlace solo se puede leer.' });
+    if (!OPERACIONES_[p.que]) return JSON.stringify({ error: 'La torre no conoce esa petición.' });
+    const r = OPERACIONES_[p.que](p, rol);
+    guardarSalud_();
+    return JSON.stringify({ ok: true, ...r });
+  } catch (e) { console.warn(e && e.stack); try { guardarSalud_(); } catch (x) { /* nada */ } return JSON.stringify({ error: (e && e.message) || 'Algo falló.', ...(e && e.tipo && { tipo: e.tipo }), ...(e && e.limite && { codigo: 'rate_limited' }) }); }
+}
+function paraPagina_(rol) {
+  const rev = prop_('REVISION'), d = datos_();
+  const s = propJson_('ESTADO', {}), roto = Object.keys(s).filter(k => s[k].bien === false && encendida_(k));
+  return { datos: rol === 'patrocinador' ? Nucleo.paraEnlacePatrocinador(d) : d, revision: rev, hayIA: rol === 'equipo' && !!prop_('LLAVE_IA'), hoy: hoy_(), rotas: rol === 'equipo' ? roto.length : 0 };
+}
+const OPERACIONES_ = {
+  abrir: (p, rol) => paraPagina_(rol),
+  cambios: (p, rol) => p.revision && p.revision === prop_('REVISION') ? { igual: true } : paraPagina_(rol),
+  guardar(p) {
+    const ops = Array.isArray(p.ops) ? p.ops : [];
+    if (!ops.length || ops.length > 400) throw new Error('No hay nada que guardar, o son demasiados cambios juntos.');
+    for (const o of ops) if (!Nucleo.COLS.includes(o.col) || o.col === 'historial' || !['guardar', 'crear', 'borrar'].includes(o.tipo)) throw new Error(`No se puede guardar en «${o.col}».`);
+    const r = guardar_(ops.map(o => ({ tipo: o.tipo, col: o.col, id: o.id, obj: o.obj, version: o.version, quien: String(o.quien || 'Alguien').slice(0, 60), accion: String(o.accion || '').slice(0, 300), origen: o.origen === 'ia' ? 'ia' : 'persona', grupo: o.grupo, callado: false })));
+    return { ...r, revision: prop_('REVISION') };
+  },
+  reemplazar(p) { reemplazar_(p.datos || {}, { quien: String(p.quien || 'Alguien').slice(0, 60), accion: String(p.accion || 'Cambió el proyecto').slice(0, 200) }); MEM = {}; return paraPagina_('equipo'); },
+  ia(p) { const t = String(p.prompt || ''); if (!t || t.length > 60000) throw new Error('Es demasiado texto para leerlo de una vez. Pega una parte.'); return { texto: ia_(t, { json: /JSON/.test(t) }) }; },
+  conexiones: () => ({ estado: conexiones_() }),
+  probar(p) { return { hecho: probar_(p.cual), estado: conexiones_() }; },
+  leerAhora() {
+    if (Date.now() - Number(prop_('ULTIMO_CICLO') || 0) < 15000) return { hecho: ['Acaba de leer. Espera unos segundos.'], estado: conexiones_() };
+    const r = correrCiclo_(); return { hecho: r.ocupado ? ['Ya está leyendo. Espera un momento.'] : r.hecho.length ? r.hecho : ['Leyó todo y no hay nada nuevo.'], estado: conexiones_(), revision: '' };
+  },
+  leerMensaje(p) { const r = leerMensaje_(p.id, { forzar: true }); return { hecho: r.propuestas ? `Propuso ${r.propuestas === 1 ? 'un cambio' : `${r.propuestas} cambios`}.` : 'No encontró nada que cambie la torre.' }; },
+  enviarPeticion(p) {
+    const d = datos_(), x = d.peticiones[p.id]; if (!x) throw new Error('Esa petición ya no está.');
+    const para = correoDe_(x.a_quien) || prop_('CORREO_PATROCINADOR');
+    if (!para) throw new Error(`La torre no tiene el correo de ${x.a_quien || 'quien patrocina'}. Guárdalo en la hoja: Torre de control › A quién avisar.`);
+    const { _v, ...limpia } = x;
+    mandarCorreo_(para, Nucleo.correoPeticion(d, x, enlace_('CLAVE_PATROCINADOR')));
+    guardar_([{ tipo: 'guardar', col: 'peticiones', id: p.id, version: _v || 0, quien: String(p.quien || 'Alguien').slice(0, 60), accion: 'Envió la petición por correo', obj: { ...limpia, enviada: ahora_() } }]);
+    return { hecho: `Se envió a ${x.a_quien || 'quien patrocina'}. Su respuesta llegará a «Mensajes».` };
+  },
+  resumen(p) {
+    const para = p.para === 'patrocinador' ? 'patrocinador' : 'equipo';
+    if (p.enviar) return { hecho: enviarResumen_(para) };
+    const c = armarResumen_(para); return { asunto: c.asunto, texto: c.texto, conIA: c.conIA };
+  },
+};
+
+// ---------- conexiones: qué está encendido, si funciona y cómo se prueba
+function encendida_(k) {
+  return k === 'correo' ? prop_('SIN_CORREO') !== 'si' : k === 'ia' ? !!prop_('LLAVE_IA') : k === 'jira' ? !!prop_('JIRA') : k === 'tabla' ? !!prop_('TABLA_URL') : k === 'slack' ? !!(prop_('SLACK_LLAVE') && prop_('SLACK_CANAL'))
+    : k === 'teams' ? !!prop_('TEAMS_WEBHOOK') : k === 'avisos' ? !!(prop_('AVISAR_A') || prop_('TEAMS_WEBHOOK') || prop_('SLACK_WEBHOOK')) : true;
+}
+function conexiones_() {
+  const s = MEM.salud || propJson_('ESTADO', {}), de = (id, nombre, para, falta) => ({ id, nombre, para, encendida: encendida_(id), falta, ...(s[id] || {}) });
+  const propias = fuentesDeExtras_().map(f => de(`propia: ${f.nombre}`, f.nombre, 'Fuente propia, en Extras.gs', ''));
+  let relojes = []; try { relojes = ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction()); } catch (e) { /* sin permiso */ }
+  const sueltas = Object.entries(interno_('memoria_tabla', {}) || {}).flatMap(([canal, m]) => (m.sueltas || []).map(x => ({ canal, ...(typeof x === 'string' ? { hito: x } : x) })));
+  return {
+    lista: [
+      de('correo', 'Correo que llega', `Reenvía o manda copia a ${alias_()}`, ''),
+      de('ia', 'IA que lee', 'Lee los mensajes y propone. Nunca guarda sola.', 'Torre de control › Llave de la IA'),
+      de('avisos', 'Avisos que salen', [prop_('AVISAR_A') && 'correo', prop_('TEAMS_WEBHOOK') && 'Teams', prop_('SLACK_WEBHOOK') && 'Slack'].filter(Boolean).join(', ') || 'A nadie todavía', 'Torre de control › A quién avisar'),
+      de('tabla', 'Hoja de trabajo', 'Compara las tareas de otra hoja de Google con tu plan', 'Torre de control › Conectar › Hoja de trabajo'),
+      de('jira', 'Jira', 'Compara las tareas de Jira con tu plan', 'Torre de control › Conectar › Jira'),
+      de('slack', 'Slack, lo que llega', 'Lee un canal de Slack', 'Torre de control › Conectar › Leer un canal de Slack'),
+      de('entrada', 'Puerta para otras herramientas', 'Power Automate, formularios o cualquier app que sepa mandar datos', ''), ...propias],
+    relojes: relojes.includes('ciclo'), ultimo: prop_('ULTIMO_CICLO') ? new Date(Number(prop_('ULTIMO_CICLO'))).toISOString() : '',
+    correo: alias_(), entrada: prop_('URL') ? `${prop_('URL')}?k=${prop_('CLAVE_ENTRADA')}` : '', patrocinador: enlace_('CLAVE_PATROCINADOR'), bitacora: ultimasBitacora_(20), sueltas: sueltas.slice(0, 60),
+  };
+}
+function probar_(cual) {
+  const intenta = hacer => { try { const r = hacer(); salud_(cual, true, r); return r; } catch (e) { salud_(cual, false, e.message); throw e; } };
+  if (cual === 'ia') return intenta(() => { const t = ia_('Responde solo con este JSON: {"ok":true}'); if (!/ok/.test(t)) throw new Error('La IA contestó algo inesperado.'); return `La IA contestó. Modelo: ${prop_('MODELOS').split(',')[0]}.`; });
+  if (cual === 'correo') return intenta(() => { GmailApp.search('newer_than:1d', 0, 1); return `La torre puede leer el correo de ${cuenta_()}.`; });
+  if (cual === 'avisos') return intenta(() => {
+    const c = { asunto: '[Torre] Prueba de avisos', texto: 'Si lees esto, los avisos de la torre funcionan.', html: '<p>Si lees esto, los avisos de la torre funcionan.</p>' }, por = [];
+    if (prop_('AVISAR_A')) { mandarCorreo_(prop_('AVISAR_A'), c); por.push('correo'); }
+    for (const x of ['teams', 'slack']) if (publicar_(x, 'Prueba de avisos', [c.texto], enlace_())) por.push(x === 'teams' ? 'Teams' : 'Slack');
+    if (!por.length) throw new Error('Falta decir a quién avisar: en la hoja, Torre de control › A quién avisar.');
+    return `Prueba enviada por ${por.join(', ')}.`;
+  });
+  if (cual === 'jira') return intenta(() => { const t = leerJira_(); return `Jira contestó con ${t.filas.length} tareas.`; });
+  if (cual === 'tabla') return intenta(() => { const t = leerHojaTrabajo_(); if (!t || t.tipo !== 'entregas') throw new Error('La primera fila necesita una columna de tarea y otra de estado.'); return `La hoja de trabajo tiene ${t.filas.length} tareas.`; });
+  if (cual === 'slack') return intenta(() => { const r = viaje_(Nucleo.Conector.slack.pedir({ llave: prop_('SLACK_LLAVE'), canal: prop_('SLACK_CANAL') })); return `Slack contestó con ${Nucleo.Conector.slack.leer(r.estado, r.cuerpo).length} mensajes.`; });
+  if (cual === 'entrada') return 'Se prueba desde la otra herramienta: manda un mensaje a la dirección de la puerta.';
+  const f = fuentesDeExtras_().find(x => `propia: ${x.nombre}` === cual);
+  if (f) return intenta(() => `${f.nombre} contestó con ${(f.leer() || []).length} mensajes.`);
+  throw new Error('No hay una prueba para eso.');
+}
+
+// ---------- menú de la hoja
+function onOpen() {
+  const ui = SpreadsheetApp.getUi();
+  ui.createMenu('Torre de control')
+    .addItem('1. Preparar la torre', 'menuPreparar').addItem('2. Llave de la IA', 'menuLlave').addItem('3. A quién avisar', 'menuAvisar').addItem('4. Ver mis enlaces', 'menuEnlaces').addSeparator()
+    .addSubMenu(ui.createMenu('Conectar').addItem('Hoja de trabajo (otra hoja de Google)', 'menuTabla').addItem('Jira', 'menuJira').addItem('Avisar en un canal de Teams', 'menuTeams').addItem('Avisar en un canal de Slack', 'menuSlackAvisa').addItem('Leer un canal de Slack', 'menuSlackLee').addItem('Apagar o encender la lectura de correo', 'menuCorreo'))
+    .addItem('Leer ahora', 'menuLeer').addItem('Mandar el resumen de la semana', 'menuResumen').addItem('Pedir los datos que faltan', 'menuDatos').addSeparator()
+    .addItem('Revisar todo', 'menuRevisar').addItem('Cambiar los enlaces', 'menuCambiarEnlaces').addToUi();
+}
+// getUi falla fuera de la hoja: por eso nadie puede usar estas funciones desde la página
+function menu_(hacer) {
+  const ui = SpreadsheetApp.getUi(); MEM = {};
+  try { const r = hacer(ui); guardarSalud_(); if (r) ui.alert('Torre de control', r, ui.ButtonSet.OK); }
+  catch (e) { try { guardarSalud_(); } catch (x) { /* nada */ } ui.alert('No se pudo', e.message, ui.ButtonSet.OK); }
+}
+function preguntar_(ui, titulo, texto) {
+  const r = ui.prompt(titulo, texto, ui.ButtonSet.OK_CANCEL);
+  return r.getSelectedButton() === ui.Button.OK ? r.getResponseText().trim() : null;
+}
+function preparar_() {
+  const l = libro_();
+  ponerProp_('HOJA_ID', l.getId()); ponerProp_('CUENTA', Session.getEffectiveUser().getEmail());
+  for (const k of ['CLAVE_EQUIPO', 'CLAVE_PATROCINADOR', 'CLAVE_ENTRADA']) if (!prop_(k)) ponerProp_(k, clave_());
+  if (!prop_('AVISAR_A')) ponerProp_('AVISAR_A', prop_('CUENTA'));
+  if (!prop_('PROPUESTAS_AVISADAS')) ponerProp_('PROPUESTAS_AVISADAS', ahora_());
+  let ini = l.getSheetByName('Inicio');
+  if (!ini) {
+    const vacia = l.getSheets().find(h => h.getLastRow() === 0);
+    ini = vacia ? vacia.setName('Inicio') : l.insertSheet('Inicio', 0);
+    ini.getRange(1, 1, 6, 1).setValues([['Torre de control'], ['Esta hoja guarda los datos de la torre. La página se abre con: Torre de control › Ver mis enlaces.'], ['Puedes corregir una celda aquí: la torre lo nota y lo apunta en el historial.'], ['No cambies los nombres de las pestañas ni la primera fila de cada una.'], ['No borres filas aquí: bórralas en la página, para que quede en el historial.'], ['Si algo se estropea: Archivo › Historial de versiones.']]);
+    ini.getRange(1, 1).setFontSize(18).setFontWeight('bold'); ini.setColumnWidth(1, 760);
+  }
+  for (const c of [...Nucleo.COLS, 'mensajes', 'avisos']) pestana_(c);
+  if (!l.getSheetByName('contactos')) { const h = l.insertSheet('contactos', 1); h.getRange(1, 1, 1, 2).setValues([['nombre', 'correo']]).setFontWeight('bold'); }
+  interna_();
+  const mios = ['ciclo', 'resumenSemanal', 'pedirDatos'];
+  ScriptApp.getProjectTriggers().filter(t => mios.includes(t.getHandlerFunction())).forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('ciclo').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('resumenSemanal').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(8).create();
+  ScriptApp.newTrigger('pedirDatos').timeBased().onWeekDay(ScriptApp.WeekDay.THURSDAY).atHour(9).create();
+  nuevaRevision_();
+}
+function menuPreparar() { menu_(() => { preparar_(); return 'Lista. La torre ya revisa sola cada cinco minutos.\n\nSigue: 2. Llave de la IA. Después publica la página, como dice la guía.'; }); }
+function menuLlave() { menu_(ui => {
+  const k = preguntar_(ui, 'Llave de la IA', 'Crea una llave en aistudio.google.com/apikey y pégala aquí. Queda guardada fuera de las celdas. Si dejas esto vacío, se borra la que hay.');
+  if (k === null) return '';
+  if (!k) { ponerProp_('LLAVE_IA', null); ponerProp_('MODELOS', null); return 'Se borró la llave. La torre sigue avisando, pero ya no lee mensajes.'; }
+  const m = buscarModelos_(k); ponerProp_('LLAVE_IA', k); ponerProp_('MODELOS', m.join(','));
+  const r = probar_('ia'); nuevaRevision_(); return r;
+}); }
+function menuAvisar() { menu_(ui => {
+  const a = preguntar_(ui, 'A quién avisar', `Correos del equipo, separados por comas. Reciben avisos y el resumen del lunes.\nAhora: ${prop_('AVISAR_A') || 'nadie'}. Déjalo vacío para no cambiarlo.`); if (a === null) return '';
+  if (a) { const c = correosDe_(a); if (!c.length) throw new Error('Ahí no hay ningún correo completo.'); ponerProp_('AVISAR_A', c.join(', ')); }
+  const b = preguntar_(ui, 'Quién patrocina', `Correo de quien patrocina. Recibe las peticiones que tú decidas enviar.\nAhora: ${prop_('CORREO_PATROCINADOR') || 'nadie'}. Déjalo vacío para no cambiarlo.`);
+  if (b) { const c = correosDe_(b); if (!c.length) throw new Error('Ese correo no está completo.'); ponerProp_('CORREO_PATROCINADOR', c[0]); }
+  return `Avisos: ${prop_('AVISAR_A')}\nPatrocinio: ${prop_('CORREO_PATROCINADOR') || 'nadie todavía'}\n\n${probar_('avisos')}`;
+}); }
+function menuEnlaces() { menu_(ui => {
+  if (!prop_('CLAVE_EQUIPO')) throw new Error('Primero elige «1. Preparar la torre».');
+  if (!prop_('URL')) {
+    const u = preguntar_(ui, 'Falta la dirección de la página', 'Publica la página (Extensiones › Apps Script › Implementar) y pega aquí la dirección que termina en /exec.'); if (!u) return '';
+    const m = u.match(/^https:\/\/script\.google\.com\/[^\s?#]*\/exec/); if (!m) throw new Error('Esa dirección no termina en /exec. Cópiala de Implementar › Administrar implementaciones.');
+    ponerProp_('URL', m[0]);
+  }
+  const f = (t, d, u) => `<p style="margin:0 0 4px"><b>${t}</b><br>${d}</p><p style="margin:0 0 18px"><a href="${u}" target="_blank">Abrir</a><br><input readonly onclick="this.select()" value="${u}" style="width:100%;padding:8px"></p>`;
+  ui.showModalDialog(HtmlService.createHtmlOutput(`<div style="font:14px/1.5 system-ui,sans-serif">${f('Equipo', 'Puede decidir y cambiar todo. No lo compartas fuera del equipo.', enlace_('CLAVE_EQUIPO'))}${f('Quien patrocina', 'Solo lee.', enlace_('CLAVE_PATROCINADOR'))}${f('Otras herramientas', 'Aquí mandan datos Power Automate y otras apps.', `${prop_('URL')}?k=${prop_('CLAVE_ENTRADA')}`)}<p>Correo de la torre: <b>${alias_()}</b></p></div>`).setWidth(620).setHeight(470), 'Tus enlaces');
+  return '';
+}); }
+function menuCambiarEnlaces() { menu_(ui => {
+  if (ui.alert('Cambiar los enlaces', 'Los enlaces de ahora dejan de servir y hay que repartir los nuevos. ¿Seguimos?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return '';
+  for (const k of ['CLAVE_EQUIPO', 'CLAVE_PATROCINADOR', 'CLAVE_ENTRADA']) ponerProp_(k, clave_());
+  return 'Listo. Los nuevos están en «4. Ver mis enlaces».';
+}); }
+function pideYprueba_(ui, propiedad, titulo, texto, cual, validar) {
+  const v = preguntar_(ui, titulo, `${texto}\nDéjalo vacío para desconectarlo.`); if (v === null) return '';
+  if (!v) { ponerProp_(propiedad, null); return 'Desconectado.'; }
+  if (validar && !validar(v)) throw new Error('Eso no parece la dirección correcta. Cópiala completa y vuelve a intentar.');
+  const antes = prop_(propiedad); ponerProp_(propiedad, v);
+  try { return probar_(cual); } catch (e) { ponerProp_(propiedad, antes); throw e; }
+}
+function menuTabla() { menu_(ui => pideYprueba_(ui, 'TABLA_URL', 'Hoja de trabajo', 'Pega la dirección de la hoja de Google donde el equipo lleva sus tareas. La primera fila debe tener una columna de tarea y otra de estado.', 'tabla', v => /^https:\/\/docs\.google\.com\/spreadsheets\//.test(v))); }
+function menuTeams() { menu_(ui => pideYprueba_(ui, 'TEAMS_WEBHOOK', 'Avisar en Teams', 'En el canal: ··· › Flujos de trabajo › «Publicar en un canal cuando se reciba una solicitud de webhook». Pega aquí la dirección que te da.', 'avisos', v => /^https:\/\//.test(v))); }
+function menuSlackAvisa() { menu_(ui => pideYprueba_(ui, 'SLACK_WEBHOOK', 'Avisar en Slack', 'Pega la dirección del webhook entrante de tu app de Slack.', 'avisos', v => /^https:\/\/hooks\.slack\.com\//.test(v))); }
+function menuSlackLee() { menu_(ui => {
+  const canal = preguntar_(ui, 'Leer un canal de Slack', 'Identificador del canal (empieza con C). Está al final de los detalles del canal. Déjalo vacío para desconectarlo.'); if (canal === null) return '';
+  if (!canal) { ponerProp_('SLACK_CANAL', null); ponerProp_('SLACK_LLAVE', null); return 'Desconectado.'; }
+  const k = preguntar_(ui, 'Llave de Slack', 'Llave de la app de Slack (empieza con xoxb-).'); if (!k) return '';
+  ponerProp_('SLACK_CANAL', canal); ponerProp_('SLACK_LLAVE', k); return probar_('slack');
+}); }
+function menuJira() { menu_(ui => {
+  const sitio = preguntar_(ui, 'Jira · 1 de 4', 'Sitio, por ejemplo: miequipo.atlassian.net. Déjalo vacío para desconectarlo.'); if (sitio === null) return '';
+  if (!sitio) { ponerProp_('JIRA', null); return 'Desconectado.'; }
+  const correo = preguntar_(ui, 'Jira · 2 de 4', 'Correo con el que entras a Jira.'), proyecto = correo && preguntar_(ui, 'Jira · 3 de 4', 'Clave del proyecto: las letras antes del guion en cada tarea, por ejemplo ESL.'), llave = proyecto && preguntar_(ui, 'Jira · 4 de 4', 'Llave de Jira. Se crea en id.atlassian.com › Seguridad › Tokens de API.');
+  if (!llave) return '';
+  const antes = prop_('JIRA'); ponerProp_('JIRA', JSON.stringify({ sitio, correo, llave, proyecto }));
+  try { return probar_('jira'); } catch (e) { ponerProp_('JIRA', antes); throw e; }
+}); }
+function menuCorreo() { menu_(() => { const apagar = prop_('SIN_CORREO') !== 'si'; ponerProp_('SIN_CORREO', apagar ? 'si' : null); return apagar ? 'La torre ya no lee correo.' : `La torre vuelve a leer lo que llegue a ${alias_()}.`; }); }
+function menuLeer() { menu_(() => { const r = correrCiclo_({ aunqueSeaNoche: true }); return r.ocupado ? 'Ya está leyendo. Espera un momento.' : r.hecho.join('\n') || 'Leyó todo y no hay nada nuevo.'; }); }
+function menuResumen() { menu_(() => enviarResumen_('equipo')); }
+function menuDatos() { menu_(() => pedirDatos_() || 'Todavía no hay un proyecto en la torre.'); }
+function revisarTodo_() {
+  const r = [], pon = (que, hacer) => { try { r.push(`✓ ${que}${(x => x ? `: ${x}` : '')(hacer())}`); } catch (e) { r.push(`✗ ${que}: ${e.message}`); } };
+  pon('Reglas de la torre', () => { const p = Motor.autoprueba(JSON.parse(HtmlService.createHtmlOutputFromFile('Pagina').getContent().match(/const EJEMPLO = (\{.*\});/)[1])), mal = p.filter(x => !x.bien); if (mal.length) throw new Error(`${mal.length} de ${p.length} pruebas fallan: ${mal[0].que}`); return `${p.length} pruebas bien`; });
+  pon('Hoja de datos', () => { datos_({ fresca: true }); return ''; });
+  pon('Reloj', () => { const t = ScriptApp.getProjectTriggers().map(x => x.getHandlerFunction()); if (!t.includes('ciclo')) throw new Error('apagado. Elige «1. Preparar la torre»'); return 'cada cinco minutos'; });
+  pon('Página publicada', () => { if (!prop_('URL')) throw new Error('todavía no. Publícala y ábrela una vez'); return ''; });
+  for (const [k, n] of [['ia', 'IA'], ['correo', 'Correo'], ['tabla', 'Hoja de trabajo'], ['jira', 'Jira'], ['slack', 'Leer Slack']]) if (encendida_(k)) pon(n, () => probar_(k)); else r.push(`· ${n}: sin conectar`);
+  r.push(`· Avisos: ${prop_('AVISAR_A') || 'a nadie'}. Quedan ${MailApp.getRemainingDailyQuota()} correos por hoy`);
+  return r.join('\n');
+}
+function menuRevisar() { menu_(() => revisarTodo_()); }
