@@ -14,6 +14,10 @@ module.exports = async ({ que, g, f, base, op, equipo, foto = async () => {} }) 
   que('dice que también pesan las que no vienen en la tabla', await espera(/2 entregas que ya estaban en tu plan también van a pesar 10/)); que('y las cuenta en el botón', await boton('Guardar 4 entregas').count() > 0, await texto()); await foto(g, 'tabla-pesos');
   await guardar(); let h = (await datos()).hitos; que('todas las entregas del plan pesan igual', Object.values(h).length === 4 && Object.values(h).every(x => x.peso === 10), JSON.stringify(h));
 
+  // una fecha de antes del inicio se dice; no se vuelve la semana 1
+  await traer(plan); await pegar(`Tarea\tResponsable\tFecha\nMaqueta\tLuis\t${dia(-200)}`); que('avisa de la fecha anterior al inicio', await espera(/de «Maqueta» es anterior al inicio del proyecto.*No se tomó/)); await foto(g, 'tabla-fecha-temprana');
+  await guardar(); h = (await datos()).hitos; que('y la entrega queda sin semana', Object.values(h).filter(x => x.hito === 'Maqueta').length === 1 && Object.values(h).every(x => x.hito !== 'Maqueta' || !x.semana_plan), JSON.stringify(h));
+
   // la tabla de un vendedor: ningún título se llama como los conoce la torre
   const cab = 'Folio\tCliente\tOportunidad\tVendedor\tEtapa\tMonto MXN\tProbabilidad\tCierre esperado\tÚltimo contacto', renglon = (a, b, e, n) => `${a}\tHotel Sol\t${b}\tLuis\t${e}\t120,000\t60%\t${dia(n)}\t${dia(-3)}`, ventas = [cab, renglon('F-1', 'Renovación anual', 'Ganada', -2), renglon('F-2', 'Equipo nuevo', 'Negociación', 20)].join('\n');
   await traer({}); que('la torre vacía recibe', await espera(/Pegar una tabla/)); await traer(plan); await pegar(ventas);

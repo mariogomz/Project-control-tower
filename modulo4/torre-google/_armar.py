@@ -78,11 +78,11 @@ def guia(textos):
     """La guía con botones para copiar cada archivo: abrir Pagina.html con doble clic la muestra, no deja copiarla."""
     para_ia = leer(AQUI / 'DATOS-PARA-TU-IA.md')
     cuerpo = a_html(leer(AQUI / 'INSTALAR.md'), textos)
-    for de, a in (('<code>PARA-SISTEMAS.md</code>', '<a href="#sistemas">Qué hace la torre con los datos</a>'), ('el texto de <code>DATOS-PARA-TU-IA.md</code> y pídelo.</p>', 'este texto y pídelo.</p>\n<p><button data-copia="DATOS-PARA-TU-IA.md">Copiar el texto para tu IA</button></p>')):
+    for de, a in (('<code>PARA-SISTEMAS.md</code>', '<a href="#sistemas">Qué hace la torre con los datos</a>'), ('En <code>EQUIVALENCIAS.md</code>', 'En <a href="#equivalencias">La misma torre con otras herramientas</a>'), ('el texto de <code>DATOS-PARA-TU-IA.md</code> y pídelo.</p>', 'este texto y pídelo.</p>\n<p><button data-copia="DATOS-PARA-TU-IA.md">Copiar el texto para tu IA</button></p>')):
         assert cuerpo.count(de) == 1, de
         cuerpo = cuerpo.replace(de, a)
     todos = json.dumps({**textos, 'DATOS-PARA-TU-IA.md': para_ia}, ensure_ascii=False).replace('<', '\\u003c')
-    return mia('guia.html').replace('<!--GUIA-->', cuerpo).replace('<!--SISTEMAS-->', a_html(leer(AQUI / 'PARA-SISTEMAS.md'), textos)).replace('/*TEXTOS*/null', todos)
+    return mia('guia.html').replace('<!--GUIA-->', cuerpo).replace('<!--SISTEMAS-->', a_html(leer(AQUI / 'PARA-SISTEMAS.md'), textos)).replace('<!--EQUIVALENCIAS-->', a_html(leer(AQUI / 'EQUIVALENCIAS.md'), textos)).replace('/*TEXTOS*/null', todos)
 
 def main():
     SALE.mkdir(exist_ok=True)
