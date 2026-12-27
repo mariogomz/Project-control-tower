@@ -505,7 +505,7 @@ const Motor = (() => {
     if (p.tipo === 'medicion') { const id = `${w}-${x.indicador}`; return { col, id, antes: mapa[id] || null, despues: { ...mapa[id], id, semana: w, indicador: x.indicador, valor: numero(x.valor).valor, fuente: p.fuente } }; }
     if (p.tipo === 'avance') {
       const id = `${w}-${x.hito}`, previo = lista(mapa).filter(a => a.hito === x.hito && a.semana <= w).sort((a, b) => a.semana - b.semana).at(-1);
-      return { col, id, antes: previo || null, despues: { ...mapa[id], id, semana: w, hito: x.hito, avance: x.estado === 'hecho' ? 100 : numero(x.avance).valor ?? previo?.avance ?? 0, estado: x.estado || previo?.estado || 'en_curso', semana_pronostico: numero(x.semana_pronostico).valor ?? previo?.semana_pronostico ?? null } };
+      return { col, id, antes: previo || null, despues: { ...mapa[id], id, semana: w, hito: x.hito, avance: x.estado === 'hecho' ? 100 : numero(x.avance).valor ?? (previo?.estado === 'hecho' && x.estado ? lista(mapa).filter(a => a.hito === x.hito && a.semana <= w && a.estado !== 'hecho').sort((a, b) => a.semana - b.semana).at(-1)?.avance : previo?.avance) ?? 0, estado: x.estado || previo?.estado || 'en_curso', semana_pronostico: numero(x.semana_pronostico).valor ?? previo?.semana_pronostico ?? null } };
     }
     if (p.tipo === 'gasto') {
       const hoy = mapa[w] || null, ultimo = lista(mapa).filter(g => g.semana <= w && !vacio(g.gastado)).sort((a, b) => a.semana - b.semana).at(-1), monto = numero(x.monto).valor;
@@ -1118,19 +1118,29 @@ const Nucleo = (() => {
   function compararTabla(d, tabla, memoria, w) {
     if (!tabla || tabla.tipo !== 'entregas') return { propuestas: [], memoria: memoria || null, nuevas: 0, problema: 'La primera fila necesita una columna de tarea o entrega y otra de estado.' };
     const antes = memoria?.filas || null, filas = {}, propuestas = [], sueltas = [];
+    let enPlan = 0;
     for (const f of tabla.filas) {
       const k = f.clave_externa || llano(f.hito).slice(0, 80), texto = renglonDe(f), est = estadoDeTrabajo(f.estado), av = f.avance ? numero(f.avance).valor : null;
       filas[k] = texto.slice(0, 160);
       const h = hitoDe(d, f);
       if (!h) { if (antes && !antes[k]) propuestas.push({ texto: `Apareció en la tabla de trabajo. ${texto}`, p: { tipo: 'cambio_nuevo', objetivo: '', datos: { solicitud: `Agregar al plan: ${f.hito}`, ...(f.dueno ? { quien_pide: f.dueno } : {}) }, cita: texto.slice(0, 200), motivo: 'Es trabajo nuevo que no está en el plan de la torre.', pregunta: '¿Quién lo pidió y qué se mueve para que quepa?' } }); else if (!antes) sueltas.push(f.hito); continue; }
+      enPlan++;
       if (antes && antes[k] === filas[k]) continue; // no cambió desde la última lectura
       const ult = lista(d.avance).filter(a => a.hito === h.id && a.semana <= w).sort((a, b) => a.semana - b.semana).at(-1);
-      const estado = est === 'por_hacer' || !est ? (av >= 100 ? 'hecho' : av > 0 ? 'en_curso' : '') : est;
-      if (!estado || (ult && ult.estado === estado && (av === null || estado === 'hecho' || ult.avance === av))) continue;
-      propuestas.push({ texto, p: { tipo: 'avance', objetivo: '', datos: { hito: h.id, estado, ...(av !== null && estado !== 'hecho' ? { avance: String(av) } : {}) }, cita: texto.slice(0, 200), motivo: estado === 'bloqueado' ? 'La tabla de trabajo dice que está detenida.' : 'La tabla de trabajo dice algo distinto a la torre.', pregunta: '' } });
+      let estado = est === 'por_hacer' || !est ? (av >= 100 ? 'hecho' : av > 0 ? 'en_curso' : '') : est;
+      const reabierta = ult?.estado === 'hecho' && (est === 'por_hacer' || (estado && estado !== 'hecho'));
+      if (reabierta && !estado) estado = 'en_curso';
+      // la fecha de entrega de la tarea, en semanas del proyecto
+      const vence = !d.ficha?.ejemplo && !vacio(d.ficha?.inicio) && /^\d{4}-\d{2}-\d{2}/.test(f.fecha || '') ? Math.max(1, Motor.semanaDe(d.ficha.inicio, f.fecha.slice(0, 10))) : null;
+      const mueve = vence && estado !== 'hecho' && ult?.estado !== 'hecho' && vence !== (ult?.semana_pronostico ?? h.semana_plan);
+      const igual = !estado || (ult && ult.estado === estado && (av === null || estado === 'hecho' || ult.avance === av));
+      if (igual && !mueve) continue;
+      if (igual) estado = '';
+      propuestas.push({ texto, p: { tipo: 'avance', objetivo: '', datos: { hito: h.id, ...(estado ? { estado } : {}), ...(av !== null && estado !== 'hecho' ? { avance: String(av) } : {}), ...(mueve ? { semana_pronostico: vence } : {}) }, cita: (mueve ? `${texto} (semana ${vence} del proyecto)` : texto).slice(0, 240),
+        motivo: estado === 'bloqueado' ? 'La tabla de trabajo dice que está detenida.' : reabierta ? 'Estaba hecha y alguien la volvió a abrir.' : mueve ? `En la tabla de trabajo se entrega en la semana ${vence}; la torre dice ${ult?.semana_pronostico ?? h.semana_plan ?? 'sin semana'}.` : 'La tabla de trabajo dice algo distinto a la torre.', pregunta: reabierta && av === null ? '¿Cuánto falta? Escribe el avance con Editar antes de aprobar.' : '' } });
     }
     if (antes) for (const k of Object.keys(antes)) if (!filas[k]) propuestas.push({ texto: `Ya no está en la tabla de trabajo. ${antes[k]}`, p: { tipo: 'cambio_nuevo', objetivo: '', datos: { solicitud: `Quitar del plan: ${(antes[k].match(/^Tarea: ([^·]+)/) || [])[1]?.trim() || k}` }, cita: antes[k], motivo: 'Alguien quitó esta tarea de la tabla de trabajo.', pregunta: '¿Se canceló o cambió de nombre?' } });
-    return { propuestas, sueltas, memoria: { filas } };
+    return { propuestas, sueltas, enPlan, leidas: Object.keys(filas).length, memoria: { filas } };
   }
 
   // ---------- 6. Conectores: arman la petición y leen la respuesta. Quien los llama hace el viaje
@@ -1149,6 +1159,7 @@ const Nucleo = (() => {
         if (estado === 400 || estado === 404) throw new Error('Jira no encontró ese sitio o ese proyecto.');
         if (estado !== 200) throw new Error(`Jira contestó con un error (${estado}).`);
         const j = enJson(cuerpo, 'Jira'), cat = { done: 'Hecho', indeterminate: 'En curso', new: 'Por hacer' };
+        if (!(j.issues || []).length) throw new Error('Jira contestó, pero sin ninguna tarea. Revisa la clave del proyecto (son las letras antes del número, como ESL en ESL-12) y que tu cuenta lo pueda ver.');
         return { tipo: 'entregas', faltan: !!j.nextPageToken, filas: (j.issues || []).map(i => { const s = i.fields?.status || {}; return { clave_externa: i.key, hito: limpio(i.fields?.summary) || i.key, dueno: limpio(i.fields?.assignee?.displayName), estado: estadoDeTrabajo(s.name) === 'bloqueado' ? 'Bloqueado' : cat[s.statusCategory?.key] || limpio(s.name), fecha: limpio(i.fields?.duedate) }; }) };
       },
     },
@@ -1271,7 +1282,7 @@ ${enTexto(h)}`;
 const Almacen = (() => {
   const COLS = ['ficha', 'indicadores', 'mediciones', 'riesgos', 'supuestos', 'permisos', 'decisiones', 'hitos', 'avance', 'gasto', 'senales', 'cambios', 'peticiones', 'propuestas', 'historial'];
   const TODAS = [...COLS, 'mensajes', 'avisos'], CADA = 15000;
-  let modo = 'abriendo', D = nuevo(), avisar = () => {}, revision = '', turno = 0, mandando = 0, cola = null, extra = { hayIA: false, rotas: 0, hoy: '' };
+  let modo = 'abriendo', D = nuevo(), avisar = () => {}, revision = '', turno = 0, mandando = 0, cola = null, extra = { hayIA: false, rotas: [], hoy: '' };
   function nuevo() { return Object.fromEntries(TODAS.map(c => [c, {}])); }
   const copia = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
   const claveDe = (col, id) => col === 'ficha' ? 'principal' : id;
@@ -1283,7 +1294,7 @@ const Almacen = (() => {
   class Conflicto extends Error {}
   function traducir(e) { return e instanceof Conflicto ? e : e?.tipo === 'conflicto' ? new Conflicto(e.message) : e; }
   function recibir(x) {
-    if (x.igual) return false;
+    if (x.igual) { const cambio = JSON.stringify(x.rotas || []) !== JSON.stringify(extra.rotas); if (cambio) extra = { ...extra, rotas: x.rotas || [] }; return cambio; }
     D = { ...nuevo(), ...x.datos }; for (const c of TODAS) D[c] = D[c] || {};
     revision = x.revision; extra = { hayIA: x.hayIA, rotas: x.rotas, hoy: x.hoy }; modo = 'compartida'; return true;
   }
@@ -2052,6 +2063,13 @@ ENTORNO.juntoA = p => M.lista(d.mensajes).filter(m => m.estado === 'respuesta' &
 });
 
 // ---------- tarjetas propias de esta versión
+TARJETAS.push({
+  vista: 'inicio', titulo: 'Algo necesita arreglo',
+  pintar(d, r, w, h) {
+    const x = Almacen.extra.rotas || []; if (!x.length) return null;
+    return h('ul', { class: 'lista' }, x.map(y => h('li', {}, marca('ambar', y.que), h('div', {}, y.por), y.donde === 'conexiones' ? boton('Ver conexiones', () => ir('conexiones'), 'chico') : null)));
+  },
+});
 TARJETAS.push({
   vista: 'decidir', titulo: 'Mandar por correo lo que pides',
   pintar(d, r, w, h) {

@@ -62,10 +62,32 @@ function escribir_(h, fila, columna, valores) {
 }
 const celdaFecha_ = v => Object.prototype.toString.call(v) === '[object Date]' ? Utilities.formatDate(v, zona_(), 'yyyy-MM-dd') : v;
 
+// ---------- cuidar la hoja de lo que alguien escribe a mano
+const ESENCIAL = { indicadores: 'nombre', riesgos: 'riesgo', supuestos: 'supuesto', permisos: 'accion', decisiones: 'decision', hitos: 'hito', senales: 'texto', cambios: 'solicitud', peticiones: 'pido' };
+function ultimoBueno_(col, id) {
+  if (SIN_REVISION.includes(col) || !id) return null;
+  const h = Object.values(tabla_('historial').filas).map(f => f.obj).filter(x => x.coleccion === col && x.objetivo === id).sort((a, b) => a.cuando < b.cuando ? 1 : -1)[0];
+  return h ? h.despues : null;
+}
+// Si a una columna le cambiaron el título, se lo devuelve: los datos siguen debajo. Regresa las columnas que ya no están.
+function cuidarTitulos_(col, t) {
+  const sabe = cabezaDe_(col), faltan = [];
+  sabe.forEach((k, j) => {
+    if (t.cabeza.includes(k)) return;
+    const hay = t.cabeza[j];
+    if (j < t.cabeza.length && !sabe.includes(hay)) {
+      t.hoja.getRange(1, j + 1).setValue(k); t.cabeza[j] = k;
+      bitacora_('hoja', `En la pestaña «${col}» el título «${k}» decía «${hay || 'nada'}». La torre lo devolvió a su lugar.`, 'error');
+    } else faltan.push(k);
+  });
+  return faltan;
+}
+const ilegibles_ = () => Object.values(MEM).flatMap(t => (t && t.ilegibles) || []);
+
 // ---------- leer
 // Devuelve { hoja, cabeza, filas: { id: { n: fila, obj } }, orden, porArreglar }
 function leerPestana_(col) {
-  const h = pestana_(col), t = { hoja: h, cabeza: [], filas: {}, orden: [], porArreglar: [], repetidas: [] };
+  const h = pestana_(col), t = { hoja: h, cabeza: [], filas: {}, orden: [], porArreglar: [], repetidas: [], ilegibles: [] };
   let v;
   if (col === 'historial' || col === 'mensajes') {               // crecen sin fin: solo lo reciente
     const ult = h.getLastRow(), ancho = Math.max(h.getLastColumn(), 1), desde = Math.max(2, ult - INTERNAS[col] + 1);
@@ -76,8 +98,9 @@ function leerPestana_(col) {
   if (col === 'ficha') return leerFicha_(t, v);
   t.cabeza = v[0].map(x => String(x).trim());
   if (!t.cabeza.includes('id')) throw new Error(`En la pestaña «${col}» falta la columna «id» en la primera fila. Deshaz el cambio con Ctrl+Z o desde Archivo › Historial de versiones.`);
+  const perdidas = cuidarTitulos_(col, t);
   for (let i = 1; i < v.length; i++) {
-    const obj = {};
+    const obj = {}, malas = [];
     let lleno = false, sello = '';
     t.cabeza.forEach((k, j) => {
       if (!k) return;
@@ -87,16 +110,30 @@ function leerPestana_(col) {
       if (k === '_v') { obj._v = Number(celda) || 0; return; }
       const x = Nucleo.leerCampo(col, k, celda);
       if (x !== null && x !== undefined && x !== '') { obj[k] = x; lleno = true; }
+      else malas.push([k, String(celda)]);
     });
     if (!lleno) continue;
     if (obj.id) obj.id = String(obj.id).trim();
     const f = { n: t.desde + i - 1, obj, sello, tocada: !SIN_REVISION.includes(col) && sello !== Nucleo.huella(col, obj) };
+    const eje = ESENCIAL[col];
+    if (eje && f.tocada && obj.id && !obj[eje] && !malas.some(m => m[0] === eje)) malas.push([eje, '']);
+    if (malas.length && !SIN_REVISION.includes(col)) {           // se queda con lo último que entendió y lo dice
+      const bueno = obj._v ? ultimoBueno_(col, obj.id) : null;
+      for (const [k, dice] of malas) {
+        const queda = bueno && bueno[k] !== undefined && bueno[k] !== null && bueno[k] !== '';
+        if (queda) obj[k] = bueno[k];
+        t.ilegibles.push(`Pestaña «${col}», fila ${f.n}, columna «${k}»: ${dice ? `«${dice.slice(0, 40)}» no se entiende` : 'quedó vacía'}. ${queda ? `La torre sigue usando «${String(bueno[k]).slice(0, 40)}».` : 'La torre no usa ese dato.'} ${dice ? 'Corrige la celda.' : 'Si querías borrarlo, borra la fila completa.'}`);
+      }
+      f.tocada = malas.every(([k]) => bueno && bueno[k]) && sello !== Nucleo.huella(col, obj);
+      if (eje && !obj[eje]) continue;
+    }
     const antes = obj.id && t.filas[obj.id];
     if (!obj.id) t.repetidas.push(f);
     else if (antes) { if (antes.tocada && !f.tocada) { t.filas[obj.id] = f; t.repetidas.push(antes); } else t.repetidas.push(f); }
     else { t.filas[obj.id] = f; t.orden.push(obj.id); }
   }
   t.porArreglar = Object.values(t.filas).filter(f => f.tocada);
+  if (perdidas.length && t.porArreglar.some(f => f.obj._v)) throw new Error(`En la pestaña «${col}» falta la columna ${perdidas.map(k => `«${k}»`).join(', ')}. Deshaz el cambio con Ctrl+Z o desde Archivo › Historial de versiones.`);
   return t;
 }
 function leerFicha_(t, v) {
@@ -124,7 +161,7 @@ function tabla_(col, { fresca = false } = {}) {
 }
 function cuadrar_(col, t) {
   const apuntes = [], escribir = [], quitar = [];
-  const ultimo = id => { const h = Object.values(tabla_('historial').filas).map(f => f.obj).filter(x => x.coleccion === col && x.objetivo === id).sort((a, b) => a.cuando < b.cuando ? 1 : -1)[0]; return h ? h.despues : null; };
+  const ultimo = id => ultimoBueno_(col, id);
   const mapa = () => Object.fromEntries(Object.entries(t.filas).map(([k, f]) => [k, f.obj]));
   for (const f of t.porArreglar) { f.antes = ultimo(f.obj.id); f.nueva = !f.obj._v; escribir.push(f); }
   for (const f of t.repetidas) {

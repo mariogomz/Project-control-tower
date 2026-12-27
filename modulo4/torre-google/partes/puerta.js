@@ -51,14 +51,23 @@ function api(entrada) {
     return JSON.stringify({ ok: true, ...r });
   } catch (e) { console.warn(e && e.stack); try { guardarSalud_(); } catch (x) { /* nada */ } return JSON.stringify({ error: (e && e.message) || 'Algo falló.', ...(e && e.tipo && { tipo: e.tipo }), ...(e && e.limite && { codigo: 'rate_limited' }) }); }
 }
+// Lo que no está funcionando, en frases que alguien del equipo pueda atender
+const NOMBRE_FUENTE = { ia: 'La IA', correo: 'El correo', avisos: 'Los avisos', teams: 'Teams', tabla: 'La hoja de trabajo', jira: 'Jira', slack: 'Slack', entrada: 'La puerta para otras herramientas' };
+function rotas_() {
+  const s = propJson_('ESTADO', {});
+  return [...Object.keys(s).filter(k => s[k].bien === false && encendida_(k)).map(k => ({ que: NOMBRE_FUENTE[k] || k.replace(/^propia: /, ''), por: s[k].error || 'No contesta.', donde: 'conexiones' })),
+    ...(propJson_('ILEGIBLES', []) || []).map(x => ({ que: 'La hoja', por: x, donde: 'hoja' }))];
+}
+// Las celdas que no se entienden se apuntan al leer la hoja, para no abrirla en cada consulta
+function apuntarIlegibles_() { const x = JSON.stringify(ilegibles_().slice(0, 12)); if (x !== (prop_('ILEGIBLES') || '[]')) ponerProp_('ILEGIBLES', x); }
 function paraPagina_(rol) {
-  const rev = prop_('REVISION'), d = datos_();
-  const s = propJson_('ESTADO', {}), roto = Object.keys(s).filter(k => s[k].bien === false && encendida_(k));
-  return { datos: rol === 'patrocinador' ? Nucleo.paraEnlacePatrocinador(d) : d, revision: rev, hayIA: rol === 'equipo' && !!prop_('LLAVE_IA'), hoy: hoy_(), rotas: rol === 'equipo' ? roto.length : 0 };
+  const rev = prop_('REVISION'), d = datos_(); apuntarIlegibles_();
+  const s = propJson_('ESTADO', {}), roto = rol === 'equipo' ? rotas_() : [];
+  return { datos: rol === 'patrocinador' ? Nucleo.paraEnlacePatrocinador(d) : d, revision: rev, hayIA: rol === 'equipo' && !!prop_('LLAVE_IA'), hoy: hoy_(), rotas: roto };
 }
 const OPERACIONES_ = {
   abrir: (p, rol) => paraPagina_(rol),
-  cambios: (p, rol) => p.revision && p.revision === prop_('REVISION') ? { igual: true } : paraPagina_(rol),
+  cambios: (p, rol) => p.revision && p.revision === prop_('REVISION') ? { igual: true, rotas: rol === 'equipo' ? rotas_() : [] } : paraPagina_(rol),
   guardar(p) {
     const ops = Array.isArray(p.ops) ? p.ops : [];
     if (!ops.length || ops.length > 400) throw new Error('No hay nada que guardar, o son demasiados cambios juntos.');
@@ -250,10 +259,23 @@ function menuCorreo() { menu_(() => { const apagar = prop_('SIN_CORREO') !== 'si
 function menuLeer() { menu_(() => { const r = correrCiclo_({ aunqueSeaNoche: true }); return r.ocupado ? 'Ya está leyendo. Espera un momento.' : r.hecho.join('\n') || 'Leyó todo y no hay nada nuevo.'; }); }
 function menuResumen() { menu_(() => enviarResumen_('equipo')); }
 function menuDatos() { menu_(() => pedirDatos_() || 'Todavía no hay un proyecto en la torre.'); }
+// Los cuatro archivos completos y cada uno en su lugar
+function revisarArchivos_() {
+  const mal = [], leer = n => { try { return HtmlService.createHtmlOutputFromFile(n).getContent(); } catch (e) { return null; } };
+  const pag = leer('Pagina'), tar = leer('Tarjetas');
+  if (pag === null) mal.push('Falta el archivo «Pagina» (tipo HTML, sin acento)');
+  else if (!pag.includes('const EJEMPLO = ') || !/<\/html>\s*$/i.test(pag)) mal.push(pag.trim().length < 1000 ? '«Pagina» está vacío o casi vacío: pega el contenido completo' : '«Pagina» está incompleto: bórralo todo y vuelve a pegar');
+  if (tar === null) mal.push('Falta el archivo «Tarjetas» (tipo HTML)');
+  else if (!tar.includes('TARJETAS')) mal.push('«Tarjetas» no tiene el contenido que va ahí');
+  if (typeof fuentesPropias_ !== 'function') mal.push('Falta el archivo «Fuentes» (tipo secuencia de comandos)');
+  if (mal.length) throw new Error(mal.join('. ') + '.');
+  return 'los cuatro completos';
+}
 function revisarTodo_() {
   const r = [], pon = (que, hacer) => { try { r.push(`✓ ${que}${(x => x ? `: ${x}` : '')(hacer())}`); } catch (e) { r.push(`✗ ${que}: ${e.message}`); } };
   pon('Reglas de la torre', () => { const p = Motor.autoprueba(JSON.parse(HtmlService.createHtmlOutputFromFile('Pagina').getContent().match(/const EJEMPLO = (\{.*\});/)[1]).datos), mal = p.filter(x => !x.bien); if (mal.length) throw new Error(`${mal.length} de ${p.length} pruebas fallan: ${mal[0].que}`); return `${p.length} pruebas bien`; });
-  pon('Hoja de datos', () => { datos_({ fresca: true }); return ''; });
+  pon('Archivos', () => revisarArchivos_());
+  pon('Hoja de datos', () => { datos_({ fresca: true }); apuntarIlegibles_(); const x = ilegibles_(); if (x.length) throw new Error(x.slice(0, 5).join('\n   ')); return ''; });
   pon('Reloj', () => { const t = ScriptApp.getProjectTriggers().map(x => x.getHandlerFunction()); if (!t.includes('ciclo')) throw new Error('apagado. Elige «1. Preparar la torre»'); return 'cada cinco minutos'; });
   pon('Página publicada', () => { if (!prop_('URL')) throw new Error('todavía no. Publícala y ábrela una vez'); return ''; });
   for (const [k, n] of [['ia', 'IA'], ['correo', 'Correo'], ['tabla', 'Hoja de trabajo'], ['jira', 'Jira'], ['slack', 'Leer Slack']]) if (encendida_(k)) pon(n, () => probar_(k)); else r.push(`· ${n}: sin conectar`);

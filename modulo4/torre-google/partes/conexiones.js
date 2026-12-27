@@ -86,6 +86,13 @@ ENTORNO.juntoA = p => M.lista(d.mensajes).filter(m => m.estado === 'respuesta' &
 
 // ---------- tarjetas propias de esta versión
 TARJETAS.push({
+  vista: 'inicio', titulo: 'Algo necesita arreglo',
+  pintar(d, r, w, h) {
+    const x = Almacen.extra.rotas || []; if (!x.length) return null;
+    return h('ul', { class: 'lista' }, x.map(y => h('li', {}, marca('ambar', y.que), h('div', {}, y.por), y.donde === 'conexiones' ? boton('Ver conexiones', () => ir('conexiones'), 'chico') : null)));
+  },
+});
+TARJETAS.push({
   vista: 'decidir', titulo: 'Mandar por correo lo que pides',
   pintar(d, r, w, h) {
     const ab = M.peticionesEn(d, w).filter(p => p.abierta); if (!ab.length) return null;

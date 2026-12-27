@@ -381,7 +381,7 @@ const Motor = (() => {
     if (p.tipo === 'medicion') { const id = `${w}-${x.indicador}`; return { col, id, antes: mapa[id] || null, despues: { ...mapa[id], id, semana: w, indicador: x.indicador, valor: numero(x.valor).valor, fuente: p.fuente } }; }
     if (p.tipo === 'avance') {
       const id = `${w}-${x.hito}`, previo = lista(mapa).filter(a => a.hito === x.hito && a.semana <= w).sort((a, b) => a.semana - b.semana).at(-1);
-      return { col, id, antes: previo || null, despues: { ...mapa[id], id, semana: w, hito: x.hito, avance: x.estado === 'hecho' ? 100 : numero(x.avance).valor ?? previo?.avance ?? 0, estado: x.estado || previo?.estado || 'en_curso', semana_pronostico: numero(x.semana_pronostico).valor ?? previo?.semana_pronostico ?? null } };
+      return { col, id, antes: previo || null, despues: { ...mapa[id], id, semana: w, hito: x.hito, avance: x.estado === 'hecho' ? 100 : numero(x.avance).valor ?? (previo?.estado === 'hecho' && x.estado ? lista(mapa).filter(a => a.hito === x.hito && a.semana <= w && a.estado !== 'hecho').sort((a, b) => a.semana - b.semana).at(-1)?.avance : previo?.avance) ?? 0, estado: x.estado || previo?.estado || 'en_curso', semana_pronostico: numero(x.semana_pronostico).valor ?? previo?.semana_pronostico ?? null } };
     }
     if (p.tipo === 'gasto') {
       const hoy = mapa[w] || null, ultimo = lista(mapa).filter(g => g.semana <= w && !vacio(g.gastado)).sort((a, b) => a.semana - b.semana).at(-1), monto = numero(x.monto).valor;
@@ -995,19 +995,29 @@ const Nucleo = (() => {
   function compararTabla(d, tabla, memoria, w) {
     if (!tabla || tabla.tipo !== 'entregas') return { propuestas: [], memoria: memoria || null, nuevas: 0, problema: 'La primera fila necesita una columna de tarea o entrega y otra de estado.' };
     const antes = memoria?.filas || null, filas = {}, propuestas = [], sueltas = [];
+    let enPlan = 0;
     for (const f of tabla.filas) {
       const k = f.clave_externa || llano(f.hito).slice(0, 80), texto = renglonDe(f), est = estadoDeTrabajo(f.estado), av = f.avance ? numero(f.avance).valor : null;
       filas[k] = texto.slice(0, 160);
       const h = hitoDe(d, f);
       if (!h) { if (antes && !antes[k]) propuestas.push({ texto: `Apareció en la tabla de trabajo. ${texto}`, p: { tipo: 'cambio_nuevo', objetivo: '', datos: { solicitud: `Agregar al plan: ${f.hito}`, ...(f.dueno ? { quien_pide: f.dueno } : {}) }, cita: texto.slice(0, 200), motivo: 'Es trabajo nuevo que no está en el plan de la torre.', pregunta: '¿Quién lo pidió y qué se mueve para que quepa?' } }); else if (!antes) sueltas.push(f.hito); continue; }
+      enPlan++;
       if (antes && antes[k] === filas[k]) continue; // no cambió desde la última lectura
       const ult = lista(d.avance).filter(a => a.hito === h.id && a.semana <= w).sort((a, b) => a.semana - b.semana).at(-1);
-      const estado = est === 'por_hacer' || !est ? (av >= 100 ? 'hecho' : av > 0 ? 'en_curso' : '') : est;
-      if (!estado || (ult && ult.estado === estado && (av === null || estado === 'hecho' || ult.avance === av))) continue;
-      propuestas.push({ texto, p: { tipo: 'avance', objetivo: '', datos: { hito: h.id, estado, ...(av !== null && estado !== 'hecho' ? { avance: String(av) } : {}) }, cita: texto.slice(0, 200), motivo: estado === 'bloqueado' ? 'La tabla de trabajo dice que está detenida.' : 'La tabla de trabajo dice algo distinto a la torre.', pregunta: '' } });
+      let estado = est === 'por_hacer' || !est ? (av >= 100 ? 'hecho' : av > 0 ? 'en_curso' : '') : est;
+      const reabierta = ult?.estado === 'hecho' && (est === 'por_hacer' || (estado && estado !== 'hecho'));
+      if (reabierta && !estado) estado = 'en_curso';
+      // la fecha de entrega de la tarea, en semanas del proyecto
+      const vence = !d.ficha?.ejemplo && !vacio(d.ficha?.inicio) && /^\d{4}-\d{2}-\d{2}/.test(f.fecha || '') ? Math.max(1, Motor.semanaDe(d.ficha.inicio, f.fecha.slice(0, 10))) : null;
+      const mueve = vence && estado !== 'hecho' && ult?.estado !== 'hecho' && vence !== (ult?.semana_pronostico ?? h.semana_plan);
+      const igual = !estado || (ult && ult.estado === estado && (av === null || estado === 'hecho' || ult.avance === av));
+      if (igual && !mueve) continue;
+      if (igual) estado = '';
+      propuestas.push({ texto, p: { tipo: 'avance', objetivo: '', datos: { hito: h.id, ...(estado ? { estado } : {}), ...(av !== null && estado !== 'hecho' ? { avance: String(av) } : {}), ...(mueve ? { semana_pronostico: vence } : {}) }, cita: (mueve ? `${texto} (semana ${vence} del proyecto)` : texto).slice(0, 240),
+        motivo: estado === 'bloqueado' ? 'La tabla de trabajo dice que está detenida.' : reabierta ? 'Estaba hecha y alguien la volvió a abrir.' : mueve ? `En la tabla de trabajo se entrega en la semana ${vence}; la torre dice ${ult?.semana_pronostico ?? h.semana_plan ?? 'sin semana'}.` : 'La tabla de trabajo dice algo distinto a la torre.', pregunta: reabierta && av === null ? '¿Cuánto falta? Escribe el avance con Editar antes de aprobar.' : '' } });
     }
     if (antes) for (const k of Object.keys(antes)) if (!filas[k]) propuestas.push({ texto: `Ya no está en la tabla de trabajo. ${antes[k]}`, p: { tipo: 'cambio_nuevo', objetivo: '', datos: { solicitud: `Quitar del plan: ${(antes[k].match(/^Tarea: ([^·]+)/) || [])[1]?.trim() || k}` }, cita: antes[k], motivo: 'Alguien quitó esta tarea de la tabla de trabajo.', pregunta: '¿Se canceló o cambió de nombre?' } });
-    return { propuestas, sueltas, memoria: { filas } };
+    return { propuestas, sueltas, enPlan, leidas: Object.keys(filas).length, memoria: { filas } };
   }
 
   // ---------- 6. Conectores: arman la petición y leen la respuesta. Quien los llama hace el viaje
@@ -1026,6 +1036,7 @@ const Nucleo = (() => {
         if (estado === 400 || estado === 404) throw new Error('Jira no encontró ese sitio o ese proyecto.');
         if (estado !== 200) throw new Error(`Jira contestó con un error (${estado}).`);
         const j = enJson(cuerpo, 'Jira'), cat = { done: 'Hecho', indeterminate: 'En curso', new: 'Por hacer' };
+        if (!(j.issues || []).length) throw new Error('Jira contestó, pero sin ninguna tarea. Revisa la clave del proyecto (son las letras antes del número, como ESL en ESL-12) y que tu cuenta lo pueda ver.');
         return { tipo: 'entregas', faltan: !!j.nextPageToken, filas: (j.issues || []).map(i => { const s = i.fields?.status || {}; return { clave_externa: i.key, hito: limpio(i.fields?.summary) || i.key, dueno: limpio(i.fields?.assignee?.displayName), estado: estadoDeTrabajo(s.name) === 'bloqueado' ? 'Bloqueado' : cat[s.statusCategory?.key] || limpio(s.name), fecha: limpio(i.fields?.duedate) }; }) };
       },
     },
@@ -1210,10 +1221,32 @@ function escribir_(h, fila, columna, valores) {
 }
 const celdaFecha_ = v => Object.prototype.toString.call(v) === '[object Date]' ? Utilities.formatDate(v, zona_(), 'yyyy-MM-dd') : v;
 
+// ---------- cuidar la hoja de lo que alguien escribe a mano
+const ESENCIAL = { indicadores: 'nombre', riesgos: 'riesgo', supuestos: 'supuesto', permisos: 'accion', decisiones: 'decision', hitos: 'hito', senales: 'texto', cambios: 'solicitud', peticiones: 'pido' };
+function ultimoBueno_(col, id) {
+  if (SIN_REVISION.includes(col) || !id) return null;
+  const h = Object.values(tabla_('historial').filas).map(f => f.obj).filter(x => x.coleccion === col && x.objetivo === id).sort((a, b) => a.cuando < b.cuando ? 1 : -1)[0];
+  return h ? h.despues : null;
+}
+// Si a una columna le cambiaron el título, se lo devuelve: los datos siguen debajo. Regresa las columnas que ya no están.
+function cuidarTitulos_(col, t) {
+  const sabe = cabezaDe_(col), faltan = [];
+  sabe.forEach((k, j) => {
+    if (t.cabeza.includes(k)) return;
+    const hay = t.cabeza[j];
+    if (j < t.cabeza.length && !sabe.includes(hay)) {
+      t.hoja.getRange(1, j + 1).setValue(k); t.cabeza[j] = k;
+      bitacora_('hoja', `En la pestaña «${col}» el título «${k}» decía «${hay || 'nada'}». La torre lo devolvió a su lugar.`, 'error');
+    } else faltan.push(k);
+  });
+  return faltan;
+}
+const ilegibles_ = () => Object.values(MEM).flatMap(t => (t && t.ilegibles) || []);
+
 // ---------- leer
 // Devuelve { hoja, cabeza, filas: { id: { n: fila, obj } }, orden, porArreglar }
 function leerPestana_(col) {
-  const h = pestana_(col), t = { hoja: h, cabeza: [], filas: {}, orden: [], porArreglar: [], repetidas: [] };
+  const h = pestana_(col), t = { hoja: h, cabeza: [], filas: {}, orden: [], porArreglar: [], repetidas: [], ilegibles: [] };
   let v;
   if (col === 'historial' || col === 'mensajes') {               // crecen sin fin: solo lo reciente
     const ult = h.getLastRow(), ancho = Math.max(h.getLastColumn(), 1), desde = Math.max(2, ult - INTERNAS[col] + 1);
@@ -1224,8 +1257,9 @@ function leerPestana_(col) {
   if (col === 'ficha') return leerFicha_(t, v);
   t.cabeza = v[0].map(x => String(x).trim());
   if (!t.cabeza.includes('id')) throw new Error(`En la pestaña «${col}» falta la columna «id» en la primera fila. Deshaz el cambio con Ctrl+Z o desde Archivo › Historial de versiones.`);
+  const perdidas = cuidarTitulos_(col, t);
   for (let i = 1; i < v.length; i++) {
-    const obj = {};
+    const obj = {}, malas = [];
     let lleno = false, sello = '';
     t.cabeza.forEach((k, j) => {
       if (!k) return;
@@ -1235,16 +1269,30 @@ function leerPestana_(col) {
       if (k === '_v') { obj._v = Number(celda) || 0; return; }
       const x = Nucleo.leerCampo(col, k, celda);
       if (x !== null && x !== undefined && x !== '') { obj[k] = x; lleno = true; }
+      else malas.push([k, String(celda)]);
     });
     if (!lleno) continue;
     if (obj.id) obj.id = String(obj.id).trim();
     const f = { n: t.desde + i - 1, obj, sello, tocada: !SIN_REVISION.includes(col) && sello !== Nucleo.huella(col, obj) };
+    const eje = ESENCIAL[col];
+    if (eje && f.tocada && obj.id && !obj[eje] && !malas.some(m => m[0] === eje)) malas.push([eje, '']);
+    if (malas.length && !SIN_REVISION.includes(col)) {           // se queda con lo último que entendió y lo dice
+      const bueno = obj._v ? ultimoBueno_(col, obj.id) : null;
+      for (const [k, dice] of malas) {
+        const queda = bueno && bueno[k] !== undefined && bueno[k] !== null && bueno[k] !== '';
+        if (queda) obj[k] = bueno[k];
+        t.ilegibles.push(`Pestaña «${col}», fila ${f.n}, columna «${k}»: ${dice ? `«${dice.slice(0, 40)}» no se entiende` : 'quedó vacía'}. ${queda ? `La torre sigue usando «${String(bueno[k]).slice(0, 40)}».` : 'La torre no usa ese dato.'} ${dice ? 'Corrige la celda.' : 'Si querías borrarlo, borra la fila completa.'}`);
+      }
+      f.tocada = malas.every(([k]) => bueno && bueno[k]) && sello !== Nucleo.huella(col, obj);
+      if (eje && !obj[eje]) continue;
+    }
     const antes = obj.id && t.filas[obj.id];
     if (!obj.id) t.repetidas.push(f);
     else if (antes) { if (antes.tocada && !f.tocada) { t.filas[obj.id] = f; t.repetidas.push(antes); } else t.repetidas.push(f); }
     else { t.filas[obj.id] = f; t.orden.push(obj.id); }
   }
   t.porArreglar = Object.values(t.filas).filter(f => f.tocada);
+  if (perdidas.length && t.porArreglar.some(f => f.obj._v)) throw new Error(`En la pestaña «${col}» falta la columna ${perdidas.map(k => `«${k}»`).join(', ')}. Deshaz el cambio con Ctrl+Z o desde Archivo › Historial de versiones.`);
   return t;
 }
 function leerFicha_(t, v) {
@@ -1272,7 +1320,7 @@ function tabla_(col, { fresca = false } = {}) {
 }
 function cuadrar_(col, t) {
   const apuntes = [], escribir = [], quitar = [];
-  const ultimo = id => { const h = Object.values(tabla_('historial').filas).map(f => f.obj).filter(x => x.coleccion === col && x.objetivo === id).sort((a, b) => a.cuando < b.cuando ? 1 : -1)[0]; return h ? h.despues : null; };
+  const ultimo = id => ultimoBueno_(col, id);
   const mapa = () => Object.fromEntries(Object.entries(t.filas).map(([k, f]) => [k, f.obj]));
   for (const f of t.porArreglar) { f.antes = ultimo(f.obj.id); f.nueva = !f.obj._v; escribir.push(f); }
   for (const f of t.repetidas) {
@@ -1487,7 +1535,15 @@ const enlace_ = clave => prop_('URL') ? `${prop_('URL')}?k=${prop_(clave || 'CLA
 // ---------- salidas a internet
 function viaje_(p) {
   const { 'Content-Type': tipo, ...cabeceras } = p.cabeceras || {};
-  const r = UrlFetchApp.fetch(p.url, { method: p.metodo || 'get', headers: cabeceras, contentType: tipo || 'application/json', ...(p.cuerpo ? { payload: p.cuerpo } : {}), muteHttpExceptions: true, timeoutSeconds: p.espera || 30 });
+  let r;
+  try { r = UrlFetchApp.fetch(p.url, { method: p.metodo || 'get', headers: cabeceras, contentType: tipo || 'application/json', ...(p.cuerpo ? { payload: p.cuerpo } : {}), muteHttpExceptions: true, timeoutSeconds: p.espera || 30 }); }
+  catch (e) {
+    const m = String((e && e.message) || e), sitio = (String(p.url).match(/^https?:\/\/([^/?]+)/) || [])[1] || 'la dirección';
+    if (/invalid (url|argument)|DNS|address unavailable/i.test(m)) throw new Error(`No existe ${sitio}. Revisa la dirección.`);
+    if (/time[d]? ?out|deadline|tiempo/i.test(m)) throw new Error(`${sitio} tardó demasiado en contestar. La torre lo vuelve a intentar en la siguiente vuelta.`);
+    if (/too many times|quota|limit exceeded/i.test(m)) throw new Error('Google ya no deja salir más a internet por hoy. Mañana sigue sola.');
+    throw new Error(`No se pudo hablar con ${sitio}. Detalle: ${m.slice(0, 120)}`);
+  }
   return { estado: r.getResponseCode(), cuerpo: r.getContentText() };
 }
 function buscarModelos_(llave) {
@@ -1625,7 +1681,7 @@ function compararYProponer_(canal, nombre, tabla) {
     }
     const sueltas = (r.sueltas || []).slice(0, 60);
     if (JSON.stringify([r.memoria.filas, sueltas]) !== JSON.stringify([todas[canal]?.filas, todas[canal]?.sueltas])) { todas[canal] = { filas: r.memoria.filas, sueltas }; ponerInterno_('memoria_tabla', todas); }
-    return `${hechas ? `${hechas === 1 ? 'Un cambio' : `${hechas} cambios`} por revisar.` : ''}${tabla.faltan ? ' Solo se leyeron las 100 tareas más recientes.' : ''}`.trim();
+    return `Leyó ${Motor.plural(r.leidas, 'tarea', 'tareas')}: ${r.enPlan} ${r.enPlan === 1 ? 'está' : 'están'} en el plan${r.leidas > r.enPlan ? ` y ${r.leidas - r.enPlan} no` : ''}.${hechas ? ` ${hechas === 1 ? 'Un cambio' : `${hechas} cambios`} por revisar.` : ''}${tabla.faltan ? ' Solo se leyeron las 100 más recientes.' : ''}`;
   });
 }
 
@@ -1836,14 +1892,23 @@ function api(entrada) {
     return JSON.stringify({ ok: true, ...r });
   } catch (e) { console.warn(e && e.stack); try { guardarSalud_(); } catch (x) { /* nada */ } return JSON.stringify({ error: (e && e.message) || 'Algo falló.', ...(e && e.tipo && { tipo: e.tipo }), ...(e && e.limite && { codigo: 'rate_limited' }) }); }
 }
+// Lo que no está funcionando, en frases que alguien del equipo pueda atender
+const NOMBRE_FUENTE = { ia: 'La IA', correo: 'El correo', avisos: 'Los avisos', teams: 'Teams', tabla: 'La hoja de trabajo', jira: 'Jira', slack: 'Slack', entrada: 'La puerta para otras herramientas' };
+function rotas_() {
+  const s = propJson_('ESTADO', {});
+  return [...Object.keys(s).filter(k => s[k].bien === false && encendida_(k)).map(k => ({ que: NOMBRE_FUENTE[k] || k.replace(/^propia: /, ''), por: s[k].error || 'No contesta.', donde: 'conexiones' })),
+    ...(propJson_('ILEGIBLES', []) || []).map(x => ({ que: 'La hoja', por: x, donde: 'hoja' }))];
+}
+// Las celdas que no se entienden se apuntan al leer la hoja, para no abrirla en cada consulta
+function apuntarIlegibles_() { const x = JSON.stringify(ilegibles_().slice(0, 12)); if (x !== (prop_('ILEGIBLES') || '[]')) ponerProp_('ILEGIBLES', x); }
 function paraPagina_(rol) {
-  const rev = prop_('REVISION'), d = datos_();
-  const s = propJson_('ESTADO', {}), roto = Object.keys(s).filter(k => s[k].bien === false && encendida_(k));
-  return { datos: rol === 'patrocinador' ? Nucleo.paraEnlacePatrocinador(d) : d, revision: rev, hayIA: rol === 'equipo' && !!prop_('LLAVE_IA'), hoy: hoy_(), rotas: rol === 'equipo' ? roto.length : 0 };
+  const rev = prop_('REVISION'), d = datos_(); apuntarIlegibles_();
+  const s = propJson_('ESTADO', {}), roto = rol === 'equipo' ? rotas_() : [];
+  return { datos: rol === 'patrocinador' ? Nucleo.paraEnlacePatrocinador(d) : d, revision: rev, hayIA: rol === 'equipo' && !!prop_('LLAVE_IA'), hoy: hoy_(), rotas: roto };
 }
 const OPERACIONES_ = {
   abrir: (p, rol) => paraPagina_(rol),
-  cambios: (p, rol) => p.revision && p.revision === prop_('REVISION') ? { igual: true } : paraPagina_(rol),
+  cambios: (p, rol) => p.revision && p.revision === prop_('REVISION') ? { igual: true, rotas: rol === 'equipo' ? rotas_() : [] } : paraPagina_(rol),
   guardar(p) {
     const ops = Array.isArray(p.ops) ? p.ops : [];
     if (!ops.length || ops.length > 400) throw new Error('No hay nada que guardar, o son demasiados cambios juntos.');
@@ -2035,10 +2100,23 @@ function menuCorreo() { menu_(() => { const apagar = prop_('SIN_CORREO') !== 'si
 function menuLeer() { menu_(() => { const r = correrCiclo_({ aunqueSeaNoche: true }); return r.ocupado ? 'Ya está leyendo. Espera un momento.' : r.hecho.join('\n') || 'Leyó todo y no hay nada nuevo.'; }); }
 function menuResumen() { menu_(() => enviarResumen_('equipo')); }
 function menuDatos() { menu_(() => pedirDatos_() || 'Todavía no hay un proyecto en la torre.'); }
+// Los cuatro archivos completos y cada uno en su lugar
+function revisarArchivos_() {
+  const mal = [], leer = n => { try { return HtmlService.createHtmlOutputFromFile(n).getContent(); } catch (e) { return null; } };
+  const pag = leer('Pagina'), tar = leer('Tarjetas');
+  if (pag === null) mal.push('Falta el archivo «Pagina» (tipo HTML, sin acento)');
+  else if (!pag.includes('const EJEMPLO = ') || !/<\/html>\s*$/i.test(pag)) mal.push(pag.trim().length < 1000 ? '«Pagina» está vacío o casi vacío: pega el contenido completo' : '«Pagina» está incompleto: bórralo todo y vuelve a pegar');
+  if (tar === null) mal.push('Falta el archivo «Tarjetas» (tipo HTML)');
+  else if (!tar.includes('TARJETAS')) mal.push('«Tarjetas» no tiene el contenido que va ahí');
+  if (typeof fuentesPropias_ !== 'function') mal.push('Falta el archivo «Fuentes» (tipo secuencia de comandos)');
+  if (mal.length) throw new Error(mal.join('. ') + '.');
+  return 'los cuatro completos';
+}
 function revisarTodo_() {
   const r = [], pon = (que, hacer) => { try { r.push(`✓ ${que}${(x => x ? `: ${x}` : '')(hacer())}`); } catch (e) { r.push(`✗ ${que}: ${e.message}`); } };
   pon('Reglas de la torre', () => { const p = Motor.autoprueba(JSON.parse(HtmlService.createHtmlOutputFromFile('Pagina').getContent().match(/const EJEMPLO = (\{.*\});/)[1]).datos), mal = p.filter(x => !x.bien); if (mal.length) throw new Error(`${mal.length} de ${p.length} pruebas fallan: ${mal[0].que}`); return `${p.length} pruebas bien`; });
-  pon('Hoja de datos', () => { datos_({ fresca: true }); return ''; });
+  pon('Archivos', () => revisarArchivos_());
+  pon('Hoja de datos', () => { datos_({ fresca: true }); apuntarIlegibles_(); const x = ilegibles_(); if (x.length) throw new Error(x.slice(0, 5).join('\n   ')); return ''; });
   pon('Reloj', () => { const t = ScriptApp.getProjectTriggers().map(x => x.getHandlerFunction()); if (!t.includes('ciclo')) throw new Error('apagado. Elige «1. Preparar la torre»'); return 'cada cinco minutos'; });
   pon('Página publicada', () => { if (!prop_('URL')) throw new Error('todavía no. Publícala y ábrela una vez'); return ''; });
   for (const [k, n] of [['ia', 'IA'], ['correo', 'Correo'], ['tabla', 'Hoja de trabajo'], ['jira', 'Jira'], ['slack', 'Leer Slack']]) if (encendida_(k)) pon(n, () => probar_(k)); else r.push(`· ${n}: sin conectar`);

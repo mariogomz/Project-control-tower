@@ -13,7 +13,15 @@ const enlace_ = clave => prop_('URL') ? `${prop_('URL')}?k=${prop_(clave || 'CLA
 // ---------- salidas a internet
 function viaje_(p) {
   const { 'Content-Type': tipo, ...cabeceras } = p.cabeceras || {};
-  const r = UrlFetchApp.fetch(p.url, { method: p.metodo || 'get', headers: cabeceras, contentType: tipo || 'application/json', ...(p.cuerpo ? { payload: p.cuerpo } : {}), muteHttpExceptions: true, timeoutSeconds: p.espera || 30 });
+  let r;
+  try { r = UrlFetchApp.fetch(p.url, { method: p.metodo || 'get', headers: cabeceras, contentType: tipo || 'application/json', ...(p.cuerpo ? { payload: p.cuerpo } : {}), muteHttpExceptions: true, timeoutSeconds: p.espera || 30 }); }
+  catch (e) {
+    const m = String((e && e.message) || e), sitio = (String(p.url).match(/^https?:\/\/([^/?]+)/) || [])[1] || 'la dirección';
+    if (/invalid (url|argument)|DNS|address unavailable/i.test(m)) throw new Error(`No existe ${sitio}. Revisa la dirección.`);
+    if (/time[d]? ?out|deadline|tiempo/i.test(m)) throw new Error(`${sitio} tardó demasiado en contestar. La torre lo vuelve a intentar en la siguiente vuelta.`);
+    if (/too many times|quota|limit exceeded/i.test(m)) throw new Error('Google ya no deja salir más a internet por hoy. Mañana sigue sola.');
+    throw new Error(`No se pudo hablar con ${sitio}. Detalle: ${m.slice(0, 120)}`);
+  }
   return { estado: r.getResponseCode(), cuerpo: r.getContentText() };
 }
 function buscarModelos_(llave) {
@@ -151,7 +159,7 @@ function compararYProponer_(canal, nombre, tabla) {
     }
     const sueltas = (r.sueltas || []).slice(0, 60);
     if (JSON.stringify([r.memoria.filas, sueltas]) !== JSON.stringify([todas[canal]?.filas, todas[canal]?.sueltas])) { todas[canal] = { filas: r.memoria.filas, sueltas }; ponerInterno_('memoria_tabla', todas); }
-    return `${hechas ? `${hechas === 1 ? 'Un cambio' : `${hechas} cambios`} por revisar.` : ''}${tabla.faltan ? ' Solo se leyeron las 100 tareas más recientes.' : ''}`.trim();
+    return `Leyó ${Motor.plural(r.leidas, 'tarea', 'tareas')}: ${r.enPlan} ${r.enPlan === 1 ? 'está' : 'están'} en el plan${r.leidas > r.enPlan ? ` y ${r.leidas - r.enPlan} no` : ''}.${hechas ? ` ${hechas === 1 ? 'Un cambio' : `${hechas} cambios`} por revisar.` : ''}${tabla.faltan ? ' Solo se leyeron las 100 más recientes.' : ''}`;
   });
 }
 

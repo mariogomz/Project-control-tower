@@ -378,7 +378,7 @@ const Motor = (() => {
     if (p.tipo === 'medicion') { const id = `${w}-${x.indicador}`; return { col, id, antes: mapa[id] || null, despues: { ...mapa[id], id, semana: w, indicador: x.indicador, valor: numero(x.valor).valor, fuente: p.fuente } }; }
     if (p.tipo === 'avance') {
       const id = `${w}-${x.hito}`, previo = lista(mapa).filter(a => a.hito === x.hito && a.semana <= w).sort((a, b) => a.semana - b.semana).at(-1);
-      return { col, id, antes: previo || null, despues: { ...mapa[id], id, semana: w, hito: x.hito, avance: x.estado === 'hecho' ? 100 : numero(x.avance).valor ?? previo?.avance ?? 0, estado: x.estado || previo?.estado || 'en_curso', semana_pronostico: numero(x.semana_pronostico).valor ?? previo?.semana_pronostico ?? null } };
+      return { col, id, antes: previo || null, despues: { ...mapa[id], id, semana: w, hito: x.hito, avance: x.estado === 'hecho' ? 100 : numero(x.avance).valor ?? (previo?.estado === 'hecho' && x.estado ? lista(mapa).filter(a => a.hito === x.hito && a.semana <= w && a.estado !== 'hecho').sort((a, b) => a.semana - b.semana).at(-1)?.avance : previo?.avance) ?? 0, estado: x.estado || previo?.estado || 'en_curso', semana_pronostico: numero(x.semana_pronostico).valor ?? previo?.semana_pronostico ?? null } };
     }
     if (p.tipo === 'gasto') {
       const hoy = mapa[w] || null, ultimo = lista(mapa).filter(g => g.semana <= w && !vacio(g.gastado)).sort((a, b) => a.semana - b.semana).at(-1), monto = numero(x.monto).valor;
