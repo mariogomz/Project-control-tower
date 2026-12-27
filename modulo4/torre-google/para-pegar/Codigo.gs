@@ -871,9 +871,10 @@ const Nucleo = (() => {
     return r;
   };
   const enJson = (t, quien) => { try { return JSON.parse(t); } catch { throw new Error(`${quien} contestó algo que la torre no entiende. Revisa la dirección.`); } };
+  const anfitrion = sitio => 'https://' + String(sitio).replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   const Conector = {
     jira: {
-      pedir: ({ sitio, correo, llave, proyecto }) => ({ url: `https://${String(sitio).replace(/^https?:\/\//, '').replace(/\/.*$/, '')}/rest/api/3/search/jql?maxResults=100&fields=summary,status,assignee,duedate&jql=${encodeURIComponent(`project = "${String(proyecto).replace(/["\\]/g, '')}" ORDER BY updated DESC`)}`, metodo: 'get', cabeceras: { Authorization: `Basic ${base64(`${correo}:${llave}`)}`, Accept: 'application/json' } }),
+      pedir: ({ sitio, correo, llave, proyecto }) => ({ url: `${anfitrion(sitio)}/rest/api/3/search/jql?maxResults=100&fields=summary,status,assignee,duedate&jql=${encodeURIComponent(`project = "${String(proyecto).replace(/["\\]/g, '')}" ORDER BY updated DESC`)}`, metodo: 'get', cabeceras: { Authorization: `Basic ${base64(`${correo}:${llave}`)}`, Accept: 'application/json' } }),
       leer(estado, cuerpo) {
         if (estado === 401 || estado === 403) throw new Error('Jira no aceptó el correo o la llave.');
         if (estado === 400 || estado === 404) throw new Error('Jira no encontró ese sitio o ese proyecto.');
@@ -883,7 +884,7 @@ const Nucleo = (() => {
       },
     },
     slack: {
-      pedir: ({ llave, canal, desde }) => ({ url: `https://slack.com/api/conversations.history?channel=${encodeURIComponent(canal)}&limit=50${desde ? `&oldest=${encodeURIComponent(desde)}` : ''}`, metodo: 'get', cabeceras: { Authorization: `Bearer ${llave}` } }),
+      pedir: ({ llave, canal, desde }) => ({ url: 'https://slack.com' + `/api/conversations.history?channel=${encodeURIComponent(canal)}&limit=50${desde ? `&oldest=${encodeURIComponent(desde)}` : ''}`, metodo: 'get', cabeceras: { Authorization: `Bearer ${llave}` } }),
       leer(estado, cuerpo) {
         const j = enJson(cuerpo, 'Slack');
         if (!j.ok) throw new Error({ not_in_channel: 'Invita la app de la torre al canal de Slack.', channel_not_found: 'Slack no encuentra ese canal.', invalid_auth: 'La llave de Slack no funciona.', missing_scope: 'A la app de Slack le falta el permiso channels:history.' }[j.error] || `Slack contestó con un error (${j.error || estado}).`);
@@ -1729,9 +1730,9 @@ function probar_(cual) {
     if (!por.length) throw new Error('Falta decir a quién avisar: en la hoja, Torre de control › A quién avisar.');
     return `Prueba enviada por ${por.join(', ')}.`;
   });
-  if (cual === 'jira') return intenta(() => { const t = leerJira_(); return `Jira contestó con ${t.filas.length} tareas.`; });
-  if (cual === 'tabla') return intenta(() => { const t = leerHojaTrabajo_(); if (!t || t.tipo !== 'entregas') throw new Error('La primera fila necesita una columna de tarea y otra de estado.'); return `La hoja de trabajo tiene ${t.filas.length} tareas.`; });
-  if (cual === 'slack') return intenta(() => { const r = viaje_(Nucleo.Conector.slack.pedir({ llave: prop_('SLACK_LLAVE'), canal: prop_('SLACK_CANAL') })); return `Slack contestó con ${Nucleo.Conector.slack.leer(r.estado, r.cuerpo).length} mensajes.`; });
+  if (cual === 'jira') return intenta(() => { const t = leerJira_(); return `Jira contestó con ${Motor.plural(t.filas.length, 'tarea', 'tareas')}.`; });
+  if (cual === 'tabla') return intenta(() => { const t = leerHojaTrabajo_(); if (!t || t.tipo !== 'entregas') throw new Error('La primera fila necesita una columna de tarea y otra de estado.'); return `La hoja de trabajo tiene ${Motor.plural(t.filas.length, 'tarea', 'tareas')}.`; });
+  if (cual === 'slack') return intenta(() => { const r = viaje_(Nucleo.Conector.slack.pedir({ llave: prop_('SLACK_LLAVE'), canal: prop_('SLACK_CANAL') })); return `Slack contestó con ${Motor.plural(Nucleo.Conector.slack.leer(r.estado, r.cuerpo).length, 'mensaje', 'mensajes')}.`; });
   if (cual === 'entrada') return 'Se prueba desde la otra herramienta: manda un mensaje a la dirección de la puerta.';
   const f = fuentesDeExtras_().find(x => `propia: ${x.nombre}` === cual);
   if (f) return intenta(() => `${f.nombre} contestó con ${(f.leer() || []).length} mensajes.`);
@@ -1841,7 +1842,7 @@ function menuResumen() { menu_(() => enviarResumen_('equipo')); }
 function menuDatos() { menu_(() => pedirDatos_() || 'Todavía no hay un proyecto en la torre.'); }
 function revisarTodo_() {
   const r = [], pon = (que, hacer) => { try { r.push(`✓ ${que}${(x => x ? `: ${x}` : '')(hacer())}`); } catch (e) { r.push(`✗ ${que}: ${e.message}`); } };
-  pon('Reglas de la torre', () => { const p = Motor.autoprueba(JSON.parse(HtmlService.createHtmlOutputFromFile('Pagina').getContent().match(/const EJEMPLO = (\{.*\});/)[1])), mal = p.filter(x => !x.bien); if (mal.length) throw new Error(`${mal.length} de ${p.length} pruebas fallan: ${mal[0].que}`); return `${p.length} pruebas bien`; });
+  pon('Reglas de la torre', () => { const p = Motor.autoprueba(JSON.parse(HtmlService.createHtmlOutputFromFile('Pagina').getContent().match(/const EJEMPLO = (\{.*\});/)[1]).datos), mal = p.filter(x => !x.bien); if (mal.length) throw new Error(`${mal.length} de ${p.length} pruebas fallan: ${mal[0].que}`); return `${p.length} pruebas bien`; });
   pon('Hoja de datos', () => { datos_({ fresca: true }); return ''; });
   pon('Reloj', () => { const t = ScriptApp.getProjectTriggers().map(x => x.getHandlerFunction()); if (!t.includes('ciclo')) throw new Error('apagado. Elige «1. Preparar la torre»'); return 'cada cinco minutos'; });
   pon('Página publicada', () => { if (!prop_('URL')) throw new Error('todavía no. Publícala y ábrela una vez'); return ''; });

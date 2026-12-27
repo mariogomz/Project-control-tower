@@ -40,6 +40,9 @@ def pagina():
     for m in ('/*INICIO*/null', '<!--EXTRAS-->'):
         assert base.count(m) == 1, m
     assert re.search(r'^const EJEMPLO = (\{.*\});$', base, re.M), 'el ejemplo debe ir en un solo renglón'
+    # Google puede cortar el texto que va detrás de // dentro de comillas invertidas (no está confirmado): mejor que no haya.
+    malos = [l[:140] for l in base.splitlines() if not l.startswith('const EJEMPLO') and re.search(r'`[^`]*//[^`]*`', l)]
+    assert not malos, malos
     return base
 
 def main():

@@ -330,9 +330,10 @@ const Nucleo = (() => {
     return r;
   };
   const enJson = (t, quien) => { try { return JSON.parse(t); } catch { throw new Error(`${quien} contestó algo que la torre no entiende. Revisa la dirección.`); } };
+  const anfitrion = sitio => 'https://' + String(sitio).replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   const Conector = {
     jira: {
-      pedir: ({ sitio, correo, llave, proyecto }) => ({ url: `https://${String(sitio).replace(/^https?:\/\//, '').replace(/\/.*$/, '')}/rest/api/3/search/jql?maxResults=100&fields=summary,status,assignee,duedate&jql=${encodeURIComponent(`project = "${String(proyecto).replace(/["\\]/g, '')}" ORDER BY updated DESC`)}`, metodo: 'get', cabeceras: { Authorization: `Basic ${base64(`${correo}:${llave}`)}`, Accept: 'application/json' } }),
+      pedir: ({ sitio, correo, llave, proyecto }) => ({ url: `${anfitrion(sitio)}/rest/api/3/search/jql?maxResults=100&fields=summary,status,assignee,duedate&jql=${encodeURIComponent(`project = "${String(proyecto).replace(/["\\]/g, '')}" ORDER BY updated DESC`)}`, metodo: 'get', cabeceras: { Authorization: `Basic ${base64(`${correo}:${llave}`)}`, Accept: 'application/json' } }),
       leer(estado, cuerpo) {
         if (estado === 401 || estado === 403) throw new Error('Jira no aceptó el correo o la llave.');
         if (estado === 400 || estado === 404) throw new Error('Jira no encontró ese sitio o ese proyecto.');
@@ -342,7 +343,7 @@ const Nucleo = (() => {
       },
     },
     slack: {
-      pedir: ({ llave, canal, desde }) => ({ url: `https://slack.com/api/conversations.history?channel=${encodeURIComponent(canal)}&limit=50${desde ? `&oldest=${encodeURIComponent(desde)}` : ''}`, metodo: 'get', cabeceras: { Authorization: `Bearer ${llave}` } }),
+      pedir: ({ llave, canal, desde }) => ({ url: 'https://slack.com' + `/api/conversations.history?channel=${encodeURIComponent(canal)}&limit=50${desde ? `&oldest=${encodeURIComponent(desde)}` : ''}`, metodo: 'get', cabeceras: { Authorization: `Bearer ${llave}` } }),
       leer(estado, cuerpo) {
         const j = enJson(cuerpo, 'Slack');
         if (!j.ok) throw new Error({ not_in_channel: 'Invita la app de la torre al canal de Slack.', channel_not_found: 'Slack no encuentra ese canal.', invalid_auth: 'La llave de Slack no funciona.', missing_scope: 'A la app de Slack le falta el permiso channels:history.' }[j.error] || `Slack contestó con un error (${j.error || estado}).`);
