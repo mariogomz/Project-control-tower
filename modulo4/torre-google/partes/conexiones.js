@@ -77,12 +77,18 @@ Object.assign(ENTORNO, {
   },
 });
 
+// Lo que contestó por correo quien decide, junto a la petición. La letra se adivina solo si el correo la dice; siempre la confirma una persona.
+ENTORNO.juntoA = p => M.lista(d.mensajes).filter(m => m.estado === 'respuesta' && m.peticion === p.id && String(m.cuando) >= String(p.enviada || '')).sort((a, b) => String(a.cuando).localeCompare(String(b.cuando))).slice(-1).map(m => {
+  const letra = (/^\W*(?:opci[oó]n\s+)?([a-h])(?=\s*(?:[.,;:)!-]|$|\n))/i.exec(m.texto) || /\bopci[oó]n\s+([a-h])\b/i.exec(m.texto) || [])[1], o = letra && M.opcionesDe(p.opciones).find(x => x.letra === letra.toUpperCase());
+  return h('div', { class: 'contestaron' }, h('p', {}, h('b', {}, `${m.de || 'Alguien'} contestó por correo`), ` ${hace(m.cuando)}:`), h('blockquote', {}, String(m.texto).slice(0, 300)), boton(o ? `Registrar: ${o.letra}` : 'Registrar la respuesta', () => responder(p, o, { por_que: `Contestó por correo: «${String(m.texto).trim().slice(0, 300)}»` }), 'chico fuerte'));
+});
+
 // ---------- tarjetas propias de esta versión
 TARJETAS.push({
   vista: 'decidir', titulo: 'Mandar por correo lo que pides',
   pintar(d, r, w, h) {
     const ab = M.peticionesEn(d, w).filter(p => p.abierta); if (!ab.length) return null;
-    return h('ul', { class: 'lista' }, ab.map(p => h('li', {}, marca(p.enviada ? 'verde' : 'no_aplica', p.enviada ? `Enviada ${hace(p.enviada)}` : 'Sin enviar'), h('div', {}, h('b', {}, p.pido), h('p', { class: 'tenue' }, `Para ${p.a_quien}. Si contesta el correo, su respuesta llega a «Mensajes».`)),
+    return h('ul', { class: 'lista' }, ab.map(p => h('li', {}, marca(p.enviada ? 'verde' : 'no_aplica', p.enviada ? `Enviada ${hace(p.enviada)}` : 'Sin enviar'), h('div', {}, h('b', {}, p.pido), h('p', { class: 'tenue' }, `Para ${p.a_quien}. Si contesta el correo, su respuesta aparece arriba, junto a la petición.`)),
       boton(pidiendo('enviarPeticion' + p.id) ? 'Enviando…' : p.enviada ? 'Enviar otra vez' : 'Enviar', () => conNombre(() => alServidor('enviarPeticion', { id: p.id, quien: S.nombre }, r => r.hecho)), 'chico', { disabled: !!Enchufes.ocupado, 'aria-label': `Enviar ${p.id} por correo` }))));
   },
 });

@@ -34,7 +34,7 @@ const OPS = {
   libroNuevo: o => { const id = 'hoja' + (m.e.n++) + 'Practica'; m.libro(id, o.nombre || 'Hoja sin título', ['Hoja 1']); return { id, url: `https://docs.google.com/spreadsheets/d/${id}/edit` }; },
   recargarHoja: () => { try { m.menu = null; m.correr('onOpen'); m.e.menu = m.menu; } catch (x) { m.e.menu = null; } return { menu: m.e.menu }; },
   autorizar: () => { m.e.autorizado = true; return {}; },
-  menu: o => { try { m.pregunta = null; m.correr(o.fn, [], { respuestas: o.respuestas || [] }); return { listo: true }; } catch (x) { return m.pregunta ? { pregunta: m.pregunta } : errorHoja(x); } },
+  menu: o => { try { m.pregunta = null; m.dichos = []; m.correr(o.fn, [], { respuestas: o.respuestas || [] }); return { dialogos: m.dichos }; } catch (x) { return m.pregunta ? { pregunta: m.pregunta } : errorHoja(x); } },
   leerArchivo: o => ({ texto: m.e.archivos[o.n] }),
   guardarArchivo: o => { const base = o.n.replace(/\.(gs|html)$/, ''), otro = Object.keys(m.e.archivos).find(x => x !== o.n && x.replace(/\.(gs|html)$/, '') === base); if (otro) throw new Error('Ya existe un archivo con ese nombre en el proyecto.'); if (o.n.endsWith('.gs')) try { new (require('vm').Script)(o.texto, { filename: o.n }); } catch (x) { throw new Error(`Error de sintaxis: ${x.message} (${(x.stack || '').split('\n')[0]})`); } m.e.archivos[o.n] = o.texto; return {}; },
   borrarArchivo: o => { delete m.e.archivos[o.n]; return {}; },

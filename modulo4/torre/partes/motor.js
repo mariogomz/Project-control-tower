@@ -381,7 +381,7 @@ const Motor = (() => {
     if (!TIPOS_IA[p?.tipo] || !p.datos || typeof p.datos !== 'object') return p;
     const x = { ...p.datos }, vale = numerosEn(texto), quitados = [], centro = ['hito', 'indicador', 'refs', 'valor', 'riesgo', 'solicitud', 'texto', 'estado'];
     for (const m of numerosEn(JSON.stringify(nombresDe(d)))) if (p.tipo !== 'avance') vale.add(m);
-    if (p.tipo === 'avance') { const h = (d.hitos || {})[x.hito] || {}; for (const c of ['avance', 'estado', 'semana_pronostico']) if (!vacio(x[c]) && String(x[c]) === String(h[c] ?? '')) delete x[c]; }
+    if (p.tipo === 'avance') { const h = (d.hitos || {})[x.hito] || {}; for (const c of ['avance', 'estado', 'semana_pronostico']) if (!vacio(x[c]) && (String(x[c]) === String(h[c] ?? '') || c !== 'estado' && !vacio(h[c]) && numero(String(x[c])).valor === Number(h[c]))) delete x[c]; }
     for (const c of Object.keys(x)) {
       if (vacio(x[c])) { delete x[c]; continue; }
       if (centro.includes(c) || !TIPOS_IA[p.tipo].campos.includes(c)) continue;

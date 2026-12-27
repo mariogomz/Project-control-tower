@@ -95,7 +95,8 @@ class Mundo {
     });
     let turno = 0;
     const responder = (tipo, titulo, texto, botones) => { if (origen !== 'hoja') throw new Error('Cannot call SpreadsheetApp.getUi() from this context.'); if (this.pausada) throw new Pausa('pausa');
-      if (respuestas) { if (turno < respuestas.length) return respuestas[turno++]; this.pausada = true; this.pregunta = { tipo, titulo, texto, botones }; throw new Pausa('pausa'); }
+      const soloAvisa = tipo === 'html' || tipo === 'alert' && botones !== 'YES_NO';
+      if (respuestas && !soloAvisa) { if (turno < respuestas.length) return respuestas[turno++]; this.pausada = true; this.pregunta = { tipo, titulo, texto, botones }; throw new Pausa('pausa'); }
       (this.dichos ||= []).push({ tipo, titulo, texto }); const r = tipo === 'alert' && botones !== 'YES_NO' ? 'OK' : (this.contestar || []).shift(); return r === undefined ? null : r; };
     this.pausada = false;
     const menu = nombre => { const m = { nombre, items: [], addItem: (t, f) => { m.items.push({ t, f }); return m; }, addSeparator: () => { m.items.push({ raya: true }); return m; }, addSubMenu: x => { m.items.push({ t: x.nombre, sub: x.items }); return m; }, addToUi: () => { M.menu = { nombre, items: m.items }; } }; return m; };
