@@ -61,7 +61,7 @@ Campos: id, accion, nivel, nota.
 Ejemplo: `{"id":"P1","accion":"Analizar datos agregados de contactos","nivel":"puede","nota":"Del acta"}`
 
 **d.decisiones**: lo que ya se decidió.
-Campos: id, semana, decision, decide, por_que, indicador, revisar, refs, sirvio, sirvio_semana, sirvio_nota.
+Campos: id, semana, decision, decide, por_que, indicador, revisar, refs, sirvio, sirvio_semana, sirvio_nota, condicion, condicion_fecha, condicion_quien, condicion_cumplida, cita_correo.
 Ejemplo: `{"id":"D1","semana":0,"decision":"GO: pasa a planeación con un techo de 400 mil MXN. El chatbo…","decide":"Director de Experiencia del Cliente","refs":[],"por_que":"El chatbot no pasa el filtro: US$150 mil contra US$64 mil di…"}`
 
 **d.hitos**: las entregas y su semana según el plan.
@@ -85,17 +85,17 @@ Campos: id, semana, solicitud, quien_pide, impacto_alcance, impacto_tiempo, impa
 Ejemplo: `{"id":"C1","semana":7,"solicitud":"Aviso con fecha estimada y siguiente paso, alimentado por un…","quien_pide":"Revisión con el patrocinador","impacto_alcance":"El aviso agrega fecha estimada y siguiente paso. Primero aut…","impacto_tiempo":"Los avisos completos pasan de la semana 8 a la 11.","impacto_costo":"El techo sube de 400,000 a 520,000 MXN.","impacto_riesgo":"Aumenta la dependencia del archivo diario del desp`
 
 **d.peticiones**: decisiones que se le piden a alguien.
-Campos: id, semana, pido, a_quien, opciones, recomendacion, para_cuando, refs, dato, estado, decision, respuesta, semana_cierre, enviada, confirmada, si_no.
+Campos: id, semana, pido, a_quien, opciones, recomendacion, para_cuando, refs, dato, estado, decision, respuesta, semana_cierre, enviada, confirmada, si_no, vistas, confirmado, pasada.
 Ejemplo: `{"id":"Q1","semana":7,"pido":"¿Cambiamos el aviso para que diga la fecha estimada y el sig…","a_quien":"Director de Experiencia del Cliente","para_cuando":7,"refs":["C1"],"opciones":"Seguir con el aviso actual: las llamadas bajan 9%\nAviso con …","recomendacion":"Aviso con fecha estimada","estado":"decidida","semana_cierre":7,"decision":"D3","respuesta":"B","dato":{"indicador":"I1","valor":34,"semana":7}}`
 
 **d.propuestas**: lo que propuso la IA. estado: pendiente, aprobada, rechazada.
 Campos: id, estado, semana, tipo, objetivo, cita, motivo, pregunta, duda, fuente, datos, mensaje, cuando, quien, por_que, cerrada, grupo.
 
 **d.mensajes**: correos y chats recibidos.
-Campos: id, cuando, canal, de, direccion, ojo, asunto, texto, semana, estado, propuestas, detalle, intentos, peticion, sueltas.
+Campos: id, cuando, canal, de, direccion, ojo, asunto, texto, semana, estado, propuestas, detalle, intentos, peticion, sueltas, remite.
 
 **d.avisos**: avisos que ya salieron.
-Campos: id, clave, sev, titulo, semana, cuando, estado, por.
+Campos: id, clave, sev, titulo, detalle, semana, cuando, estado, por.
 
 **d.historial**: quién cambió qué.
 Campos: id, cuando, quien, accion, origen, coleccion, objetivo, grupo, antes, despues.
@@ -109,7 +109,7 @@ Ejemplo: `"rojo"`
 Ejemplo: `{"id":"I1","nombre":"Siniestros abiertos que reciben aviso","tipo":"adelantado","unidad":"%","linea_base":0,"meta":90,"ambar":80,"rojo":60,"sentido":"sube","fuente":"Bitácora de envíos de la plataforma de avisos","dueno":"PM del proyecto","cadencia_semanas":1,"desde_semana":4,"valor":31,"semana_dato":6,"color":"rojo","tarde":false,"hoy":{"meta":90,"ambar":80,"rojo":60,"parcial":false},"tendencia":"mejora"}`
 
 **r.alertas**: lo que pide atención. sev: critica o atencion.
-Ejemplo: `{"sev":"critica","regla":"Pasó el límite rojo","titulo":"Siniestros abiertos que reciben aviso: 31%","detalle":"Límite rojo 60%, meta 90%. Responde: PM del proyecto. Además…","refs":["I1"],"vista":"indicadores","corte":true,"clave":"I1","desde":4,"decision":null}`
+Ejemplo: `{"sev":"critica","regla":"Condición de corte","titulo":"Siniestros abiertos que reciben aviso: 31%. Se cumplió una c…","detalle":"El acta dice: en la semana 6 los avisos llegan a menos de 60…","refs":["I1"],"vista":"indicadores","corte":true,"clave":"I1","desde":6,"decision":null}`
 
 **r.hitos**: cada entrega con su estado, avance, pronóstico y atraso en semanas.
 Ejemplo: `{"id":"H9","hito":"Reporte de beneficios y decisión sobre la fase 2","semana_plan":12,"peso":10,"dueno":"Dirección de Siniestros","plan_original":12,"estado":"pendiente","avance":0,"pronostico":12,"atraso":0}`
