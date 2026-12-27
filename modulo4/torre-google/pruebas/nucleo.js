@@ -7,6 +7,12 @@ const es = (que, sale, espera = true) => { const a = JSON.stringify(sale), b = J
 const si = (que, v, nota) => { if (v) bien++; else { mal++; console.log('FALLA', que, nota ? '\n   ' + String(nota).slice(0, 600) : ''); } };
 const con = (que, f) => { try { f(); } catch (e) { mal++; console.log('FALLA', que, e.stack.split('\n').slice(0, 3).join(' | ')); } };
 
+// Lo que un archivo usa de otro tiene que existir: un nombre sin exportar no se nota hasta que ese camino corre en Google
+con('nombres que se usan entre archivos', () => {
+  const partes = ['ciclo.js', 'hoja.js', 'puerta.js', 'conexiones.js', 'inicio.js', 'almacen-google.js', 'Fuentes.gs', 'nucleo.js'].map(f => ['partes/' + f, lee('partes/' + f)]), paginas = ['pantallas.js', 'formas.js', 'almacen.js'].map(f => [f, lee('../torre/partes/' + f)]);
+  for (const [f, t] of [...partes, ...paginas]) for (const [, de, k] of t.matchAll(/\b(Nucleo|Motor)\??\.([A-Za-z_]\w*)/g)) if (!((de === 'Nucleo' ? N : M)[k] !== undefined)) si(`${f} usa ${de}.${k} y no existe`, false);
+  si('y se revisaron de verdad', partes.some(([, t]) => /Nucleo\.renglonPropuesta/.test(t)) && !!N.renglonPropuesta);
+});
 con('celdas', () => {
   for (const col of N.COLS) for (const [id, o] of Object.entries(col === 'ficha' ? { principal: faro.ficha } : faro[col] || {})) for (const [k, v] of Object.entries(o)) {
     if (k[0] === '_' || M.vacio(v) || (Array.isArray(v) && !v.length)) continue;

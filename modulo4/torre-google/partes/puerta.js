@@ -64,7 +64,8 @@ function api(entrada) {
 const NOMBRE_FUENTE = { ia: 'La IA', correo: 'El correo', avisos: 'Los avisos', teams: 'Teams', tabla: 'La hoja de trabajo', jira: 'Jira', slack: 'Slack', entrada: 'La puerta para otras herramientas', extras: 'Tus fuentes, en Fuentes.gs', reglas: 'Tus reglas de aviso, en Fuentes.gs', indicaciones: 'Tus indicaciones para la IA, en Fuentes.gs' };
 function rotas_() {
   const s = propJson_('ESTADO', {});
-  return [...Object.keys(s).filter(k => s[k].bien === false && encendida_(k)).map(k => ({ que: NOMBRE_FUENTE[k] || k.replace(/^propia: /, ''), por: s[k].error || 'No contesta.', donde: 'conexiones' })),
+  // si Teams falló al mandar un aviso, la falla ya se dice en «Los avisos»: no sale dos veces
+  return [...Object.keys(s).filter(k => s[k].bien === false && encendida_(k) && !(k === 'teams' && s.avisos?.bien === false && /Teams no salió/.test(s.avisos.error))).map(k => ({ que: NOMBRE_FUENTE[k] || k.replace(/^propia: /, ''), por: s[k].error || 'No contesta.', donde: 'conexiones' })),
     ...(propJson_('ILEGIBLES', []) || []).map(x => ({ que: 'La hoja', por: x, donde: 'hoja' }))];
 }
 // Las celdas que no se entienden se apuntan al leer la hoja, para no abrirla en cada consulta
@@ -184,14 +185,14 @@ function probar_(cual) {
   if (cual === 'correo') return intenta(() => { GmailApp.search('newer_than:1d', 0, 1); return `La torre puede leer el correo de ${cuenta_()}.`; });
   if (cual === 'avisos') return intenta(() => {
     const c = { asunto: '[Torre] Prueba de avisos', texto: 'Si lees esto, los avisos de la torre funcionan.', html: '<p>Si lees esto, los avisos de la torre funcionan.</p>' }, por = [], fallas = [];
-    for (const [x, sale] of [['correo', () => prop_('AVISAR_A') && (mandarCorreo_(prop_('AVISAR_A'), c), true)], ...['teams', 'slack'].map(x => [x, () => publicar_(x, 'Prueba de avisos', [c.texto], enlace_())])]) {
-      try { if (sale()) por.push(CANALES[x][0]); } catch (e) { fallas.push(fallaCanal_(x, e)); }
+    for (const [x, sale] of [['correo', () => prop_('AVISAR_A') && (mandarCorreo_(prop_('AVISAR_A'), c), true)], ...['teams', 'slack'].map(x => [x, () => publicar_(x, 'Prueba de avisos', [c.texto, SIN_CLAVE], puerta_('inicio'))])]) {
+      try { if (sale()) { por.push(CANALES[x][0]); if (x === 'teams') salud_('teams', true, 'Prueba enviada a tu canal de Teams.', true); } } catch (e) { fallas.push(fallaCanal_(x, e)); if (x === 'teams') salud_('teams', false, e.message, true); }
     }
     if (fallas.length) throw new Error(`${por.length ? `Sí salió por ${por.join(' y ')}. ` : ''}${fallas.join(' ')}`);
     if (!por.length) throw new Error('Falta decir a quién avisar: en la hoja, Torre de control › A quién avisar.');
     return `Prueba enviada por ${por.join(', ')}.`;
   });
-  if (cual === 'teams') return intenta(() => { if (!publicar_('teams', 'Prueba de avisos', ['Si lees esto, los avisos de la torre funcionan.'], enlace_())) throw new Error('Falta conectar Teams: en la hoja, Torre de control › Conectar › Avisar en un canal de Teams.'); return 'Prueba enviada a tu canal de Teams.'; });
+  if (cual === 'teams') return intenta(() => { if (!publicar_('teams', 'Prueba de avisos', ['Si lees esto, los avisos de la torre funcionan.', SIN_CLAVE], puerta_('inicio'))) throw new Error('Falta conectar Teams: en la hoja, Torre de control › Conectar › Avisar en un canal de Teams.'); return 'Prueba enviada a tu canal de Teams.'; });
   if (cual === 'jira') return intenta(() => { const t = leerJira_(); return `Jira contestó con ${Motor.plural(t.filas.length, 'tarea', 'tareas')}.`; });
   if (cual === 'tabla') return intenta(() => { const t = leerHojaTrabajo_(); if (!t || t.tipo !== 'entregas') throw new Error(Nucleo.SIN_ENCABEZADOS); return `La hoja de trabajo tiene ${Motor.plural(t.filas.length, 'tarea', 'tareas')}.`; });
   if (cual === 'slack') return intenta(() => { const r = viaje_(Nucleo.Conector.slack.pedir({ llave: prop_('SLACK_LLAVE'), canal: prop_('SLACK_CANAL') })); return `Slack contestó con ${Motor.plural(Nucleo.Conector.slack.leer(r.estado, r.cuerpo).length, 'mensaje', 'mensajes')}.`; });
@@ -293,7 +294,7 @@ function pideYprueba_(ui, propiedad, titulo, texto, cual, validar) {
   if (!v) { ponerProp_(propiedad, null); return 'Desconectado.'; }
   const queja = validar && validar(v); if (queja) throw new Error(queja);
   const antes = prop_(propiedad); ponerProp_(propiedad, v);
-  try { return probar_(cual); } catch (e) { ponerProp_(propiedad, antes); throw e; }
+  try { return `${probar_(cual)}${/WEBHOOK/.test(propiedad) ? `\n\nLo que la torre avise ahí lo lee todo el canal. El botón no lleva la clave: solo entra quien ya abrió la torre con su enlace del equipo.` : ''}`; } catch (e) { ponerProp_(propiedad, antes); throw e; }
 }
 function menuTabla() { menu_(ui => pideYprueba_(ui, 'TABLA_URL', 'Hoja de trabajo', 'Pega la dirección de la hoja de Google donde el equipo lleva sus tareas. La primera fila debe tener una columna de tarea y otra de estado.', 'tabla', v => /^https:\/\/docs\.google\.com\/spreadsheets\//.test(v) ? '' : /sharepoint\.com|onedrive|1drv\.ms|office\.com/i.test(v) ? 'Esa hoja está en Microsoft y la torre no puede abrirla. Pega la tabla en Datos › «Pegar una tabla de Excel», o pide a Power Automate que la mande.' : 'Eso no es la dirección de una hoja de Google. Empieza con https://docs.google.com/spreadsheets/')); }
 function menuTeams() { menu_(ui => pideYprueba_(ui, 'TEAMS_WEBHOOK', 'Avisar en Teams', 'En el canal: ··· › Flujos de trabajo › «Publicar en un canal cuando se reciba una solicitud de webhook». Pega aquí la dirección que te da.', 'avisos', v => /teams\.(microsoft|cloud\.microsoft|live)[^/]*\/(l|v2|_)/i.test(v) ? 'Ese es el enlace del canal, no el del aviso. Crea primero el flujo «Publicar en un canal cuando se reciba una solicitud de webhook» y copia la dirección que te da al final.' : /^https:\/\/[^\s]+$/.test(v) ? '' : 'Eso no es una dirección completa. Empieza con https://')); }

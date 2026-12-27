@@ -86,7 +86,7 @@ En esa ventana cada dirección tiene su botón **Copiar**, también la del corre
 - **Quien patrocina:** solo lee.
 - **Otras herramientas:** para que otra aplicación mande datos.
 
-Si un enlace se escapó: **Torre de control › Cambiar los enlaces**. Los anteriores dejan de servir. Los correos al equipo llevan la dirección de la página, no la clave: cada persona guarda su enlace. Los avisos a un canal de Teams o Slack sí llevan el enlace del equipo, con su clave: usa un canal donde solo esté el equipo. Los correos de quien patrocina sí llevan el suyo, que solo lee.
+Si un enlace se escapó: **Torre de control › Cambiar los enlaces**. Los anteriores dejan de servir. Los correos al equipo llevan la dirección de la página, no la clave: cada persona guarda su enlace. Los avisos a un canal de Teams o Slack tampoco llevan la clave, pero lo que dicen lo lee todo el canal: usa uno donde solo esté el equipo. Los correos de quien patrocina sí llevan el suyo, que solo lee.
 
 Google pone arriba de la página un letrero que dice que la creó un usuario de Apps Script. No se puede quitar.
 

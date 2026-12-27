@@ -62,7 +62,7 @@ function ia_(texto, { json = true } = {}) {
 function salud_(fuente, bien, detalle, callado) {
   const s = MEM.salud || (MEM.salud = propJson_('ESTADO', {})), a = s[fuente] || {}, d = String(detalle || '').slice(0, 220);
   s[fuente] = { bien, cuando: ahora_(), exito: bien ? ahora_() : a.exito || '', error: bien ? '' : d, detalle: bien ? d || a.detalle || '' : a.detalle || '' };
-  if (!bien && (a.bien !== false || a.error !== d)) bitacora_(fuente, d, 'error');
+  if (!bien && !callado && (a.bien !== false || a.error !== d)) bitacora_(fuente, d, 'error');
   else if (bien && a.bien === false) bitacora_(fuente, 'Volvió a funcionar.');
   else if (bien && d && !callado) bitacora_(fuente, d);
 }
@@ -253,33 +253,54 @@ function publicar_(cual, titulo, renglones, enlace) {
 // Nombra el canal que falló y dónde se arregla: «no se pudo» sin decir cuál no ayuda a nadie.
 const CANALES = { correo: ['correo', 'A quién avisar'], teams: ['Teams', 'Conectar › Avisar en un canal de Teams'], slack: ['Slack', 'Conectar › Avisar en un canal de Slack'] };
 const fallaCanal_ = (canal, e) => `${CANALES[canal][0] === 'correo' ? 'El correo' : CANALES[canal][0]} no salió: ${String(e.message).replace(/\.?$/, '.')} Se arregla en la hoja: Torre de control › ${CANALES[canal][1]}.`;
+const SIN_CLAVE = 'Para decidir, ábrela con tu enlace del equipo.';
 function avisar_({ aunqueSeaNoche = false } = {}) {
   const canales = [prop_('AVISAR_A') && 'correo', prop_('TEAMS_WEBHOOK') && 'teams', prop_('SLACK_WEBHOOK') && 'slack'].filter(Boolean);
   const d = datos_();
   if (!d.ficha.proyecto) return '';
   if (!canales.length) throw new Error('Falta decir a quién avisar: en la hoja, Torre de control › A quién avisar.');
-  const h = hora_(); if (!aunqueSeaNoche && (h < DE_DIA[0] || h >= DE_DIA[1])) return '';
+  // Lo que un canal quedó a deber: solo las claves, sin textos. Así, lo que ya se decidió, se cerró o se olvidó no sale tarde.
+  const antes = propJson_('AVISOS_DEBIDOS', {}) || {}, deben = Object.fromEntries(Object.entries(antes).filter(([c]) => canales.includes(c)));
+  const apunta = () => { if (JSON.stringify(deben) !== JSON.stringify(antes)) ponerProp_('AVISOS_DEBIDOS', Object.keys(deben).length ? JSON.stringify(deben) : null); };
+  const h = hora_(); if (!aunqueSeaNoche && (h < DE_DIA[0] || h >= DE_DIA[1])) { const e = ((MEM.salud || propJson_('ESTADO', {})).avisos || {}).error; if (Object.keys(deben).length && e) throw new Error(e); return ''; }
   const w = Nucleo.semanaActual(d, hoy_()), { nuevos, cierran } = Nucleo.avisosPorEnviar(d, w, avisosDeExtras_(d, w)), desde = prop_('PROPUESTAS_AVISADAS'), corte = ahora_();
   const propuestas = Object.values(d.propuestas).filter(p => p.estado === 'pendiente' && p.quien === 'Torre' && String(p.cuando) > desde);
-  const dichas = propJson_('RESPUESTAS_AVISADAS', []), respuestas = Object.values(d.mensajes).filter(m => m.estado === 'respuesta' && !dichas.includes(m.id)).map(m => ({ id: m.id, sev: 'critica', titulo: `${m.de || 'Alguien'} contestó${d.peticiones[m.peticion]?.pido ? `: «${Motor.limpio(d.peticiones[m.peticion].pido).slice(0, 90)}»` : ' una petición'}`, detalle: `${m.peticion && Nucleo.remiteDe(m) !== 'pedida' ? `Ojo: no escribió ${d.peticiones[m.peticion]?.a_quien || 'la persona a quien se le preguntó'}. ` : ''}${d.peticiones[m.peticion] && d.peticiones[m.peticion].estado !== 'abierta' ? 'La decisión ya estaba registrada. ' : ''}${String(m.texto).slice(0, 200)}` }));
-  const conSueltas = Object.values(d.mensajes).filter(m => m.sueltas?.length && !dichas.includes(`s-${m.id}`)), sueltas = conSueltas.flatMap(m => m.sueltas.map(x => `${x.que} (${Nucleo.fuenteDe(m)})`));
-  const marcar = () => {
-    const ops = [...nuevos.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.clave, obj: { ...(d.avisos[a.clave] || {}), clave: a.clave, sev: a.sev, titulo: a.titulo, detalle: Motor.limpio(a.detalle || '').slice(0, 300), semana: w, cuando: corte, estado: 'activo', por: canales.join(', ') } })),
+  const dichas = propJson_('RESPUESTAS_AVISADAS', []), comoRespuesta = m => ({ id: m.id, sev: 'critica', titulo: `${m.de || 'Alguien'} contestó${d.peticiones[m.peticion]?.pido ? `: «${Motor.limpio(d.peticiones[m.peticion].pido).slice(0, 90)}»` : ' una petición'}`, detalle: `${m.peticion && Nucleo.remiteDe(m) !== 'pedida' ? `Ojo: no escribió ${d.peticiones[m.peticion]?.a_quien || 'la persona a quien se le preguntó'}. ` : ''}${d.peticiones[m.peticion] && d.peticiones[m.peticion].estado !== 'abierta' ? 'La decisión ya estaba registrada. ' : ''}${String(m.texto).slice(0, 200)}` });
+  const contestaron = Object.values(d.mensajes).filter(m => m.estado === 'respuesta' && !dichas.includes(m.id)), conSueltas = Object.values(d.mensajes).filter(m => m.sueltas?.length && !dichas.includes(`s-${m.id}`)), comoSueltas = l => l.flatMap(m => m.sueltas.map(x => `${x.que} (${Nucleo.fuenteDe(m)})`));
+  const marcar = por => {
+    const ops = [...nuevos.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.clave, obj: { ...(d.avisos[a.clave] || {}), clave: a.clave, sev: a.sev, titulo: a.titulo, detalle: Motor.limpio(a.detalle || '').slice(0, 300), semana: w, cuando: corte, estado: 'activo', por: por.join(', ') } })),
       ...cierran.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.id || a.clave, obj: { ...a, estado: 'resuelto', cuando: corte } }))];
     if (ops.length) guardar_(ops);
     if (propuestas.length) ponerProp_('PROPUESTAS_AVISADAS', propuestas.map(p => p.cuando).sort().at(-1));
-    if (respuestas.length || conSueltas.length) ponerProp_('RESPUESTAS_AVISADAS', JSON.stringify([...dichas, ...respuestas.map(m => m.id), ...conSueltas.map(m => `s-${m.id}`)].slice(-150)));
+    if (contestaron.length || conSueltas.length) ponerProp_('RESPUESTAS_AVISADAS', JSON.stringify([...dichas, ...contestaron.map(m => m.id), ...conSueltas.map(m => `s-${m.id}`)].slice(-150)));
   };
-  if (!nuevos.length && !propuestas.length && !respuestas.length && !sueltas.length) { if (cierran.length) marcar(); return ''; }
-  const c = Nucleo.correoCiclo(d, w, { nuevos: [...respuestas, ...nuevos], propuestas, sueltas, enlace: puerta_(propuestas.length || sueltas.length ? 'mensajes' : 'inicio') }), fallas = [];
-  let salio = 0;
-  for (const canal of canales) {
-    try { if (canal === 'correo') mandarCorreo_(prop_('AVISAR_A'), c); else publicar_(canal, `${d.ficha.proyecto}: ${c.asunto.replace(/^\[Torre\]\s*/, '')}`, [...[...respuestas, ...nuevos].map(Nucleo.renglonAviso).slice(0, 5), ...propuestas.slice(0, 3).map(p => `Por revisar: ${Nucleo.renglonPropuesta(p, d)}`), ...(propuestas.length > 3 ? [`Y ${propuestas.length - 3} más por revisar en la torre.`] : []), ...sueltas.slice(0, 2).map(x => `No supo dónde ponerlo: ${x}`)], enlace_()); salio++; }
-    catch (e) { fallas.push(fallaCanal_(canal, e)); }
+  // Cada canal recibe lo nuevo y lo que se le debía de vueltas anteriores
+  const loteDe = canal => {
+    const x = deben[canal] || {}, ids = (k, l) => (x[k] || []).filter(id => !l.some(o => (o.clave || o.id) === id)), cerrado = id => cierran.some(a => (a.id || a.clave) === id);
+    const n = [...ids('avisos', nuevos).map(id => d.avisos[id]).filter(a => a?.estado === 'activo' && !cerrado(a.id || a.clave)), ...nuevos], p = [...ids('propuestas', propuestas).map(id => d.propuestas[id]).filter(p => p?.estado === 'pendiente'), ...propuestas];
+    const r = [...ids('respuestas', contestaron).map(id => d.mensajes[id]).filter(m => m?.estado === 'respuesta'), ...contestaron], s = [...ids('sueltas', conSueltas).map(id => d.mensajes[id]).filter(m => m?.sueltas?.length), ...conSueltas];
+    return { n, p, r, s, hay: n.length + p.length + r.length + s.length };
+  };
+  const lotes = canales.map(canal => ({ canal, ...loteDe(canal) })), fallas = [], por = [], dicho = [];
+  for (const { canal, hay, n, p, r, s } of lotes) {
+    if (!hay) { delete deben[canal]; continue; }
+    const respuestas = r.map(comoRespuesta), sueltas = comoSueltas(s), enlace = puerta_(p.length || s.length ? 'mensajes' : 'inicio'), c = Nucleo.correoCiclo(d, w, { nuevos: [...respuestas, ...n], propuestas: p, sueltas, enlace }), asunto = c.asunto.replace(/^\[Torre\]\s*/, '');
+    try {
+      // A un canal compartido nunca va la clave: el botón abre la torre a quien ya entró con su enlace del equipo
+      if (canal === 'correo') mandarCorreo_(prop_('AVISAR_A'), c);
+      else publicar_(canal, `${d.ficha.proyecto}: ${asunto}`, [...[...respuestas, ...n].map(Nucleo.renglonAviso).slice(0, 5), ...p.slice(0, 3).map(x => `Por revisar: ${Nucleo.renglonPropuesta(x, d)}`), ...(p.length > 3 ? [`Y ${p.length - 3} más por revisar en la torre.`] : []), ...sueltas.slice(0, 2).map(x => `No supo dónde ponerlo: ${x}`), ...(enlace ? [SIN_CLAVE] : [])], enlace);
+      por.push(canal); dicho.push(asunto); delete deben[canal]; if (canal === 'teams') salud_('teams', true, 'Su último aviso salió.', true);
+    } catch (e) { fallas.push({ canal, texto: fallaCanal_(canal, e), n, p, r, s }); if (canal === 'teams') salud_('teams', false, e.message, true); }
   }
-  if (salio) marcar();
-  if (fallas.length) { if (salio) bitacora_('avisos', fallas.join(' '), 'error'); throw new Error(fallas.join(' ')); }
-  return `Avisó: ${c.asunto.replace(/^\[Torre\]\s*/, '')}`;
+  // Si nada salió y no es una deuda vieja, todo sigue como nuevo y se intenta otra vez; si salió por alguno, el que falló lo queda a deber.
+  const haySolo = nuevos.length + propuestas.length + contestaron.length + conSueltas.length;
+  if (por.length || !haySolo) {
+    if (haySolo || cierran.length) marcar(por);
+    for (const f of fallas) deben[f.canal] = { avisos: f.n.map(a => a.clave || a.id).slice(-30), propuestas: f.p.map(x => x.id).slice(-30), respuestas: f.r.map(m => m.id).slice(-15), sueltas: f.s.map(m => m.id).slice(-15) };
+  }
+  apunta();
+  if (fallas.length) throw new Error(`${fallas.map(f => f.texto).join(' ')}${por.length ? ` Sí salió por ${por.map(c => CANALES[c][0]).join(' y ')}.` : ''}`);
+  return dicho.length ? `Avisó: ${dicho[0]}` : '';
 }
 
 // A quien decidió por correo le llega lo que quedó registrado. Sale en la vuelta siguiente, así que hay unos minutos para deshacer un error.
@@ -316,8 +337,11 @@ function correrCiclo_(opciones) {
     if (propJson_('JIRA', null)) paso('jira', () => compararYProponer_('jira', 'Jira', leerJira_()));
     if (prop_('TABLA_URL')) paso('tabla', () => compararYProponer_('tabla', 'la hoja de trabajo', leerHojaTrabajo_()));
     paso('lectura', () => leerPendientes_(ini));
-    paso('avisos', () => confirmar_(opciones || {}));
-    paso('avisos', () => avisar_(opciones || {}));
+    // Un solo resultado para las dos salidas: si no, la que sí salió tapaba la falla de la otra en cada vuelta
+    paso('avisos', () => {
+      const si = [], no = []; for (const f of [confirmar_, avisar_]) try { si.push(f(opciones || {})); } catch (e) { no.push(e.message); }
+      const r = si.filter(Boolean).join(' '); if (no.length) { if (r) hecho.push(r); throw new Error(no.join(' ')); } return r;
+    });
   } finally { guardarSalud_(); ponerProp_('OCUPADO', null); }
   const c = { leidos: 0, detenidos: 0, propuestas: 0, ...MEM.cuenta };
   return { hecho, cuenta: `Leí ${c.leidos === 1 ? '1 mensaje nuevo' : `${c.leidos} mensajes nuevos`}${c.propuestas ? ` y hay ${c.propuestas === 1 ? '1 propuesta' : `${c.propuestas} propuestas`} por revisar` : ''}.${c.detenidos ? ` Detuve ${c.detenidos} con posibles datos de salud.` : ''}` };
