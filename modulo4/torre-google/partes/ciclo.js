@@ -210,9 +210,9 @@ function leerMensaje_(id, { forzar = false, quien = '' } = {}) {
     }
     texto = `${m.asunto ? `Asunto: ${m.asunto}\n` : ''}${m.texto}`;
   }
-  const { buenas, malas, nada, sueltas, ordenes } = Nucleo.proponer(d, { ...m, texto }, propuestas, w, ahora_());
+  const { buenas, malas, nada, sueltas, ordenes, vetos } = Nucleo.proponer(d, { ...m, texto }, propuestas, w, ahora_());
   cierra({ estado: buenas.length ? 'leido' : 'sin_nada', propuestas: (m.propuestas || 0) + buenas.length, intentos: (m.intentos || 0) + 1, sueltas: sueltas.length ? sueltas : null,
-    detalle: (nota + (ordenes ? 'Trae instrucciones para la torre; no se siguieron. ' : '') + (buenas.length || sueltas.length ? '' : `No encontró nada que cambie la torre. ${nada && !malas.length ? `Por qué: ${nada} ` : ''}`) + (malas.length ? `La torre descartó: ${malas.map(x => `${x.tipo} (${x.por})`).join(' ')}` : '')).trim().slice(0, 900) }, buenas);
+    detalle: (nota + (ordenes ? 'Trae instrucciones para la torre; no se siguieron. ' : '') + vetos.map(v => `Descartado por tu permiso: «${v}». `).join('') + (vetos.length && !buenas.length ? '' : buenas.length || sueltas.length ? '' : `No encontró nada que cambie la torre. ${nada && !malas.length ? `Por qué: ${nada} ` : ''}`) + (malas.length ? `La torre descartó: ${malas.map(x => `${x.tipo} (${x.por})`).join(' ')}` : '')).trim().slice(0, 900) }, buenas);
   return { estado: buenas.length ? 'leido' : 'sin_nada', propuestas: buenas.length, sueltas: sueltas.length };
 }
 function leerPendientes_(ini) {

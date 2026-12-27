@@ -138,7 +138,7 @@ const Nucleo = (() => {
       .replace(/\b[a-z]{4}\d{6}[hm][a-z]{5}[a-z0-9]\d\b/gi, '[CURP]').replace(/\b[a-zñ&]{3,4}\d{6}[a-z0-9]{3}\b/gi, '[RFC]')
       .replace(/(?<![\d.,$])\d(?:[ -]?\d){15,18}(?![\d.,]\d|\d)/g, '[tarjeta o cuenta]')
       .replace(/\b(nss|imss|seguro social)(\D{0,25})\d(?:[ -]?\d){10}\b/gi, '$1$2[número de seguro social]')
-      .replace(/(\$\s*)?\+?\(?\d[\d\s().-]{6,}\d/g, (m, pesos) => { const n = m.replace(/\D/g, '').length; return pesos || n < 8 || n > 15 || /^\s*\d{4}-\d{2}-\d{2}\s*$/.test(m) ? m : '[teléfono]'; });
+      .replace(/(\$\s*)?\+?\(?\d[\d\s().-]{6,}\d/g, (m, pesos, lugar, todo) => { const n = m.replace(/\D/g, '').length, antes = todo.slice(Math.max(0, lugar - 25), lugar), esTel = !/(expediente|folio|p[oó]liza|siniestro|contrato|factura|pedido|cuenta|ticket|registro)\W{0,12}$/i.test(antes) && (/^\+/.test(m) || n >= 10 && n <= 13 || /\b(tel|cel|whats|llam|marca)[a-zé]*\W{0,12}$/i.test(antes)); return pesos || n < 8 || n > 15 || /^\s*\d{4}-\d{2}-\d{2}\s*$/.test(m) ? m : esTel ? '[teléfono]' : '[número tapado]'; });
   }
   function sinHtml(t) {
     return String(t || '').replace(/<(style|script)[\s\S]*?<\/\1>/gi, '').replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d)>/gi, '\n').replace(/<\/t[dh]>/gi, '\t').replace(/<[^>]+>/g, '')
@@ -200,10 +200,11 @@ const Nucleo = (() => {
 
   // Revisa lo que propuso la IA. Lo que no pasa se devuelve con su razón, para que nada desaparezca en silencio.
   function proponer(d, mensaje, propuestas, w, ahora) {
-    const buenas = [], malas = [], sueltas = [], ya = lista(d.propuestas); let nada = '';
+    const buenas = [], malas = [], sueltas = [], vetos = [], ya = lista(d.propuestas); let nada = '';
     for (let p of Array.isArray(propuestas) ? propuestas.slice(0, 40) : []) {
       if (!p || typeof p !== 'object') continue;
       if (p.tipo === 'sin_lugar') { if (limpio(p.motivo || p.cita)) sueltas.push({ que: limpio(p.motivo || p.cita).slice(0, 240), cita: limpio(p.cita || '').slice(0, 300) }); continue; }
+      if (p.tipo === 'permiso') { const v = Motor.permisoNunca(d, p); if (v) vetos.push(v); continue; }
       if (p.tipo === 'nada') { nada = limpio(p.motivo || ''); continue; }
       if (typeof p.datos !== 'object' || !p.datos) p.datos = {};
       if (typeof p.datos.refs === 'string') p.datos.refs = p.datos.refs.split(/[,;\s]+/).filter(Boolean);
@@ -213,7 +214,7 @@ const Nucleo = (() => {
     }
     const ordenes = Motor.traeOrdenes(mensaje.texto || '');
     if (ordenes) for (const p of buenas) p.duda = ['El mensaje trae instrucciones para la torre, no solo información. Confirma que esto de verdad pasó.', p.duda].filter(Boolean).join(' ');
-    return { buenas, malas, nada, sueltas, ordenes };
+    return { buenas, malas, nada, sueltas, ordenes, vetos: [...new Set(vetos)] };
   }
 
   // ---------- 5. Tablas: el backlog, los bloqueos o las mediciones que ya viven en Excel, Planner o Jira
@@ -580,7 +581,7 @@ const Nucleo = (() => {
   function hechosDeLaSemana(d, w) {
     const e = Motor.conHistoria(d, w), f = d.ficha || {}, p = Motor.porDecidir(d, e), alertasDe = v => e.alertas.filter(a => a.vista === v), riesgosSueltos = p.sueltos.filter(a => a.vista === 'riesgos').length;
     const antes = previa(d, w), ind = e.indicadores.map(i => `${i.nombre}: ${valorDe(i, antes)}`), atraso = tarde(e, w), cambio = queCambio(d, w);
-    return { e, p, titulo: `${f.proyecto || 'Proyecto'}, semana ${w}: ${comoVa(e, p)}`, bloques: [
+    return { proyecto: limpio(d.ficha?.proyecto || ''), e, p, titulo: `${f.proyecto || 'Proyecto'}, semana ${w}: ${comoVa(e, p)}`, bloques: [
       ...(cambio.length ? [{ q: 'Qué cambió desde la semana pasada', r: tope(cambio, 6) }] : []),
       { q: '¿Vamos bien?', r: [...(ind.length ? ind : ['Todavía no hay indicadores.']), ...dineroDe(d, e, w), ...(atraso.length ? [`Con atraso: ${atraso.map(h => renglonHito(h, w)).join(' ')}`] : [])] },
       { q: '¿Qué viene?', r: [...siguen(e, w).filter(h => !atraso.includes(h)).map(h => renglonHito(h, w)), ...alertasDe('riesgos').map(renglonAviso)] },
@@ -594,7 +595,7 @@ const Nucleo = (() => {
     const antes = previa(d, w), mia = x => { const q = Motor.llano(x.a_quien || ''); return !q || !yo || q.includes(yo) || yo.includes(q); };
     const pide = p.abiertas.filter(mia), otros = p.abiertas.filter(x => !mia(x)), fuera = e.indicadores.filter(i => ['rojo', 'ambar'].includes(i.color)), atraso = tarde(e, w), cambio = queCambio(d, w), prox = siguen(e, w, 2).filter(h => !atraso.includes(h));
     const cuenta = e.indicadores.length && e.indicadores.every(i => !vacio(i.valor)) && !fuera.length ? ['Todos los indicadores van como se acordó.'] : [];
-    return { e, p, pide, fuera, titulo: pide.length ? `${f.proyecto || 'Proyecto'}: ${pide.length === 1 ? 'necesitamos una decisión tuya' : `necesitamos ${pide.length} decisiones tuyas`}` : `${f.proyecto || 'Proyecto'}, semana ${w}: ${comoVa(e, { abiertas: [] })}`, semana: w, bloques: [
+    return { proyecto: limpio(f.proyecto || ''), e, p, pide, fuera, titulo: pide.length ? `${f.proyecto || 'Proyecto'}: ${pide.length === 1 ? 'necesitamos una decisión tuya' : `necesitamos ${pide.length} decisiones tuyas`}` : `${f.proyecto || 'Proyecto'}, semana ${w}: ${comoVa(e, { abiertas: [] })}`, semana: w, bloques: [
       { q: 'Cómo va', r: [...tope(fuera.map(i => `${i.nombre}: ${valorDe(i, antes)}, ${i.color === 'rojo' ? 'fuera del límite' : 'cerca del límite'}.`), 5), ...cuenta, ...dineroDe(d, e, w), ...tope(atraso.map(h => `Con atraso: ${renglonHito(h, w)}`), 2)] },
       { q: 'Qué cambió desde la semana pasada', r: tope(cambio, 4) },
       { q: 'Qué sigue', r: prox.map(h => renglonHito(h, w)) },
@@ -603,15 +604,16 @@ const Nucleo = (() => {
   }
   const tope = (x, n) => x.length > n ? [...x.slice(0, n), `Y ${x.length - n} más en la torre.`] : x;
   const enTexto = h => `${h.titulo}\n\n${h.bloques.map(b => `${b.q}\n${b.r.map(x => `- ${x}`).join('\n')}`).join('\n\n')}`;
+  const conComillas = (t, n) => n && n.length > 3 ? t.split(n).map((x, i, l) => (i && !/^»/.test(x) ? '»' : '') + x + (i < l.length - 1 && !/«$/.test(x) ? '«' : '')).join(n) : t;
   const instruccionResumen = h => `Escribe la entrada del informe semanal de un proyecto para ${h.pide ? 'quien lo patrocina' : 'el equipo que lo lleva'}: dos o tres frases, en español claro, sin saludo ni título.
-Di primero cómo va, después qué se movió o qué importa más y al final qué sigue. Usa solo los HECHOS. No agregues números, causas, nombres ni consejos que no estén ahí.
+Di primero cómo va, después qué se movió o qué importa más y al final qué sigue. Usa solo los HECHOS. No agregues números, causas, nombres ni consejos que no estén ahí.${h.proyecto ? `\nEl proyecto se llama «${h.proyecto}». Es un nombre, no lo que está pasando: si lo mencionas, escríbelo igual y entre comillas («El proyecto «${h.proyecto}» va…»).` : ''}
 Responde solo con las frases.
 
 HECHOS
-${enTexto(h)}`;
+${conComillas(enTexto(h), h.proyecto)}`;
   // la entrada que escribió la IA se usa solo si no trae números que no estén en los hechos
   function revisarResumen(texto, h) {
-    const t = limpio(String(texto || '').replace(/[*_#`]/g, ' '));
+    const t = conComillas(limpio(String(texto || '').replace(/[*_#`]/g, ' ').replace(/[“”"]([^“”"]+)[“”"]/g, '«$1»')), h.proyecto);
     if (t.length < 40 || t.length > 900) return null;
     const permitidos = numerosEn(enTexto(h) + '\n' + entradaFija(h));
     return [...numerosEn(t)].every(n => permitidos.has(n)) ? t : null;
