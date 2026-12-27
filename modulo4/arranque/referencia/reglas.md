@@ -55,7 +55,7 @@ Puedes agregar campos. No cambies estos nombres: la revisión los usa.
 
 **Supuestos.** `roto` es `critica`; `en_duda`, `atencion`; `sin_probar` con `semana_prueba` vencida, `atencion`.
 
-Una decisión que menciona la ref, tomada en esa semana o después, atiende la alerta del riesgo, de sus señales o del supuesto, hasta su semana de revisión.
+Una decisión que menciona la ref, tomada en esa semana o después, cierra la alerta del riesgo que ya ocurrió, del supuesto en duda o roto y de las señales que ya habían llegado. No vuelve a sonar en su semana `revisar`: ahí solo se pregunta «¿Sirvió?». Las señales que lleguen después sí vuelven a contar.
 
 ## 3. ¿Qué cambia?
 
@@ -71,7 +71,7 @@ Un cambio `solicitado` que lleva dos semanas sin respuesta es `atencion` (`refs:
 
 **Estado del proyecto.** `Ayuda.estado(colores, alertas, hayDatos)`. Con todos los indicadores en gris el proyecto está en gris, no en verde: «Todavía no se puede saber», y por qué.
 
-**Atendida.** Una alerta está atendida si hay una decisión con esa ref, tomada desde que empezó la alerta. Dura hasta su semana `revisar` (si no dice, cuatro semanas): en esa semana la alerta vuelve a sonar, porque toca ver si sirvió. Marca `atendida: true` con la decisión al lado. El color no cambia: decidir no arregla el número.
+**Atendida.** Las demás alertas (indicador, dinero, entrega, cambio, tarjeta) siguen a la vista mientras el número no se arregle. Una está atendida si hay una decisión con esa ref, tomada desde que empezó la alerta. Dura hasta su semana `revisar` (si no dice, cuatro semanas): en esa semana la alerta vuelve a sonar, porque toca ver si sirvió. Marca `atendida: true` con la decisión al lado. El color no cambia: decidir no arregla el número.
 
 **Lo que pido.** `pido` termina en pregunta: si no pasa `Ayuda.esPregunta`, el error pone un ejemplo («¿Autorizas 120 mil pesos más?»). Las opciones, una por línea, se ven siempre con su letra (`Ayuda.opciones`): «A) …». Al guardar, anota en `dato` el último valor del indicador que menciona. Junto a la petición se lee con qué dato y semana se escribió; si `Ayuda.datoDe(…).cambio`, avisa «El número cambió: era 41 en la semana 6, hoy es 38». Responder pide la letra escogida, quién lo decidió, por qué, qué indicador debe moverse y en qué semana se revisa, y crea la decisión.
 
