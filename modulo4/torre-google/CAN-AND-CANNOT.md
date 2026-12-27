@@ -24,8 +24,8 @@ For whoever runs the course. Written 27 December 2026.
 | Read a Slack channel | T | Needs a Slack app and permission to install it |
 | Bring task status from Jira | T | Up to the 100 most recently updated tasks |
 | Read a table in another Google Sheet and update deliveries from it | T | Same Google account needs access |
-| Accept a table pasted from Excel or Planner | T | You match columns the first time |
-| Receive text or rows from any tool that can call a web address (Power Automate, Make, Zapier, a form) | T | Any tool holding the private address. In Power Automate the generic web call is a premium feature (D); a flow that sends an email is not |
+| Accept a table pasted from Excel or Planner (deliveries, risks, assumptions, measurements, money by week) | T | Columns are recognised by their heading; the preview names the ones it does not use and shows what will be saved. Extra columns are not kept |
+| Receive text or rows from any tool that can call a web address (Power Automate, Make, Zapier, a form) | T | Rows can be lists of values or records with named fields. Any tool holding the private address. In Power Automate the generic web call is a premium feature (D); a flow that sends an email is not |
 | Receive Teams messages, Planner changes or Excel Online rows through a Power Automate flow that emails the tower | D | Needs a work or school Microsoft account |
 | Accept a source the student writes with an AI's help | T | In the file `Fuentes.gs` |
 | Accept typing on the page, and direct edits in the Sheet | T | Sheet edits are noticed and logged |

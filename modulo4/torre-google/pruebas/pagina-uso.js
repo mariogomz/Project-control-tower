@@ -17,6 +17,20 @@ module.exports = async ({ que, f, g, op, abrir, foto, jefe, equipo, p, menu, cie
   await f.getByRole('button', { name: 'Aprobar', exact: true }).click(); que('se aprueba y queda quién', await espera(/La anotó Ana/));
   await g.waitForTimeout(1200); const [g2, f2] = await abrir(equipo); await f2.locator('main h1, main h2').first().waitFor(); await ve('Datos', f2); que('otra persona ve el cambio al abrir', /La anotó Ana/.test(await texto(f2.locator('main'))) || await (async () => { await ve('Mensajes', f2); return espera(/La anotó Ana/, f2.locator('main')); })());
 
+  // ---------- un mensaje posterior desmiente al que espera
+  await llega('Portal otra vez', 'Hola: esa entrega ya va en 60%.'); await op('pasar', { minutos: 6 }); await llega('Portal al final', 'Corrijo: esa entrega apenas va en 40%.'); await op('pasar', { minutos: 6 });
+  await ve('Mensajes'); que('la propuesta avisa si algo más reciente dice otra cosa', await espera(/Un mensaje más reciente dice otra cosa.*apenas va en 40%/, main, 25000)); que('y dice si la semana del mensaje no es la que cerró', /Se guardará en la semana 6, que cerró/.test(await texto()));
+  while (await f.getByRole('button', { name: 'Rechazar' }).count()) { const n = await f.getByRole('button', { name: 'Rechazar' }).count(); await f.getByRole('button', { name: 'Rechazar' }).first().click(); await g.waitForTimeout(500); const x = c.locator('textarea, input').first(); if (await x.count() && await x.isVisible()) { await x.fill('Es de prueba'); await c.getByRole('button', { name: /Rechazar|Guardar/ }).last().click(); } for (let i = 0; i < 40 && await f.getByRole('button', { name: 'Rechazar' }).count() >= n; i++) await g.waitForTimeout(150); }
+  que('los permisos dicen lo que de verdad pasa', /Puede proponerlo.*Antes pregunta al equipo.*Nunca lo hace/.test(await texto()));
+
+  // ---------- pegar una tabla
+  await ve('Datos'); const pega = async t => { await f.locator('#pegar-tabla').fill(t); await f.getByRole('button', { name: 'Revisar la tabla' }).click(); };
+  que('con Faro puesto, avisa antes de mezclar', await espera(/Esta torre tiene el ejemplo Faro.*Empezar mi proyecto/));
+  await pega('Semana\tPlaneado\tGastado\n1\t1000\t900\n2\t1000\t1200'); que('lo que contradice a la torre se dice y no se guarda solo', await espera(/nada que guardar.*contradice a la torre en 4 datos/)); await f.getByLabel(/Usar lo que dice la tabla/).check(); que('el dinero se ve antes de guardar', await espera(/Lo que va a entrar.*Semana 2 \$1,000 \$1,200/));
+  await f.getByLabel(/Mi tabla trae el monto de cada semana/).check(); que('y se puede sumar semana por semana', await espera(/Semana 2 \$2,000 \$2,100/));
+  await pega('Tarea\tResponsable\tEstado\nEntrega de prueba\tNora\tEn curso'); que('una entrega sin peso se dice antes de guardar', await espera(/no tiene peso.*Lo que va a entrar.*Entrega de prueba Nora/)); await foto(g, '6b-tabla');
+  await pega('Color\tForma\nrojo\tx'); que('una tabla que no se entiende dice qué hace falta', await espera(/No se reconocen las columnas\..*para supuestos, una columna Supuesto/)); await pega(''); await ve('Mensajes');
+
   // ---------- rechazar no cambia nada
   await llega('Tarifa', 'Ojo: el proveedor sube su tarifa en noviembre.'); await f.getByRole('button', { name: 'Leer ahora' }).click(); que('«Leer ahora» trae la propuesta', await espera(/Por decidir (Riesgo|Registrar|Agregar|Nuevo).*sube su tarifa/i));
   await f.getByRole('button', { name: 'Rechazar' }).click(); await g.waitForTimeout(400); if (await c.getByRole('button').first().isVisible()) { const x = c.locator('textarea, input').first(); if (await x.count()) await x.fill('Ya lo sabíamos'); await c.getByRole('button', { name: /Rechazar|Guardar/ }).last().click(); }

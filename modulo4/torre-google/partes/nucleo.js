@@ -24,7 +24,7 @@ const Nucleo = (() => {
     peticiones: { id: T, semana: N, pido: T, a_quien: T, opciones: T, recomendacion: T, para_cuando: N, refs: R, dato: J, estado: T, decision: T, respuesta: T, semana_cierre: N, enviada: T, confirmada: T, si_no: T, vistas: J, confirmado: J, pasada: J },
     propuestas: { id: T, estado: T, semana: N, tipo: T, objetivo: T, cita: T, motivo: T, pregunta: T, duda: T, fuente: T, datos: J, mensaje: T, cuando: T, quien: T, por_que: T, cerrada: T, grupo: T },
     mensajes: { id: T, cuando: T, canal: T, de: T, direccion: T, ojo: T, asunto: T, texto: T, semana: N, estado: T, propuestas: N, detalle: T, intentos: N, peticion: T, sueltas: J, remite: T },
-    avisos: { id: T, clave: T, sev: T, titulo: T, semana: N, cuando: T, estado: T, por: T },
+    avisos: { id: T, clave: T, sev: T, titulo: T, detalle: T, semana: N, cuando: T, estado: T, por: T },
     historial: { id: T, cuando: T, quien: T, accion: T, origen: T, coleccion: T, objetivo: T, grupo: T, antes: J, despues: J },
   };
   const COLS = Object.keys(ESQUEMA);
@@ -139,7 +139,7 @@ const Nucleo = (() => {
       .replace(/\b[a-z]{4}\d{6}[hm][a-z]{5}[a-z0-9]\d\b/gi, '[CURP]').replace(/\b[a-zñ&]{3,4}\d{6}[a-z0-9]{3}\b/gi, '[RFC]')
       .replace(/(?<![\d.,$])\d(?:[ -]?\d){15,18}(?![\d.,]\d|\d)/g, '[tarjeta o cuenta]')
       .replace(/\b(nss|imss|seguro social)(\D{0,25})\d(?:[ -]?\d){10}\b/gi, '$1$2[número de seguro social]')
-      .replace(/(\$\s*)?\+?\(?\d[\d\s().-]{6,}\d/g, (m, pesos) => { const n = m.replace(/\D/g, '').length; return pesos || n < 8 || n > 15 || /^\s*\d{4}-\d{2}-\d{2}\s*$/.test(m) ? m : '[teléfono]'; });
+      .replace(/(\$\s*)?\+?\(?\d[\d\s().-]{6,}\d/g, (m, pesos, lugar, todo) => { const n = m.replace(/\D/g, '').length, antes = todo.slice(Math.max(0, lugar - 25), lugar), esTel = !/(expediente|folio|p[oó]liza|siniestro|contrato|factura|pedido|cuenta|ticket|registro)\W{0,12}$/i.test(antes) && (/^\+/.test(m) || n >= 10 && n <= 13 || /\b(tel|cel|whats|llam|marca)[a-zé]*\W{0,12}$/i.test(antes)); return pesos || n < 8 || n > 15 || /^\s*\d{4}-\d{2}-\d{2}\s*$/.test(m) ? m : esTel ? '[teléfono]' : '[número tapado]'; });
   }
   function sinHtml(t) {
     return String(t || '').replace(/<(style|script)[\s\S]*?<\/\1>/gi, '').replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d)>/gi, '\n').replace(/<\/t[dh]>/gi, '\t').replace(/<[^>]+>/g, '')
@@ -240,24 +240,28 @@ const Nucleo = (() => {
     if (/\[Torre\]/.test(asunto)) return { peticion: abiertas.length === 1 ? abiertas[0].id : puntos[0]?.n > (puntos[1]?.n || 0) ? puntos[0].p.id : '' };
     return puntos[0].n >= 2 && puntos[0].n > (puntos[1]?.n || 0) ? { peticion: puntos[0].p.id } : null;
   }
-  const fuenteDe = m => limpio(({ correo: 'Correo', slack: 'Slack', teams: 'Teams', tabla: 'Tabla de trabajo', jira: 'Jira', pegado: 'Mensaje', web: 'Conexión' }[m.canal] || m.canal) + (m.de ? ` de ${m.de}` : '') + (m.cuando ? `, ${String(m.cuando).slice(0, 10)}` : ''));
+  const fuenteDe = m => limpio(({ correo: 'Correo', slack: 'Slack', teams: 'Teams', tabla: 'Tabla de trabajo', envio: 'Tabla recibida', jira: 'Jira', pegado: 'Mensaje', web: 'Conexión' }[m.canal] || m.canal) + (m.de ? ` de ${m.de}` : '') + (m.cuando ? `, ${String(m.cuando).slice(0, 10)}` : ''));
 
   // Revisa lo que propuso la IA. Lo que no pasa se devuelve con su razón, para que nada desaparezca en silencio.
   function proponer(d, mensaje, propuestas, w, ahora) {
-    const buenas = [], malas = [], sueltas = [], ya = lista(d.propuestas); let nada = '';
+    const buenas = [], malas = [], sueltas = [], vetos = [], ya = lista(d.propuestas); let nada = '';
     for (let p of Array.isArray(propuestas) ? propuestas.slice(0, 40) : []) {
       if (!p || typeof p !== 'object') continue;
       if (p.tipo === 'sin_lugar') { if (limpio(p.motivo || p.cita)) sueltas.push({ que: limpio(p.motivo || p.cita).slice(0, 240), cita: limpio(p.cita || '').slice(0, 300) }); continue; }
+      if (p.tipo === 'permiso') { const v = Motor.permisoNunca(d, p); if (v) vetos.push(v); continue; }
       if (p.tipo === 'nada') { nada = limpio(p.motivo || ''); continue; }
       if (typeof p.datos !== 'object' || !p.datos) p.datos = {};
       if (typeof p.datos.refs === 'string') p.datos.refs = p.datos.refs.split(/[,;\s]+/).filter(Boolean);
       let porque; try { p = Motor.ajustarPropuesta(p, d, mensaje.texto); porque = Motor.revisarPropuesta(p, d, mensaje.texto, w, [...ya, ...buenas]); } catch { porque = ['La propuesta llegó mal formada.']; }
-      if (porque.length) malas.push({ tipo: Motor.TIPOS_IA[p.tipo]?.nombre || 'Propuesta', por: porque.join(' ') });
+      // coincide con lo que hay, pero desmiente una propuesta que sigue esperando: que quien la apruebe lo sepa
+      const sobre = p.objetivo || p.datos.hito || '', choca = porque.length === 1 && /ya tiene: no cambiaría nada/.test(porque[0]) && sobre && ya.find(o => o.estado === 'pendiente' && o.tipo === p.tipo && o.mensaje !== mensaje.id && (o.objetivo || o.datos?.hito) === sobre && JSON.stringify(o.datos) !== JSON.stringify(p.datos));
+      if (choca) sueltas.push({ que: `Contradice una propuesta que sigue por decidir, sobre «${Motor.nombresDe(d)[sobre] || sobre}». Según este mensaje, la torre ya está al día.`, cita: limpio(p.cita || '').slice(0, 300), sobre });
+      else if (porque.length) malas.push({ tipo: Motor.TIPOS_IA[p.tipo]?.nombre || 'Propuesta', por: porque.join(' ') });
       else buenas.push({ tipo: p.tipo, objetivo: String(p.objetivo || ''), datos: p.datos, cita: String(p.cita), motivo: String(p.motivo || ''), pregunta: String(p.pregunta || ''), duda: String(p.duda || ''), fuente: mensaje.fuente || fuenteDe(mensaje), semana: w, estado: 'pendiente', cuando: ahora, ...(mensaje.id ? { mensaje: mensaje.id } : {}) });
     }
     const ordenes = Motor.traeOrdenes(mensaje.texto || '');
     if (ordenes) for (const p of buenas) p.duda = ['El mensaje trae instrucciones para la torre, no solo información. Confirma que esto de verdad pasó.', p.duda].filter(Boolean).join(' ');
-    return { buenas, malas, nada, sueltas, ordenes };
+    return { buenas, malas, nada, sueltas, ordenes, vetos: [...new Set(vetos)] };
   }
 
   // ---------- 5. Tablas: el backlog, los bloqueos o las mediciones que ya viven en Excel, Planner o Jira
@@ -284,13 +288,14 @@ const Nucleo = (() => {
       hito: ['item', 'entrega', 'hito', 'tarea', 'actividad', 'historia', 'historia de usuario', 'titulo', 'title', 'task', 'task name', 'nombre de la tarea', 'nombre de tarea', 'summary', 'resumen', 'entregable', 'elemento', 'nombre'],
       dueno: ['dueno', 'responsable', 'asignado a', 'assigned to', 'owner', 'asignado', 'assignee', 'persona asignada', 'quien'],
       semana_plan: ['semana', 'semana plan', 'semana planeada', 'para la semana', 'sprint'],
-      fecha: ['vencimiento', 'fecha de vencimiento', 'fecha limite', 'due date', 'fecha', 'fecha compromiso', 'fecha de entrega', 'para cuando'],
+      fecha: ['vencimiento', 'fecha de vencimiento', 'fecha limite', 'due date', 'fecha', 'fecha compromiso', 'compromiso', 'fecha comprometida', 'fecha de entrega', 'fecha estimada', 'para cuando', 'plazo', 'fecha de fin', 'fecha fin', 'end date'],
+      fecha_fin: ['fecha de finalizacion', 'completed date', 'date completed', 'completed at', 'fecha de cierre', 'fecha real'],
       peso: ['esfuerzo', 'peso', 'puntos', 'story points', 'tamano'],
       avance: ['avance', '% avance', '% completado', 'porcentaje completado', 'progreso %', 'percent complete', '% complete', '%'],
       estado: ['estado', 'status', 'progreso', 'progress', 'estatus', 'columna', 'bucket name', 'nombre del deposito'],
       prioridad: ['moscow', 'prioridad', 'priority'],
       criterio: ['criterio de hecho', 'criterio', 'definicion de hecho', 'definition of done', 'dod', 'criterio de aceptacion'],
-      clave_externa: ['clave', 'key', 'id', 'task id', 'issue key', 'identificador'],
+      clave_externa: ['clave', 'key', 'id', 'id. de tarea', 'id de tarea', 'id. de la tarea', 'id de la tarea', 'task id', 'issue key', 'identificador'],
       valor: ['valor', 'value', 'impacto'],
     },
     riesgos: {
@@ -302,8 +307,13 @@ const Nucleo = (() => {
       fecha: ['fecha', 'fecha limite', 'para cuando', 'vencimiento'], semana_impacto: ['semana', 'semana de impacto'], estado: ['estado', 'status', 'estatus'],
     },
     mediciones: { indicador: ['indicador', 'kpi', 'metrica', 'medida'], semana: ['semana', 'sem', 'week'], valor: ['valor', 'dato', 'resultado', 'medicion', 'value'], fuente: ['fuente', 'source', 'origen'] },
+    supuestos: {
+      supuesto: ['supuesto', 'supuestos', 'hipotesis', 'assumption'], si_falla: ['si falla', 'si no se cumple', 'si es falso', 'consecuencia'],
+      prueba: ['prueba', 'como se prueba', 'como lo probamos', 'validacion', 'test'], semana_prueba: ['semana de prueba', 'semana'], fecha: ['fecha de prueba', 'fecha', 'para cuando'], dueno: ['dueno', 'responsable', 'owner', 'quien'],
+    },
+    gasto: { semana: ['semana', 'sem', 'week'], planeado: ['planeado', 'gasto planeado', 'planeado acumulado', 'presupuesto', 'presupuestado', 'plan', 'planned', 'budget'], gastado: ['gastado', 'gasto', 'gasto real', 'gastado acumulado', 'real', 'ejercido', 'spent', 'actual'] },
   };
-  const LLAVE = { entregas: 'hito', riesgos: 'riesgo', mediciones: 'indicador' };
+  const LLAVE = { entregas: 'hito', riesgos: 'riesgo', mediciones: 'indicador', supuestos: 'supuesto', gasto: 'semana' };
   const encabezado = x => llano(x).replace(/[*:¿?]/g, '').replace(/\s+/g, ' ').trim();
   // Excel ancho: una fila por indicador y una columna por semana («Semana 1», «S2», «3»)
   function deAncho(filas) {
@@ -311,70 +321,116 @@ const Nucleo = (() => {
     if (sem.filter(Boolean).length < 2) return null; const c = k >= 0 ? k : sem[0] ? -1 : 0; if (c < 0) return null;
     return [['Indicador', 'Semana', 'Valor'], ...filas.slice(1).flatMap(f => sem.map((s, i) => s && !vacio(f[i]) ? [f[c], s, f[i]] : null).filter(Boolean))];
   }
+  // Los encabezados pueden venir debajo de un título: se buscan en los primeros diez renglones
   function reconocerTabla(filas) {
-    if (!filas.length) return null;
+    for (let i = 0; i < Math.min(filas.length, 10); i++) { const t = tablaDesde(i ? filas.slice(i) : filas); if (t && (!i || Object.keys(t.usa).length > 1)) return t; }
+    return null;
+  }
+  function tablaDesde(filas) {
     const ancho = deAncho(filas); if (ancho) filas = ancho;
     let mejor = null;
     for (const [tipo, campos] of Object.entries(COLUMNAS)) {
       const usa = {}, cab = filas[0].map(encabezado);
       for (const [campo, nombres] of Object.entries(campos)) for (const n of nombres) { const i = cab.indexOf(n); if (i >= 0 && !Object.values(usa).includes(i)) { usa[campo] = i; break; } }
-      if (usa[LLAVE[tipo]] === undefined || (tipo === 'mediciones' && (usa.valor === undefined || usa.semana === undefined)) || (tipo === 'entregas' && (cab.some(c => /^(correo|email|e-mail|telefono|puesto|cargo)/.test(c)) || Object.keys(usa).length < 2))) continue;
-      const puntos = Object.keys(usa).length + (tipo === 'mediciones' ? 5 : 0) + (tipo === 'riesgos' ? 0.5 : 0);
+      if (usa[LLAVE[tipo]] === undefined || (tipo === 'mediciones' && (usa.valor === undefined || usa.semana === undefined)) || (tipo === 'entregas' && (cab.some(c => /^(correo|email|e-mail|telefono|puesto|cargo)/.test(c)) || Object.keys(usa).length < 2)) || (tipo === 'gasto' && usa.planeado === undefined && usa.gastado === undefined)) continue;
+      if (tipo === 'entregas') {
+        if (usa.fecha === undefined && usa.fecha_fin !== undefined) { usa.fecha = usa.fecha_fin; delete usa.fecha_fin; }
+        // «Progreso» puede traer un estado o un porcentaje: se mira lo que trae
+        const p = cab.findIndex(c => c === 'progreso' || c === 'progress'), v = p < 0 ? [] : filas.slice(1).map(f => limpio(f[p])).filter(Boolean);
+        if (usa.avance === undefined && v.length && v.every(x => /^[\d.,]+\s*%?$/.test(x))) { usa.avance = p; if (usa.estado === p) delete usa.estado; }
+      }
+      const puntos = Object.keys(usa).length + (tipo === 'mediciones' ? 5 : 0) + (tipo === 'supuestos' ? 1 : 0) + (tipo === 'riesgos' ? 0.5 : 0);
       if (!mejor || puntos > mejor.puntos) mejor = { tipo, usa, puntos, bloqueos: tipo === 'riesgos' && /bloque|block|imped/.test(cab[usa.riesgo]), columnas: Object.entries(usa).map(([c, i]) => [limpio(filas[0][i]), NOMBRE_CAMPO[c] || c]), sinUsar: filas[0].filter((_, i) => limpio(filas[0][i]) && !Object.values(usa).includes(i)) };
     }
     if (!mejor) return null;
     mejor.filas = filas.slice(1).map(f => Object.fromEntries(Object.entries(mejor.usa).map(([c, i]) => [c, limpio(f[i])]))).filter(f => f[LLAVE[mejor.tipo]]);
+    if (mejor.tipo === 'entregas') {
+      // 0.45 en una columna de porcentaje es 45 %: así lo guarda Excel. Con fechas 01/18/2027 en la columna, 01/05/2027 también es mes/día
+      const suelto = f => f.avance && !/%/.test(f.avance) ? numero(f.avance).valor : null, partes = mejor.filas.map(suelto).filter(n => n !== null), todo = partes.some(n => n > 0) && partes.every(n => n >= 0 && n <= 1);
+      const fechas = mejor.filas.flatMap(f => [f.fecha, f.fecha_fin]).filter(Boolean), mesDia = fechas.some(x => /^\d{1,2}\/(1[3-9]|[23]\d)\//.test(x)) && !fechas.some(x => /^(1[3-9]|[23]\d)\/\d/.test(x));
+      for (const f of mejor.filas) {
+        const n = suelto(f); if (n !== null && ((n > 0 && n < 1) || (todo && n <= 1))) f.avance = `${Math.round(n * 1000) / 10}%`;
+        if (mesDia) for (const c of ['fecha', 'fecha_fin']) if (f[c]) f[c] = f[c].replace(/^(\d{1,2})\/(\d{1,2})\//, '$2/$1/');
+      }
+    }
     return mejor;
   }
   function estadoDeTrabajo(t) {
     const x = llano(t);
-    if (!x) return '';
+    if (!x || /cancel|perdid|perdio|aplaz|pospuest|descart|rechaz|inactiv/.test(x)) return '';
+    if (/^casi |incomplet|parcial/.test(x)) return 'en_curso';
     if (/bloque|block|imped|deteni|atorad|on hold|en espera/.test(x)) return 'bloqueado';
     if (/^(no |sin |not |por )|pendiente|to ?do|backlog|nuevo|new|open|abiert/.test(x)) return 'por_hacer';
     if (/hech|done|complet|termin|cerrad|closed|list[oa]|entregad|finaliz|resuelt|resolved/.test(x)) return 'hecho';
     if (/curso|progres|proceso|doing|revision|review|haciendo|avance|activ|started/.test(x)) return 'en_curso';
     return '';
   }
-  // 2027-01-18, 18/01/2027, 1/18/2027 (si no puede ser día/mes), «18 ene 2027» no se adivina
-  function fechaIso(t) {
-    const s = limpio(t); let m;
-    if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return `${m[1]}-${dos(m[2])}-${dos(m[3])}`;
-    if ((m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/))) { let [, a, b, y] = m; if (+b > 12 && +a <= 12) [a, b] = [b, a]; return +b <= 12 && +a <= 31 ? `${y}-${dos(b)}-${dos(a)}` : ''; }
+  // 2027-01-18, 18/01/2027, 18/01/27, 1/18/2027 (si no puede ser día/mes), 18-ene-27, 18 de enero de 2027 y el número con que Excel guarda una fecha.
+  // Sin año solo se entiende si se sabe cuándo empieza el proyecto. Lo demás regresa vacío: no se adivina.
+  const MESES = [['enero', 'january'], ['febrero', 'february'], ['marzo', 'march'], ['abril', 'april'], ['mayo', 'may'], ['junio', 'june'], ['julio', 'july'], ['agosto', 'august'], ['septiembre', 'setiembre', 'september'], ['octubre', 'october'], ['noviembre', 'november'], ['diciembre', 'december']];
+  const mesDe = x => MESES.findIndex(n => n.some(y => y.startsWith(x))) + 1;
+  function fechaIso(t, inicio) {
+    const s = llano(limpio(t)).replace(/^(lunes|martes|miercoles|jueves|viernes|sabado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday)[.,]?\s+/, ''); let m;
+    const arma = (y, me, di) => {
+      if (!y) { if (!/^\d{4}-/.test(inicio || '')) return ''; const desde = new Date(Date.parse(inicio.slice(0, 10)) - 45 * 864e5).toISOString().slice(0, 10), a = Number(desde.slice(0, 4)), una = arma(String(a), me, di); return una && una < desde ? arma(String(a + 1), me, di) : una; }
+      y = Number(y.length === 2 ? '20' + y : y); const x = new Date(Date.UTC(y, me - 1, di)); return x.getUTCMonth() === me - 1 && x.getUTCDate() === Number(di) ? `${y}-${dos(me)}-${dos(di)}` : '';
+    };
+    if ((m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) return arma(m[1], m[2], m[3]);
+    if (/^\d{5}([.,]\d+)?$/.test(s) && +s.slice(0, 5) > 36525 && +s.slice(0, 5) < 73051) return new Date((+s.slice(0, 5) - 25569) * 864e5).toISOString().slice(0, 10);
+    if ((m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)/) || s.match(/^(\d{1,2})\/(\d{1,2})$/))) { let [, a, b, y] = m; if (+b > 12 && +a <= 12) [a, b] = [b, a]; return arma(y, b, a); }
+    if ((m = s.match(/^(\d{1,2})(?:\s+de\s+|[\s/.-]+)([a-z]{3,10})\.?(?:(?:\s+del?\s+|[\s/.,-]+)(\d{4}|\d{2}))?(?!\d)/)) && mesDe(m[2])) return arma(m[3], mesDe(m[2]), m[1]);
+    if ((m = s.match(/^([a-z]{3,10})\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?$/)) && mesDe(m[1])) return arma(m[3], mesDe(m[1]), m[2]);
     return '';
   }
-  const semanaDeTexto = (d, semana, fecha) => { const n = numero(String(semana || '').replace(/^\D+/, '')).valor; if (n !== null) return n; const f = fechaIso(fecha); return f && d.ficha?.inicio ? Math.max(1, Motor.semanaDe(d.ficha.inicio, f)) : null; };
+  const semanaDeTexto = (d, semana, fecha) => { const n = numero(String(semana || '').replace(/^\D+/, '')).valor; if (n !== null) return n; const f = fechaIso(fecha, d.ficha?.inicio); return f && d.ficha?.inicio ? Math.max(1, Motor.semanaDe(d.ficha.inicio, f)) : null; };
   const unoACinco = v => { const n = numero(v || '').valor; return n !== null && n >= 1 && n <= 5 ? Math.round(n) : null; };
   const mismo = (a, b) => llano(a).replace(/[^\p{L}\p{N}]+/gu, ' ').trim() === llano(b).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-  const hitoDe = (d, f) => lista(d.hitos).find(h => (f.clave_externa && h.clave_externa === f.clave_externa) || mismo(h.hito, f.hito)) || (f.clave_externa && d.hitos?.[f.clave_externa]) || null;
+  const hitoDe = (d, f) => (f.clave_externa && lista(d.hitos).find(h => h.clave_externa === f.clave_externa)) || lista(d.hitos).find(h => mismo(h.hito, f.hito)) || (f.clave_externa && d.hitos?.[f.clave_externa]) || null;
   const sinVacios = o => Object.fromEntries(Object.entries(o).filter(([, v]) => !vacio(v)));
+
+  // Lo que una fila dice del trabajo, leído igual al pegar y en la tabla viva. Un estado que no se entiende nunca vuelve «hecha» a una tarea.
+  function leerTrabajo(f) {
+    const est = estadoDeTrabajo(f.estado), raro = est ? '' : limpio(f.estado), n = f.avance ? numero(f.avance).valor : null, malo = f.avance && (n === null || n < 0 || n > 100) ? limpio(f.avance) : '';
+    return { est, raro, malo, av: malo || (raro && n >= 100) ? null : n };
+  }
+  const nombres = (l, n = 6) => l.slice(0, n).map(x => `«${x}»`).join(', ') + (l.length > n ? ` y ${l.length - n} más` : '');
+  function avisosDeTabla(tabla, inicio) {
+    if (tabla.tipo !== 'entregas') return [];
+    const sale = [], filas = tabla.filas.map(f => ({ f, t: leerTrabajo(f) })), raros = [...new Set(filas.map(x => x.t.raro).filter(Boolean))];
+    if (raros.length) sale.push(`No entendí ${raros.length === 1 ? 'este estado' : 'estos estados'}: ${nombres(raros)}. Esas tareas quedan sin empezar, o con el avance que ya tenían; la torre nunca las da por hechas. Los que entiende: Pendiente, En curso, Bloqueada y Hecha.`);
+    for (const { f, t } of filas) if (t.malo) sale.push(numero(t.malo).valor === null ? `No entendí el avance «${t.malo}» de «${f.hito}». Escríbelo como 45%.` : `«${f.hito}» dice ${/%/.test(t.malo) ? t.malo : t.malo + '%'} de avance y tiene que ir de 0 a 100. Ese avance no se tomó.`);
+    for (const { f } of filas) for (const c of ['fecha', 'fecha_fin']) if (f[c] && !fechaIso(f[c], inicio || '2000-01-01')) sale.push(`No entendí la fecha «${f[c]}» de «${f.hito}». Escríbela como 15/01/2027.`);
+    return sale;
+  }
+  const semanaDeFin = (d, f, w) => { const x = f.fecha_fin && d.ficha?.inicio ? fechaIso(f.fecha_fin, d.ficha.inicio) : ''; return x ? Math.min(w, Math.max(1, Motor.semanaDe(d.ficha.inicio, x))) : null; };
 
   // Importar pegando: devuelve registros listos para guardar, lo que cambiaría de lo que ya estaba y lo que quedó dudoso.
   // Lo que la torre ya sabe no se pisa solo: se muestra antes y después, y entra solo si la persona marca «pisar».
-  const NOMBRE_CAMPO = { hito: 'nombre', riesgo: 'nombre', dueno: 'responsable', semana_plan: 'semana planeada', peso: 'peso', prioridad: 'prioridad', criterio: 'criterio de hecho', clave_externa: 'clave', senal_temprana: 'señal temprana', respuesta: 'respuesta', probabilidad: 'probabilidad', impacto: 'impacto', semana_impacto: 'semana de impacto', avance: 'avance', estado: 'estado', valor: 'valor' };
-  function importar(d, tabla, w, { pisar = false } = {}) {
-    const ordenes = [], dudas = [], cambios = [], vistos = new Set(), tope = numero(d.ficha?.semanas ?? '').valor;
+  const NOMBRE_CAMPO = { hito: 'nombre', riesgo: 'nombre', dueno: 'responsable', semana_plan: 'semana planeada', peso: 'peso', prioridad: 'prioridad', criterio: 'criterio de hecho', clave_externa: 'clave', senal_temprana: 'señal temprana', respuesta: 'respuesta', probabilidad: 'probabilidad', impacto: 'impacto', semana_impacto: 'semana de impacto', avance: 'avance', estado: 'estado', valor: 'valor', fecha: 'fecha de entrega', fecha_fin: 'fecha en que se terminó', supuesto: 'supuesto', si_falla: 'qué pasa si falla', prueba: 'cómo se prueba', semana_prueba: 'semana de prueba', indicador: 'indicador', semana: 'semana', fuente: 'fuente', planeado: 'dinero planeado', gastado: 'dinero gastado' };
+  function importar(d, tabla, w, { pisar = false, porSemana = tabla.porSemana } = {}) {
+    const usados = new Set(), suma = {}, ordenes = [], dudas = avisosDeTabla(tabla, d.ficha?.inicio), cambios = [], vistos = new Set(), tope = numero(d.ficha?.semanas ?? '').valor;
     const pon = (col, obj, id) => { const e = { ...d, [col]: { ...(d[col] || {}) } }; for (const o of ordenes) if (o.col === col) e[col][o.id] = o.obj; const k = id || Motor.siguienteId(col, e[col]); const antes = d[col]?.[k] || null; ordenes.push({ col, id: k, nuevo: !antes, obj: { ...antes, ...obj, id: k } }); return k; };
     // de un registro que ya existe: llena lo vacío y aparta lo que contradice
     const junta = (nombre, antes, obj) => { const sale = {}; for (const [k, v] of Object.entries(sinVacios(obj))) { if (vacio(antes[k])) sale[k] = v; else if (String(antes[k]) !== String(v) && !(typeof v === 'string' && mismo(antes[k], v))) { cambios.push({ nombre, campo: NOMBRE_CAMPO[k] || k, antes: antes[k], despues: v }); if (pisar) sale[k] = v; } } return sale; };
     const semanaRara = (n, que) => { if (n !== null && (n < 0 || (tope && n > tope))) { dudas.push(`${que}: la semana ${n} queda fuera del proyecto, que dura ${tope} semanas.`); return true; } return false; };
     for (const f of tabla.filas) {
-      const llave = llano(f[LLAVE[tabla.tipo]]) + (tabla.tipo === 'mediciones' ? '|' + f.semana : '');
+      const llave = llano((tabla.tipo === 'entregas' && f.clave_externa) || f[LLAVE[tabla.tipo]]) + (tabla.tipo === 'mediciones' ? '|' + f.semana : '');
       if (vistos.has(llave)) { dudas.push(`«${f[LLAVE[tabla.tipo]]}» viene dos veces; solo se toma la primera.`); continue; } vistos.add(llave);
       if (tabla.tipo === 'entregas') {
-        const h = hitoDe(d, f), peso = numero(f.peso || '').valor; let semana = semanaDeTexto(d, f.semana_plan, f.fecha);
-        if (semanaRara(semana, `«${f.hito}»`)) semana = null;
-        if (semana === null && vacio(h?.semana_plan)) dudas.push(`«${f.hito}» no dice para qué semana es.`);
+        const h0 = hitoDe(d, f), h = h0 && usados.has(h0.id) ? null : h0, peso = numero(f.peso || '').valor; let semana = semanaDeTexto(d, f.semana_plan, f.fecha);
+        if (h) usados.add(h.id); if (semanaRara(semana, `«${f.hito}»`)) semana = null;
+        else if (semana === null && vacio(h?.semana_plan) && !(f.fecha && !fechaIso(f.fecha, d.ficha?.inicio || '2000-01-01'))) dudas.push(f.fecha ? `«${f.hito}» trae fecha, pero falta la fecha en que empezó el proyecto. Escríbela en la ficha y la torre calcula la semana.` : `«${f.hito}» no dice para qué semana es.`);
         const trae = { hito: f.hito, dueno: f.dueno, semana_plan: semana, peso, prioridad: f.prioridad, criterio: f.criterio, clave_externa: f.clave_externa };
         let hid = h?.id;
         if (h) { const x = junta(h.hito, h, trae); if (Object.keys(x).length) pon('hitos', x, hid); } else hid = pon('hitos', sinVacios(trae));
-        const est = estadoDeTrabajo(f.estado), av = f.avance ? numero(f.avance).valor : null, ult = lista(d.avance).filter(a => a.hito === hid && a.semana <= w).sort((a, b) => a.semana - b.semana).at(-1);
+        const { est, raro, av } = leerTrabajo(f), ult = lista(d.avance).filter(a => a.hito === hid && a.semana <= w).sort((a, b) => a.semana - b.semana).at(-1);
         if (!(est && est !== 'por_hacer') && !(av > 0)) { if (ult?.avance > 0 && (est === 'por_hacer' || av === 0)) dudas.push(`«${f.hito}»: la tabla dice que no ha empezado y la torre tiene ${ult.avance}% desde la semana ${ult.semana}. Se queda lo de la torre.`); continue; }
-        const estado = est === 'por_hacer' || !est ? (av >= 100 ? 'hecho' : 'en_curso') : est, avance = estado === 'hecho' ? 100 : av ?? ult?.avance ?? 0;
+        const estado = est === 'por_hacer' || !est ? (av >= 100 && !raro ? 'hecho' : 'en_curso') : est, avance = estado === 'hecho' ? 100 : av ?? ult?.avance ?? 0;
         if (ult && ult.estado === estado && Number(ult.avance) === Number(avance)) continue;
         if (av === null && estado !== 'hecho' && !ult) dudas.push(`«${f.hito}» no trae porcentaje: entra en 0% hasta que lo escribas.`);
         if (ult && ult.semana === w) { cambios.push({ nombre: f.hito, campo: 'avance', antes: `${ult.avance}%`, despues: `${avance}%` }); if (!pisar) continue; }
         else if (ult && Number(avance) < Number(ult.avance)) dudas.push(`«${f.hito}» baja de ${ult.avance}% a ${avance}%. Confírmalo.`);
-        pon('avance', { semana: w, hito: hid, avance, estado, semana_pronostico: estado === 'hecho' ? w : ult?.semana_pronostico ?? null }, `${w}-${hid}`);
+        pon('avance', { semana: w, hito: hid, avance, estado, semana_pronostico: estado === 'hecho' ? semanaDeFin(d, f, w) ?? w : ult?.semana_pronostico ?? null }, `${w}-${hid}`);
       } else if (tabla.tipo === 'riesgos') {
         const r = lista(d.riesgos).find(x => mismo(x.riesgo, f.riesgo)), p = unoACinco(f.probabilidad), i = unoACinco(f.impacto), est = estadoDeTrabajo(f.estado);
         if (!r && (p === null || i === null)) dudas.push(`«${f.riesgo}» no trae ${p === null && i === null ? 'probabilidad ni impacto' : p === null ? 'probabilidad' : 'impacto'} del 1 al 5; la torre no lo ordena hasta que se los pongas (1 es muy bajo, 5 es muy alto).${(y => y.length ? ` En la tabla decía: ${y.join(' e ')}.` : '')([f.probabilidad && p === null && `probabilidad «${f.probabilidad.slice(0, 80)}»`, f.impacto && i === null && `impacto «${f.impacto.slice(0, 80)}»`].filter(Boolean))}`);
@@ -382,6 +438,15 @@ const Nucleo = (() => {
         if (r) { const x = junta(r.riesgo, r, trae); if (Object.keys(x).length) pon('riesgos', x, r.id); if (est === 'hecho' && r.estado !== 'mitigado') dudas.push(`«${f.riesgo}» viene como resuelto. Cámbialo en ¿Qué viene?, con lo que lo demuestra.`); continue; }
         const estado = est === 'hecho' ? 'mitigado' : tabla.bloqueos ? 'materializado' : 'abierto', nota = [f.estado && `En la tabla: ${f.estado}`, f.fecha && `fecha ${f.fecha}`, f.probabilidad && p === null && `probabilidad: ${f.probabilidad}`, f.impacto && i === null && `impacto: ${f.impacto}`].filter(Boolean).join(', ').slice(0, 300);
       pon('riesgos', { ...sinVacios(trae), estado, ...(nota && { historia: [{ semana: w, estado, nota }] }) });
+      } else if (tabla.tipo === 'supuestos') {
+        const x0 = lista(d.supuestos).find(x => mismo(x.supuesto, f.supuesto)), semana = semanaDeTexto(d, f.semana_prueba, f.fecha), trae = { supuesto: f.supuesto, si_falla: f.si_falla, prueba: f.prueba, semana_prueba: semanaRara(semana, `«${f.supuesto}»`) ? null : semana, dueno: f.dueno };
+        if (x0) { const x = junta(x0.supuesto, x0, trae); if (Object.keys(x).length) pon('supuestos', x, x0.id); } else pon('supuestos', { ...sinVacios(trae), estado: 'sin_probar' });
+      } else if (tabla.tipo === 'gasto') {
+        const s = numero(String(f.semana).replace(/^\D+/, '')).valor; if (s === null) { dudas.push(`«${f.semana}» no es una semana; ese renglón no entra.`); continue; }
+        if (semanaRara(s, 'El dinero')) continue;
+        const trae = { semana: s }; for (const c of ['planeado', 'gastado']) { const v = f[c] ? numero(f[c], true).valor : null; if (f[c] && v === null) dudas.push(`Semana ${s}: no entendí «${f[c]}» en ${NOMBRE_CAMPO[c]}.`); if (v !== null) trae[c] = porSemana ? suma[c] = Math.round(((suma[c] || 0) + v) * 100) / 100 : v; }
+        if (Object.keys(trae).length < 2) continue;
+        const x0 = d.gasto?.[String(s)], x = x0 ? junta(`Semana ${s}`, x0, trae) : trae; if (Object.keys(x).length) pon('gasto', x, String(s));
       } else {
         const ind = lista(d.indicadores).find(x => x.id === f.indicador.toUpperCase() || mismo(x.nombre, f.indicador)), s = numero(String(f.semana).replace(/^\D+/, '')).valor, v = numero(f.valor).valor;
         if (!ind) { const t = `No existe el indicador «${f.indicador}». Créalo primero.`; if (!dudas.includes(t)) dudas.push(t); continue; }
@@ -394,38 +459,47 @@ const Nucleo = (() => {
         pon('mediciones', { semana: s, indicador: ind.id, valor: v, fuente: f.fuente || 'Tabla pegada' }, `${s}-${ind.id}`);
       }
     }
+    if (tabla.tipo === 'gasto' && ordenes.length) { const o = ordenes.filter(x => x.obj.planeado > 0).at(-1) || ordenes.at(-1), v = o.obj.planeado ?? o.obj.gastado; dudas.push(`La torre guarda el dinero acumulado desde el inicio: en la semana ${o.id} irían ${Motor.formato(v, '$')}${o.obj.planeado > 0 ? ' planeados' : ' gastados'}. Revisa que ese total sea el tuyo.`); }
+    if (tabla.tipo === 'entregas' && !d.ficha?.ejemplo && lista(d.hitos).length) {
+      const faltan = lista(d.hitos).filter(h => !usados.has(h.id)).map(h => h.hito);
+      if (!usados.size) dudas.push(`Ninguna de estas tareas está en tu plan: entran junto a las ${lista(d.hitos).length} que ya tienes.`);
+      else if (faltan.length) dudas.push(`${faltan.length === 1 ? 'Esta tarea de tu plan no viene' : `Estas ${faltan.length} tareas de tu plan no vienen`} en la tabla: ${nombres(faltan)}. ${faltan.length === 1 ? 'Se queda' : 'Se quedan'} en el plan.`);
+    }
     if (tabla.tipo === 'entregas') { const e = { ...(d.hitos || {}) }; for (const o of ordenes) if (o.col === 'hitos') e[o.id] = o.obj; const sin = Object.values(e).filter(h => vacio(h.peso)); if (sin.length) dudas.push(`${sin.length === 1 ? `«${sin[0].hito}» no tiene` : `${sin.length} entregas no tienen`} peso. Hasta que lo pongas, la torre no puede calcular cuánto trabajo va hecho.`); }
     return { ordenes, dudas, cambios };
   }
 
   // Tabla viva: compara lo que dice hoy la tabla con lo que sabe la torre. No usa IA y nada entra sin una persona.
-  const renglonDe = f => [`Tarea: ${f.hito}`, f.estado && `Estado: ${f.estado}`, f.avance && `Avance: ${/%/.test(f.avance) ? f.avance : f.avance + '%'}`, f.dueno && `Responsable: ${f.dueno}`, f.fecha && `Fecha: ${f.fecha}`].filter(Boolean).join(' · ');
-  function compararTabla(d, tabla, memoria, w) {
-    if (!tabla || tabla.tipo !== 'entregas') return { propuestas: [], memoria: memoria || null, nuevas: 0, problema: 'La primera fila necesita una columna de tarea o entrega y otra de estado.' };
-    const antes = memoria?.filas || null, filas = {}, propuestas = [], sueltas = [];
+  const renglonDe = f => [`Tarea: ${f.hito}`, f.estado && `Estado: ${f.estado}`, f.avance && `Avance: ${/%/.test(f.avance) ? f.avance : f.avance + '%'}`, f.dueno && `Responsable: ${f.dueno}`, f.fecha && `Fecha: ${f.fecha}`, f.fecha_fin && `Terminada: ${f.fecha_fin}`].filter(Boolean).join(' · ');
+  // «parcial»: la puerta puede mandar solo las tareas que cambiaron; las que no vienen siguen en el plan.
+  const SIN_ENCABEZADOS = 'No encontré los encabezados. Abre tu hoja de trabajo y deja en la fila 1 una columna «Tarea» y otra «Estado».';
+  function compararTabla(d, tabla, memoria, w, { parcial = false } = {}) {
+    if (!tabla || tabla.tipo !== 'entregas') return { propuestas: [], memoria: memoria || null, nuevas: 0, problema: SIN_ENCABEZADOS };
+    const antes = memoria?.filas || null, filas = {}, propuestas = [], sueltas = [], fuera = [];
     let enPlan = 0;
     for (const f of tabla.filas) {
-      const k = f.clave_externa || llano(f.hito).slice(0, 80), texto = renglonDe(f), est = estadoDeTrabajo(f.estado), av = f.avance ? numero(f.avance).valor : null;
+      const k = f.clave_externa || llano(f.hito).slice(0, 80), texto = renglonDe(f), { est, raro, av } = leerTrabajo(f);
       filas[k] = texto.slice(0, 160);
       const h = hitoDe(d, f);
-      if (!h) { if (antes && !antes[k]) propuestas.push({ texto: `Apareció en la tabla de trabajo. ${texto}`, p: { tipo: 'cambio_nuevo', objetivo: '', datos: { solicitud: `Agregar al plan: ${f.hito}`, ...(f.dueno ? { quien_pide: f.dueno } : {}) }, cita: texto.slice(0, 200), motivo: 'Es trabajo nuevo que no está en el plan de la torre.', pregunta: '¿Quién lo pidió y qué se mueve para que quepa?' } }); else if (!antes) sueltas.push(f.hito); continue; }
+      if (!h) { fuera.push(f.hito); if (antes && !antes[k]) propuestas.push({ texto: `Apareció en la tabla de trabajo. ${texto}`, p: { tipo: 'cambio_nuevo', objetivo: '', datos: { solicitud: `Agregar al plan: ${f.hito}`, ...(f.dueno ? { quien_pide: f.dueno } : {}) }, cita: texto.slice(0, 200), motivo: 'Es trabajo nuevo que no está en el plan de la torre.', pregunta: '¿Quién lo pidió y qué se mueve para que quepa?' } }); else sueltas.push(f.hito); continue; }
       enPlan++;
       if (antes && antes[k] === filas[k]) continue; // no cambió desde la última lectura
       const ult = lista(d.avance).filter(a => a.hito === h.id && a.semana <= w).sort((a, b) => a.semana - b.semana).at(-1);
-      let estado = est === 'por_hacer' || !est ? (av >= 100 ? 'hecho' : av > 0 ? 'en_curso' : '') : est;
+      let estado = est === 'por_hacer' || !est ? (av >= 100 && !raro ? 'hecho' : av > 0 ? 'en_curso' : '') : est;
       const reabierta = ult?.estado === 'hecho' && (est === 'por_hacer' || (estado && estado !== 'hecho'));
       if (reabierta && !estado) estado = 'en_curso';
       // la fecha de entrega de la tarea, en semanas del proyecto
-      const vence = !d.ficha?.ejemplo && !vacio(d.ficha?.inicio) && /^\d{4}-\d{2}-\d{2}/.test(f.fecha || '') ? Math.max(1, Motor.semanaDe(d.ficha.inicio, f.fecha.slice(0, 10))) : null;
+      const vence = !d.ficha?.ejemplo && !vacio(d.ficha?.inicio) && fechaIso(f.fecha, d.ficha.inicio) ? Math.max(1, Motor.semanaDe(d.ficha.inicio, fechaIso(f.fecha, d.ficha.inicio))) : null, fin = estado === 'hecho' && !d.ficha?.ejemplo ? semanaDeFin(d, f, w) : null;
       const mueve = vence && estado !== 'hecho' && ult?.estado !== 'hecho' && vence !== (ult?.semana_pronostico ?? h.semana_plan);
       const igual = !estado || (ult && ult.estado === estado && (av === null || estado === 'hecho' || ult.avance === av));
       if (igual && !mueve) continue;
       if (igual) estado = '';
-      propuestas.push({ texto, p: { tipo: 'avance', objetivo: '', datos: { hito: h.id, ...(estado ? { estado } : {}), ...(av !== null && estado !== 'hecho' ? { avance: String(av) } : {}), ...(mueve ? { semana_pronostico: vence } : {}) }, cita: (mueve ? `${texto} (semana ${vence} del proyecto)` : texto).slice(0, 240),
+      const cita = texto.slice(0, 200) + (mueve || fin ? ` (semana ${mueve ? vence : fin} del proyecto)` : ''); // la semana va también en el texto: la revisión pide que la cita esté tal cual
+      propuestas.push({ texto: cita, p: { tipo: 'avance', objetivo: '', datos: { hito: h.id, ...(estado ? { estado } : {}), ...(av !== null && estado !== 'hecho' ? { avance: String(av) } : {}), ...(mueve ? { semana_pronostico: vence } : fin ? { semana_pronostico: fin } : {}) }, cita,
         motivo: estado === 'bloqueado' ? 'La tabla de trabajo dice que está detenida.' : reabierta ? 'Estaba hecha y alguien la volvió a abrir.' : mueve ? `En la tabla de trabajo se entrega en la semana ${vence}; la torre dice ${ult?.semana_pronostico ?? h.semana_plan ?? 'sin semana'}.` : 'La tabla de trabajo dice algo distinto a la torre.', pregunta: reabierta && av === null ? '¿Cuánto falta? Escribe el avance con Editar antes de aprobar.' : '' } });
     }
-    if (antes) for (const k of Object.keys(antes)) if (!filas[k]) propuestas.push({ texto: `Ya no está en la tabla de trabajo. ${antes[k]}`, p: { tipo: 'cambio_nuevo', objetivo: '', datos: { solicitud: `Quitar del plan: ${(antes[k].match(/^Tarea: ([^·]+)/) || [])[1]?.trim() || k}` }, cita: antes[k], motivo: 'Alguien quitó esta tarea de la tabla de trabajo.', pregunta: '¿Se canceló o cambió de nombre?' } });
-    return { propuestas, sueltas, enPlan, leidas: Object.keys(filas).length, memoria: { filas } };
+    if (antes && !parcial) for (const k of Object.keys(antes)) if (!filas[k]) propuestas.push({ texto: `Ya no está en la tabla de trabajo. ${antes[k]}`, p: { tipo: 'cambio_nuevo', objetivo: '', datos: { solicitud: `Quitar del plan: ${(antes[k].match(/^Tarea: ([^·]+)/) || [])[1]?.trim() || k}` }, cita: antes[k], motivo: 'Alguien quitó esta tarea de la tabla de trabajo.', pregunta: '¿Se canceló o cambió de nombre?' } });
+    return { propuestas, sueltas, fuera, enPlan, leidas: Object.keys(filas).length, avisos: avisosDeTabla(tabla, d.ficha?.inicio), memoria: { filas: parcial ? { ...antes, ...filas } : filas } };
   }
 
   // ---------- 6. Conectores: arman la petición y leen la respuesta. Quien los llama hace el viaje
@@ -463,8 +537,11 @@ const Nucleo = (() => {
     if (!x || typeof x !== 'object') x = Object.keys(parametros).length > 1 ? parametros : { texto: String(cuerpo || '') };
     const uno = (...n) => { for (const k of n) if (typeof x[k] === 'string' && x[k].trim()) return x[k]; return ''; };
     if (Array.isArray(x.filas) || Array.isArray(x.value)) {
-      const f = (x.filas || x.value).filter(o => o && typeof o === 'object'), cab = [...new Set(f.flatMap(Object.keys))];
-      return { tabla: reconocerTabla([cab, ...f.map(o => cab.map(c => limpio(typeof o[c] === 'object' ? '' : o[c])))]) };
+      const de = limpio(uno('fuente', 'canal', 'channel', 'de', 'from')).slice(0, 30), f = (x.filas || x.value).filter(o => o && typeof o === 'object');
+      // «filas» puede ser una lista de listas (la primera, los encabezados) o una lista de objetos, que es lo que manda Power Automate
+      if (f.length && f.every(Array.isArray)) return { tabla: reconocerTabla(f.map(a => a.map(c => limpio(c && typeof c === 'object' ? '' : c)))), de };
+      const cab = [...new Set(f.flatMap(Object.keys))];
+      return { tabla: reconocerTabla([cab, ...f.map(o => cab.map(c => limpio(typeof o[c] === 'object' ? '' : o[c])))]), de };
     }
     const texto = sinHtml(uno('texto', 'text', 'mensaje', 'message', 'body', 'cuerpo')).trim();
     if (!texto) return null;
@@ -567,7 +644,7 @@ const Nucleo = (() => {
   function hechosDeLaSemana(d, w, previo) {
     const e = Motor.conHistoria(d, w), f = d.ficha || {}, p = Motor.porDecidir(d, e), alertasDe = v => e.alertas.filter(a => a.vista === v), riesgosSueltos = p.sueltos.filter(a => a.vista === 'riesgos').length;
     const antes = previa(d, w), ind = e.indicadores.map(i => `${i.nombre}: ${valorDe(i, antes)}`), atraso = tarde(e, w), cambio = queCambio(d, w);
-    return contraAnterior({ e, p, cambio, titulo: `${f.proyecto || 'Proyecto'}, semana ${w}: ${comoVa(e, p)}`, bloques: [
+    return contraAnterior({ proyecto: limpio(d.ficha?.proyecto || ''), e, p, cambio, titulo: `${f.proyecto || 'Proyecto'}, semana ${w}: ${comoVa(e, p)}`, bloques: [
       ...(cambio.length ? [{ q: w < 2 ? 'Qué pasó esta semana' : DESDE, r: tope(cambio, 6) }] : []),
       { q: '¿Vamos bien?', r: [...(ind.length ? ind : ['Todavía no hay indicadores.']), ...dineroDe(d, e, w), ...(atraso.length ? [`Con atraso: ${atraso.map(h => renglonHito(h, w)).join(' ')}`] : [])] },
       { q: '¿Qué viene?', r: [...siguen(e, w).filter(h => !atraso.includes(h)).map(h => renglonHito(h, w)), ...alertasDe('riesgos').map(renglonAviso)] },
@@ -581,7 +658,7 @@ const Nucleo = (() => {
     const antes = previa(d, w), mia = x => { const q = Motor.llano(x.a_quien || ''); return !q || !yo || q.includes(yo) || yo.includes(q); };
     const pide = p.abiertas.filter(mia), otros = p.abiertas.filter(x => !mia(x)), fuera = e.indicadores.filter(i => ['rojo', 'ambar'].includes(i.color)), atraso = tarde(e, w), cambio = queCambio(d, w), prox = siguen(e, w, 2).filter(h => !atraso.includes(h));
     const cuenta = e.indicadores.length && e.indicadores.every(i => !vacio(i.valor)) && !fuera.length ? ['Todos los indicadores van como se acordó.'] : [];
-    return contraAnterior({ e, p, pide, fuera, cambio, titulo: pide.length ? `${f.proyecto || 'Proyecto'}: ${pide.length === 1 ? 'necesitamos una decisión tuya' : `necesitamos ${pide.length} decisiones tuyas`}` : `${f.proyecto || 'Proyecto'}, semana ${w}: ${comoVa(e, { abiertas: [] })}`, semana: w, bloques: [
+    return contraAnterior({ proyecto: limpio(f.proyecto || ''), e, p, pide, fuera, cambio, titulo: pide.length ? `${f.proyecto || 'Proyecto'}: ${pide.length === 1 ? 'necesitamos una decisión tuya' : `necesitamos ${pide.length} decisiones tuyas`}` : `${f.proyecto || 'Proyecto'}, semana ${w}: ${comoVa(e, { abiertas: [] })}`, semana: w, bloques: [
       { q: 'Cómo va', r: [...tope(fuera.map(i => `${i.nombre}: ${valorDe(i, antes)}, ${i.color === 'rojo' ? 'fuera del límite' : 'cerca del límite'}.`), 5), ...cuenta, ...dineroDe(d, e, w), ...tope(atraso.map(h => `Con atraso: ${renglonHito(h, w)}`), 2)] },
       { q: w < 2 ? 'Qué pasó esta semana' : DESDE, r: tope(cambio, 4) },
       { q: 'Qué sigue', r: prox.map(h => renglonHito(h, w)) },
@@ -590,15 +667,16 @@ const Nucleo = (() => {
   }
   const tope = (x, n) => x.length > n ? [...x.slice(0, n), `Y ${x.length - n} más en la torre.`] : x;
   const enTexto = h => `${h.titulo}\n\n${h.bloques.map(b => `${b.q}\n${b.r.map(x => `- ${x}`).join('\n')}`).join('\n\n')}`;
+  const conComillas = (t, n) => n && n.length > 3 ? t.split(n).map((x, i, l) => (i && !/^»/.test(x) ? '»' : '') + x + (i < l.length - 1 && !/«$/.test(x) ? '«' : '')).join(n) : t;
   const instruccionResumen = h => `Escribe la entrada del informe semanal de un proyecto para ${h.pide ? 'quien lo patrocina' : 'el equipo que lo lleva'}: dos o tres frases, en español claro, sin saludo ni título.
-Di primero cómo va, después qué se movió o qué importa más y al final qué sigue. Usa solo los HECHOS. No agregues números, causas, nombres ni consejos que no estén ahí.
+Di primero cómo va, después qué se movió o qué importa más y al final qué sigue. Usa solo los HECHOS. No agregues números, causas, nombres ni consejos que no estén ahí.${h.proyecto ? `\nEl proyecto se llama «${h.proyecto}». Es un nombre, no lo que está pasando: si lo mencionas, escríbelo igual y entre comillas («El proyecto «${h.proyecto}» va…»).` : ''}
 Responde solo con las frases.
 
 HECHOS
-${enTexto(h)}`;
+${conComillas(enTexto(h), h.proyecto)}`;
   // la entrada que escribió la IA se usa solo si no trae números que no estén en los hechos
   function revisarResumen(texto, h) {
-    const t = limpio(String(texto || '').replace(/[*_#`]/g, ' '));
+    const t = conComillas(limpio(String(texto || '').replace(/[*_#`]/g, ' ').replace(/[“”"]([^“”"]+)[“”"]/g, '«$1»')), h.proyecto);
     if (t.length < 40 || t.length > 900) return null;
     // una frase que niega lo que los hechos sí dicen tampoco sale
     if (h.cambio?.length && /\b(no hubo|sin|ning[uú]n[ao]?|no se registraron|no se tomaron)\s+(nuev[ao]s\s+)?(cambios?|decisi[oó]n(es)?|novedad(es)?)\b/i.test(t)) return null;
@@ -680,5 +758,5 @@ ${enTexto(h)}`;
   const conAcuse = (d, p) => { const mias = respuestasDe(d, p).filter(m => remiteDe(m) === 'pedida'), u = mias.filter(m => String(m.cuando) >= String(p.enviada || '')).at(-1), t = tardias(d, p).at(-1); const { vistas, confirmado, ...q } = p; return { ...q, ...(p.estado === 'abierta' && u && { recibida: u.cuando }), ...(t && { disputa: remiteDe(t) === 'pedida' ? limpio(t.texto).slice(0, 300) || 'Llegó otra respuesta.' : 'Llegó otro correo sobre esta decisión. El equipo lo está revisando.' }) }; };
   const paraEnlacePatrocinador = d => ({ ...d, peticiones: Object.fromEntries(Object.entries(d.peticiones || {}).map(([k, p]) => [k, conAcuse(d, p)])), decisiones: Object.fromEntries(Object.entries(d.decisiones || {}).map(([k, { cita_correo, ...x }]) => [k, x])), mensajes: {}, propuestas: {}, historial: {}, avisos: {}, permisos: {} });
 
-  return { correoConfirmacion, correoCorreccion, loConfirmado, seCorrigio, condicionTexto, fechaLarga, REGLA_CORREO, letraDe, fechaEn, condicionDe, otrasPeticiones, respuestasDe, tardias, remiteDe, citaDe, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, mensajesPropios, datosQueFaltan, hechosDeLaSemana, hechosParaPatrocinio, queCambio, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
+  return { correoConfirmacion, correoCorreccion, loConfirmado, seCorrigio, condicionTexto, fechaLarga, REGLA_CORREO, letraDe, fechaEn, condicionDe, otrasPeticiones, respuestasDe, tardias, remiteDe, citaDe, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, SIN_ENCABEZADOS, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, mensajesPropios, datosQueFaltan, hechosDeLaSemana, hechosParaPatrocinio, queCambio, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
 })();
