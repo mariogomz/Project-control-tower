@@ -61,12 +61,15 @@ const Motor = (() => {
     if (/^(\$|mxn|usd|cop|pen|clp|ars|eur)$/i.test(unidad)) return '$' + t;
     return limpio(t + ' ' + unidad);
   }
+  const sinFin = t => limpio(t).replace(/[.\s]+$/, '');
   const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
   // ---------- fechas: siempre AAAA-MM-DD, sin horas
   const aDia = f => { const [a, m, d] = String(f).split('-').map(Number); return Date.UTC(a, m - 1, d) / 864e5; };
   const deDia = n => new Date(n * 864e5).toISOString().slice(0, 10);
   const cierreSemana = (inicio, w) => vacio(inicio) ? '' : deDia(aDia(inicio) + (w <= 0 ? 0 : 7 * (w - 1) + 4));
+  // el día de hoy donde está quien mira, no en el meridiano de Londres: allá ya es mañana desde las seis de la tarde
+  const diaDe = (x = new Date()) => [x.getFullYear(), x.getMonth() + 1, x.getDate()].map(n => String(n).padStart(2, '0')).join('-');
   const semanaDe = (inicio, hoy) => vacio(inicio) ? 0 : Math.max(0, Math.floor((aDia(hoy) - aDia(inicio)) / 7) + 1);
   function fechaCorta(f) {
     if (vacio(f)) return 'sin fecha';
@@ -95,7 +98,7 @@ const Motor = (() => {
   // sin color no hay opinión: la razón siempre se dice completa
   const GRISES = ['sin_dato', 'sin_meta', 'sin_limites', 'no_aplica'];
   function razonGris(color, ind) {
-    return { sin_dato: 'falta el dato', sin_meta: 'falta la meta', sin_limites: 'faltan los límites', no_aplica: `los límites cuentan desde la semana ${ind.desde_semana || 1}` }[color] || '';
+    return { sin_dato: ind.semana_dato ? `falta un dato de la semana ${ind.desde_semana} en adelante` : 'falta el dato', sin_meta: 'falta la meta', sin_limites: 'faltan los límites', no_aplica: `los límites cuentan desde la semana ${ind.desde_semana || 1}` }[color] || '';
   }
   // Cuánto se acercó de un dato al siguiente. Lo que se acumula tiene una meta distinta cada semana: puede subir y aun así quedar más lejos.
   function avanza(ind, a, b) {
@@ -138,6 +141,20 @@ const Motor = (() => {
     const todos = [...(antes?.limites_movidos || []), ...movio];
     return todos.length ? { ...despues, limites_movidos: todos } : despues;
   }
+  // Cada decisión carga su rastro: quién la registró y cuándo, y cómo estaba antes de cada corrección. Corregir nunca borra la prueba anterior.
+  const LO_DECIDIDO = ['decision', 'decide', 'por_que', 'condicion', 'condicion_quien', 'condicion_fecha', 'cita_correo'];
+  const loDecidido = x => Object.fromEntries(LO_DECIDIDO.filter(k => !vacio(x?.[k])).map(k => [k, x[k]]));
+  function conRastro(antes, despues, quien, cuando = new Date().toISOString()) {
+    if (!antes) return { ...despues, rastro: [{ cuando, quien: quien || '' }] };
+    const era = loDecidido(antes);
+    return JSON.stringify(era) === JSON.stringify(loDecidido(despues)) ? despues : { ...despues, rastro: [...(antes.rastro || []), { cuando, quien: quien || '', antes: era }] };
+  }
+  // Lo que trae la decisión más lo que solo quedó en el historial (una celda corregida en la hoja, algo que se deshizo)
+  function rastroDe(d, x) {
+    const suyo = x.rastro || [], clave = y => JSON.stringify(y.antes || null);
+    const visto = lista(d.historial).filter(y => y.coleccion === 'decisiones' && y.objetivo === x.id && y.despues).sort((a, b) => String(a.cuando).localeCompare(String(b.cuando))).reduce((r, y) => conRastro(y.antes ? { ...y.antes, rastro: r } : null, { ...y.despues, rastro: r }, y.quien, y.cuando).rastro, []);
+    return [...suyo, ...visto.filter(y => !suyo.some(z => clave(z) === clave(y)))].sort((a, b) => String(a.cuando).localeCompare(String(b.cuando)));
+  }
   // Una decisión respalda el movimiento solo si nombra al indicador y habla del límite o la meta. Otra decisión de esa semana no cuenta.
   const HABLA_DE_LIMITES = /\b(limites?|metas?|umbral(es)?|tolerancias?|ambar|rojo)\b/;
   // Lo que se movió esa semana, con la decisión que lo respalda o la falta de ella. Si volvió a su lugar, no se cuenta.
@@ -171,8 +188,22 @@ const Motor = (() => {
   // Una decisión responde por lo que marca en «refs». Su indicador («¿qué debe moverse?») solo cuenta si no marcó nada:
   // aprobar un cambio pide decir qué indicador vigilar, y eso no resuelve el aviso de ese indicador.
   const respondeA = (x, refs) => ((x.refs || []).length ? x.refs : [x.indicador]).some(k => k && refs.includes(k));
-  function calcular(d, w) {
-    const f = d.ficha || {}, avisos = [];
+  // Una semana se juzga cuando cierra, el viernes. Mientras corre, lo planeado para ella todavía no está atrasado y el dinero se mide
+  // con la última semana capturada: comparar el avance de la semana pasada con el plan de esta daba una falsa alarma cada lunes.
+  const semanaCerrada = (d, w, fecha) => { const f = d.ficha || {}; return !!f.ejemplo || vacio(f.inicio) || fecha > cierreSemana(f.inicio, w) || (semanaDe(f.inicio, fecha) < w && ultimaSemana(d) >= w); };
+  // la semana que corre también se juzga si ya se capturaron las entregas que van en marcha y las que tocan
+  const avanceCompleto = (d, k) => { const av = lista(d.avance), de = av.filter(a => a.semana === k); return de.length > 0 && !lista(d.hitos).some(h => { const u = av.filter(a => a.hito === h.id && a.semana < k).sort((a, b) => a.semana - b.semana).at(-1), plan = planEn(d.ficha, h, k); return u?.estado !== 'hecho' && ((!vacio(plan) && plan <= k) || u?.avance > 0) && !de.some(a => a.hito === h.id); }); };
+  // «Ernesto Vidal» y «Ernesto Vidal, director de Operaciones» son la misma persona
+  const mismaPersona = (a, b) => { const [x, y] = [a, b].map(t => llano(t).split(/[^a-z0-9]+/).filter(p => p.length > 1 && !/^(de|del|la|las|el|los|con|en)$/.test(p))).sort((m, n) => m.length - n.length); return x.length > 0 && x.every(p => y.includes(p)); };
+  // ¿esta decisión la tomó quien dice el acta, o alguien a quien se la pasó? Si el acta no nombra a nadie, o no se anotó quién decidió, cuenta
+  function decideElActa(d, x, ref) {
+    const f = d.ficha || {}; if (sinDecir(f.decide) || sinDecir(x.decide)) return true;
+    const son = [f.decide, ...[f.sponsor, f.pm].filter(q => !sinDecir(q) && mismaPersona(q, f.decide)), ...(/patrocinador|sponsor/.test(llano(f.decide)) && !sinDecir(f.sponsor) ? [f.sponsor] : [])];
+    for (const y of lista(d.peticiones).filter(p => (p.refs || []).includes(ref) || (x.id && p.decision === x.id)).flatMap(p => p.pasada || [])) if (son.some(q => mismaPersona(q, y.de))) son.push(y.a);
+    return son.some(q => mismaPersona(q, x.decide));
+  }
+  function calcular(d, w, fecha = diaDe()) {
+    const f = d.ficha || {}, avisos = [], cerrada = semanaCerrada(d, w, fecha);
     const alerta = (sev, regla, titulo, detalle, refs, vista, mas) => avisos.push({ sev, regla, titulo, detalle, refs, vista, ...mas });
     const decs = lista(d.decisiones).filter(x => x.semana <= w);
     const decidido = (ref, desde) => decs.some(x => respondeA(x, [ref]) && x.semana >= (desde ?? 0));
@@ -180,7 +211,7 @@ const Motor = (() => {
     const indicadores = lista(d.indicadores).map(ind => {
       const serie = lista(d.mediciones).filter(m => m.indicador === ind.id && m.semana <= w && !vacio(m.valor)).sort((a, b) => a.semana - b.semana);
       const ult = serie.at(-1), activo = w >= (ind.desde_semana || 1), cad = ind.cadencia_semanas || 1;
-      const hoy = metasEn(ind, ult?.semana ?? w), color = activo ? colorIndicador({ ...ind, ...hoy }, ult?.valor) : 'no_aplica';
+      const hoy = metasEn(ind, ult?.semana ?? w), color = !activo ? 'no_aplica' : ult && ult.semana < (ind.desde_semana || 1) ? 'sin_dato' : colorIndicador({ ...ind, ...hoy }, ult?.valor); // un dato de antes de que cuenten los límites no los pasa
       const tarde = activo && w - (ult ? ult.semana : (ind.desde_semana || 1) - 1) >= 2 * cad;
       const lim = c => formato(hoy[c], ind.unidad) + (hoy.parcial && c === 'meta' ? ` para la semana ${ult?.semana ?? w} (al final, ${formato(ind.meta, ind.unidad)})` : '');
       if (color === 'rojo') alerta('critica', 'Pasó el límite rojo', `${ind.nombre}: ${formato(ult.valor, ind.unidad)}`, `Límite rojo ${lim('rojo')}, meta ${lim('meta')}. Responde: ${ind.dueno || 'por confirmar'}.`, [ind.id], 'indicadores');
@@ -193,19 +224,17 @@ const Motor = (() => {
     // Un cambio aprobado puede mover una entrega. Desde esa semana manda la fecha nueva; la original se conserva.
     const hs = lista(d.hitos).map(h => ({ ...h, plan_original: h.semana_plan, semana_plan: planEn(f, h, w) })).sort((a, b) => (a.semana_plan ?? 999) - (b.semana_plan ?? 999));
     const pesoTotal = hs.reduce((s, h) => s + (h.peso || 0), 0);
-    let ganado = 0;
     const finPlan = Math.max(0, ...hs.map(h => h.semana_plan || 0)); let finPron = finPlan, ultima = null;
     const hitos = hs.map(h => {
       const filas = lista(d.avance).filter(a => a.hito === h.id && a.semana <= w).sort((a, b) => a.semana - b.semana);
       const u = filas.at(-1), hecho = u?.estado === 'hecho', av = hecho ? 100 : (u?.avance || 0);
       let pron = u?.semana_pronostico || h.semana_plan;
       if (hecho) { const p = filas.find(a => a.estado === 'hecho'); pron = p.semana_pronostico || p.semana; }
-      else if (!vacio(h.semana_plan) && h.semana_plan <= w) pron = Math.max(pron, w + 1);
+      else if (!vacio(h.semana_plan) && h.semana_plan < w + cerrada) pron = Math.max(pron, w + cerrada);
       const atraso = vacio(h.semana_plan) ? 0 : pron - h.semana_plan;
-      ganado += (h.peso || 0) * av / 100;
       if (!hecho && pron > finPron) { finPron = pron; ultima = h; }
       if (!hecho && atraso >= 1) {
-        const vencido = h.semana_plan <= w;
+        const vencido = h.semana_plan < w + cerrada;
         alerta(vencido && atraso >= 3 ? 'critica' : 'atencion', vencido ? 'Entrega atrasada' : 'Pronóstico movido', `${h.hito}: ${plural(atraso, 'semana', 'semanas')} ${vencido ? 'de atraso' : 'después del plan'}`, `Plan: semana ${h.semana_plan}. Pronóstico: semana ${pron}. Responde: ${h.dueno || 'por confirmar'}.`, [h.id], 'plan');
       }
       return { ...h, estado: u?.estado || 'pendiente', avance: av, pronostico: pron, atraso };
@@ -213,21 +242,26 @@ const Motor = (() => {
     if (ultima && finPron - finPlan >= 2) alerta('critica', 'El cierre se mueve', `El proyecto terminaría ${finPron - finPlan} semanas después`, `Plan: semana ${finPlan}. Pronóstico: semana ${finPron}.`, [ultima.id], 'plan');
     const total = f.presupuesto || null;
     // sin avance registrado, o con entregas sin peso, no se sabe cuánto va: no se cuenta como cero
-    const real = pesoTotal && hs.every(h => !vacio(h.peso)) && lista(d.avance).some(a => a.semana <= w) ? ganado / pesoTotal : null;
-    const planeado = ultimoAntes(lista(d.gasto), w, 'planeado'), gastado = ultimoAntes(lista(d.gasto), w, 'gastado');
-    const valor = total && real !== null ? total * real : null;
-    const ritmo = valor !== null && planeado ? valor / planeado : null;
-    const rinde = valor !== null && gastado ? valor / gastado : null;
+    const conAvance = [...new Set(lista(d.avance).map(a => a.semana).filter(k => k <= w))].sort((a, b) => a - b), pagos = gastoReal(d).filter(x => x.semana <= w).sort((a, b) => a.semana - b.semana);
+    const realEn = k => pesoTotal && hs.every(h => !vacio(h.peso)) && conAvance.some(x => x <= k) ? hs.reduce((s, h) => { const u = lista(d.avance).filter(a => a.hito === h.id && a.semana <= k).sort((a, b) => a.semana - b.semana).at(-1); return s + (h.peso || 0) * (u?.estado === 'hecho' ? 100 : u?.avance || 0) / 100; }, 0) / pesoTotal : null;
+    // cada cifra se compara con el plan y el gasto de su propia semana, no con los de la semana que se mira
+    const juzgada = conAvance.filter(k => k < w || cerrada || avanceCompleto(d, k)).at(-1) ?? null, semana = juzgada ?? conAvance.at(-1) ?? null, semana_gasto = pagos.at(-1)?.semana ?? null, pago = pagos.filter(x => x.semana <= (juzgada ?? -1)).at(-1);
+    const real = semana === null ? null : realEn(semana);
+    const planeado = ultimoAntes(lista(d.gasto), semana_gasto ?? w, 'planeado'), gastado = pagos.at(-1)?.gastado ?? null, gastadoAntes = pagos.filter(x => x.semana < semana_gasto).at(-1) || null;
+    const valor = total && real !== null ? total * real : null, debia = ultimoAntes(lista(d.gasto), juzgada ?? -1, 'planeado');
+    const ritmo = valor !== null && juzgada !== null && debia ? valor / debia : null;
+    const hecho = pago && total ? realEn(pago.semana) : null, valorPago = hecho === null || hecho === undefined ? null : total * hecho, rinde = valorPago !== null && pago.gastado ? valorPago / pago.gastado : null;
     const costoFinal = rinde ? total / rinde : null;
     // el dinero es un solo asunto: ritmo, rendimiento y costo previsto contra el techo aprobado
-    const techo = techoEn(f, w), peor = Math.min(ritmo ?? Infinity, rinde ?? Infinity), pasa = costoFinal !== null && techo !== null && Math.round(costoFinal) > techo;
-    const cuenta = valor === null ? '' : ` La cuenta: ${formato(real * 100, '%')} de avance × ${formato(total, '$')}${techo !== total ? ' (el techo original, no el nuevo)' : ''} = ${formato(Math.round(valor), '$')} de trabajo hecho.`;
+    const techo = techoEn(f, w), malRitmo = juzgada >= 2 ? ritmo ?? Infinity : Infinity, malRinde = pago?.semana >= 2 ? rinde ?? Infinity : Infinity, peor = Math.min(malRitmo, malRinde), pasa = costoFinal !== null && techo !== null && Math.round(costoFinal) > techo;
+    const porRinde = pasa || malRinde <= malRitmo, suya = porRinde ? pago?.semana : juzgada, suReal = porRinde ? hecho : real;
+    const cuenta = suReal === null || suReal === undefined || !total ? '' : ` La cuenta: ${formato(suReal * 100, '%')} de avance × ${formato(total, '$')}${techo !== total ? ' (el techo original, no el nuevo)' : ''} = ${formato(Math.round(total * suReal), '$')} de trabajo hecho${suya < w ? `, con los datos de la semana ${suya}` : ''}.`;
     // gastar más de lo planeado no preocupa si se avanzó lo mismo o más de lo que costó
     const deMas = planeado && gastado !== null ? gastado / planeado - 1 : 0, gastaDeMas = deMas >= 0.1 && !(rinde !== null && rinde >= 1);
     if (gastado !== null && techo !== null && gastado > techo) alerta('critica', 'Se pasó el techo', 'Ya se gastó más que el techo aprobado', `Van ${formato(gastado, '$')} y el techo aprobado es ${formato(techo, '$')}: ${formato(gastado - techo, '$')} de más. Decide: ${f.decide || 'por confirmar'}.`, ['techo'], 'plan');
-    if (pasa || (w >= 2 && peor < 0.9)) alerta(pasa || peor < 0.8 ? 'critica' : 'atencion', 'Dinero', pasa ? `Costaría ${formato(costoFinal, '$')} y el techo es ${formato(techo, '$')}` : (rinde ?? Infinity) <= (ritmo ?? Infinity) ? `Cada $1 gastado rinde $${rinde.toFixed(2)} de avance` : `Por cada $1 planeado llevamos $${ritmo.toFixed(2)} de avance`,
+    if (pasa || peor < 0.9) alerta(pasa || peor < 0.8 ? 'critica' : 'atencion', 'Dinero', pasa ? `Costaría ${formato(costoFinal, '$')} y el techo es ${formato(techo, '$')}` : porRinde ? `Cada $1 gastado rinde $${rinde.toFixed(2)} de avance` : `Por cada $1 planeado llevamos $${ritmo.toFixed(2)} de avance`,
       [rinde !== null && `Cada $1 gastado rinde $${rinde.toFixed(2)}`, ritmo !== null && `por cada $1 que se planeaba gastar llevamos $${ritmo.toFixed(2)}`].filter(Boolean).join('; ').replace(/^p/, 'P') + '.' + cuenta + (costoFinal !== null && !pasa ? ` A este ritmo costaría ${formato(costoFinal, '$')}${techo === null ? '' : `; el techo aprobado es ${formato(techo, '$')}`}.` : ''), ['dinero'], 'plan');
-    if (gastaDeMas) alerta('atencion', 'Gasto arriba del plan', `Se ha gastado ${formato(deMas * 100, '%')} más de lo planeado`, `Van ${formato(gastado, '$')} y el plan decía ${formato(planeado, '$')} a esta semana.`, ['dinero'], 'plan');
+    if (gastaDeMas) alerta('atencion', 'Gasto arriba del plan', `Se ha gastado ${formato(deMas * 100, '%')} más de lo planeado`, `Van ${formato(gastado, '$')} y el plan decía ${formato(planeado, '$')} a ${semana_gasto < w ? `la semana ${semana_gasto}` : 'esta semana'}.`, ['dinero'], 'plan');
     // si el techo subió por un cambio y el plan sigue con las mismas entregas y los mismos pesos, el pronóstico aún no cuenta ese trabajo
     for (const v of sinPlanear(d, w)) alerta('atencion', 'Trabajo sin plan', `El pronóstico todavía no incluye «${limpio(d.cambios?.[v.cambio]?.solicitud || v.que).replace(/[.]+$/, '')}»`, `Se aprobó en la semana ${v.semana} con un techo de ${formato(v.techo, '$')}, pero las entregas y sus pesos siguen igual. Agrega la entrega nueva, o su peso, para que el costo previsto la cuente.`, ['dinero'], 'plan');
 
@@ -264,24 +298,25 @@ const Motor = (() => {
     // condición de corte
     (f.condiciones_corte || []).forEach(c => {
       const ind = indicadores.find(x => x.id === c.indicador);
-      if (!ind || ind.valor === null || w < (c.semana || 0)) return;
+      if (!ind || ind.valor === null || ind.semana_dato < (c.semana || 0)) return; // «desde la semana 4» se juzga con un dato de la 4 en adelante
       const cumple = c.si === '<' ? ind.valor < c.valor : ind.valor > c.valor;
       // empieza con el primer dato seguido que la cumple: solo la atiende lo que se decidió de ahí en adelante
       const cumpleCon = v => c.si === '<' ? v < c.valor : v > c.valor, fuera = ind.serie.map(m => cumpleCon(m.valor)).lastIndexOf(false), empezo = Math.max(c.semana || 0, ind.serie[fuera + 1]?.semana || 0);
-      if (cumple && !decs.some(x => (x.refs || []).includes(ind.id) && x.semana >= empezo)) alerta('critica', 'Condición de corte', `${ind.nombre}: ${formato(ind.valor, ind.unidad)}. Se cumplió una condición de corte`, `El acta dice: ${String(c.texto || '').replace(/[.]+$/, '')}. El acta obliga a decidir si el proyecto sigue. Decide: ${f.decide || 'por confirmar'}.`, [ind.id], 'indicadores', { corte: true });
+      const suyas = decs.filter(x => (x.refs || []).includes(ind.id) && x.semana >= empezo), otra = suyas.at(-1);
+      if (cumple && !suyas.some(x => decideElActa(d, x, ind.id))) alerta('critica', 'Condición de corte', `${ind.nombre}: ${formato(ind.valor, ind.unidad)}. Se cumplió una condición de corte`, `El acta dice: ${String(c.texto || '').replace(/[.]+$/, '')}. El acta obliga a decidir si el proyecto sigue. ${otra ? `La decidió ${sinFin(otra.decide)}; el acta pide que decida ${sinFin(f.decide)}.` : `Decide: ${f.decide || 'por confirmar'}.`}`, [ind.id], 'indicadores', { corte: true, ...(otra && { ajena: otra.id }) });
     });
 
     // primero la condición de corte: es la única que el acta obliga a decidir
     const alertas = juntar(avisos).map(a => ({ ...a, clave: a.refs[0] })).sort(porOrden);
     // una señal sola no dice cómo va el proyecto: hace falta una medición, un avance o un gasto
     const hayPulso = [...lista(d.mediciones).filter(x => !vacio(x.valor)), ...lista(d.avance), ...gastoReal(d)].some(x => x.semana <= w);
-    // sin indicadores se puede opinar por fechas o por dinero; si tampoco hay eso, «en tolerancia» sería inventado
-    const nadaQueJuzgar = !indicadores.length && !alertas.length && !hitos.some(h => !vacio(h.semana_plan)) && !(gastado !== null && (planeado || techo !== null));
+    // sin indicadores se puede avisar de una fecha o del dinero, pero no decir «en tolerancia»: nadie está midiendo el resultado
+    const nadaQueJuzgar = !indicadores.length && !alertas.length;
     // si ningún indicador puede opinar todavía, la torre tampoco opina
     const mudos = indicadores.length > 0 && indicadores.every(i => GRISES.includes(i.color));
     const estado = !hayPulso || mudos || nadaQueJuzgar ? 'sin_datos' : alertas.some(a => a.sev === 'critica') ? 'rojo' : alertas.length ? 'ambar' : 'verde';
     return { semana: w, estado, alertas, indicadores, hitos, riesgos, supuestos, cambios, decisiones: decs, senales: sen,
-      plan: { total, real, planeado, gastado, valor, ritmo, rinde, costoFinal, finPlan, finPron, pesoTotal } };
+      plan: { total, real, planeado, gastado, valor, ritmo, rinde, costoFinal, finPlan, finPron, pesoTotal, semana, semana_gasto, base: rinde === null ? null : { semana: pago.semana, gastado: pago.gastado, real: hecho, valor: valorPago }, gastadoAntes: gastadoAntes && { semana: gastadoAntes.semana, gastado: gastadoAntes.gastado } } };
   }
   // El techo vigente sale de la última versión del acta; el ritmo se mide siempre contra el plan original.
   const techoEn = (f, w) => (f?.versiones || []).filter(v => v.semana <= w && !vacio(v.techo)).sort((a, b) => a.semana - b.semana || a.version - b.version).at(-1)?.techo ?? f?.presupuesto ?? null;
@@ -329,7 +364,7 @@ const Motor = (() => {
   function paraPatrocinador(d, e) {
     const abiertas = peticionesEn(d, e.semana).filter(p => p.abierta), n = e.alertas.length;
     const algo = e.alertas.some(a => a.sev === 'critica' || d.hitos?.[a.refs[0]]), ya = lista(d.peticiones).some(p => p.estado !== 'abierta' && +p.semana_cierre === e.semana);
-    const frase = abiertas.length ? '' : !algo ? 'Esta semana no necesitamos nada de ti.' : `${ya ? 'Ya respondiste lo que te pedimos.' : e.alertas.some(a => a.sev === 'critica') ? 'El equipo prepara qué pedirte.' : 'Todavía no te pedimos nada.'} Vigilamos ${plural(n, 'asunto', 'asuntos')}.`;
+    const frase = abiertas.length ? '' : !algo && e.estado === 'sin_datos' ? 'Todavía no te pedimos nada.' : !algo ? 'Esta semana no necesitamos nada de ti.' : `${ya ? 'Ya respondiste lo que te pedimos.' : e.alertas.some(a => a.sev === 'critica') ? 'El equipo prepara qué pedirte.' : 'Todavía no te pedimos nada.'} Vigilamos ${plural(n, 'asunto', 'asuntos')}.`;
     return { abiertas, frase, vigilar: !abiertas.length && !algo ? [] : e.alertas };
   }
   // «Por confirmar» cuenta como vacío; «No cambia» sí vale
@@ -366,17 +401,18 @@ const Motor = (() => {
   const nombresDe = d => Object.fromEntries([['dinero', 'El dinero'], ['techo', 'El techo de gasto'], ...lista(d.indicadores).map(x => [x.id, x.nombre]), ...lista(d.riesgos).map(x => [x.id, x.riesgo]), ...lista(d.supuestos).map(x => [x.id, x.supuesto]), ...lista(d.hitos).map(x => [x.id, x.hito]), ...lista(d.cambios).map(x => [x.id, x.solicitud])]);
 
   // semana en que cada alerta apareció por última vez de forma continua, y qué cambió contra la semana pasada
-  function conHistoria(d, w) {
-    const hoy = calcular(d, w), antes = w > 0 ? calcular(d, w - 1) : null;
+  function conHistoria(d, w, fecha = diaDe()) {
+    const hoy = calcular(d, w, fecha), antes = w > 0 ? calcular(d, w - 1, fecha) : null;
     // si algo empeora, vuelve a sonar: lo decidido cuando era menos grave ya no lo cubre
-    const pasadas = []; for (let k = w - 1; k >= 0; k--) pasadas.push(calcular(d, k).alertas);
+    const pasadas = []; for (let k = w - 1; k >= 0; k--) pasadas.push(calcular(d, k, fecha).alertas);
     for (const a of hoy.alertas) { let desde = w; for (const s of pasadas) { if (!s.some(x => x.refs.includes(a.clave) && GRAVE[x.sev] >= GRAVE[a.sev] && (!a.corte || x.corte))) break; desde--; } a.desde = desde; }
     const claves = new Set(hoy.alertas.flatMap(a => a.refs));
     hoy.nuevas = hoy.alertas.filter(a => a.desde === w);
-    hoy.resueltas = (antes?.alertas || []).filter(a => !claves.has(a.clave));
+    // una entrega que se marcó hecha después, pero se terminó a tiempo, nunca estuvo atrasada: no hay aviso que dejara de sonar
+    hoy.resueltas = (antes?.alertas || []).filter(a => !claves.has(a.clave) && !hoy.hitos.some(h => h.id === a.clave && h.estado === 'hecho' && h.atraso <= 0));
     // un aviso queda atendido si alguien decidió sobre él; vuelve a sonar solo cuando llega la semana de revisar
     const decs = hoy.decisiones.slice().sort((a, b) => b.semana - a.semana);
-    for (const a of hoy.alertas) a.decision = decs.find(x => x.semana >= a.desde && w < (vacio(x.revisar) ? x.semana + 4 : x.revisar) && (a.corte ? (x.refs || []).some(k => a.refs.includes(k)) : respondeA(x, a.refs))) || null;
+    for (const a of hoy.alertas) a.decision = decs.find(x => x.semana >= a.desde && w < (vacio(x.revisar) ? x.semana + 4 : x.revisar) && !a.corte && respondeA(x, a.refs)) || null; // la condición de corte que sigue sonando no tiene decisión que valga: si la tuviera, no saldría
     hoy.alertas.sort((a, b) => porOrden(a, b) || !!a.decision - !!b.decision || a.desde - b.desde);
     hoy.estadoAnterior = antes?.estado || null;
     return hoy;
@@ -632,6 +668,20 @@ ${texto}
     return d;
   }
 
+  // Una decisión que mueve el techo no lo cambia sola: hace falta un cambio al acta. La delata su texto, la pregunta que contestó o que atienda el dinero.
+  const PIDE_TECHO = /\b(sub|aument|ampli|elev|increment|autoriz|mov|muev|nuev|baj|reduc)\w*\s+(\w+\s+){0,3}(techo|presupuesto)\b/, DINERO_ESCRITO = '(?:\\$\\s?\\d|\\d[\\d.,]*\\s*(?:mil\\b|mxn|usd|pesos|dolares)|\\d{1,3}(?:,\\d{3})+)', CON_DINERO = new RegExp(DINERO_ESCRITO);
+  const CRECE = new RegExp(`\\b(?:sub(?!contrat)|aument|ampli|elev|increment|agreg)\\w*\\s+(?:[^\\s.;]+\\s+){0,3}?${DINERO_ESCRITO}`);
+  function mueveTecho(d, x, w) {
+    const t = llano(x.decision), ps = lista(d.peticiones).filter(p => p.decision === x.id), refs = [x, ...ps].flatMap(y => y.refs || []);
+    if (/^(rechazar|posponer)\b|\b(no|sin)\s+(sub|aument|ampli|elev|increment|autoriz|mov|muev|baj|reduc)/.test(t) || refs.some(k => d.cambios?.[k])) return false;
+    if ((d.ficha.versiones || []).some(v => v.semana >= x.semana && v.semana <= w && !vacio(v.techo))) return false;
+    if (PIDE_TECHO.test(t) && /\d/.test(t)) return true;
+    if (/^(seguir|sigan|sigamos|mantener|dejar|esperar|no)\b/.test(t)) return false;
+    const pide = ps.some(p => PIDE_TECHO.test(llano(p.pido)));
+    if (CRECE.test(t) && (pide || refs.includes('dinero'))) return true;
+    return pide && (CON_DINERO.test(t) ? /\b(si|autoriz\w*|aprob\w*|aprueb\w*|hasta|dar|mas)\b/.test(t) : /^(si\b|sub(?!contrat)|ampli|aument|elev|increment|autoriz|aprob)/.test(t) && ps.some(p => CON_DINERO.test(llano(p.pido))));
+  }
+
   // ---------- autoprueba: casos con respuesta conocida. Se ven en Datos → Comprobar las cuentas.
   function autoprueba(ejemplo) {
     const r = [], igual = (que, sale, espera) => r.push({ que, sale: String(sale), espera: String(espera), bien: JSON.stringify(sale) === JSON.stringify(espera) });
@@ -662,6 +712,17 @@ ${texto}
     igual('Riesgo sin evaluar no se inventa', nivelRiesgo(exposicion({ probabilidad: 4 })), 'sin evaluar');
     igual('La semana 3 cierra el viernes correcto', cierreSemana('2027-01-04', 3), '2027-01-22');
     const sano = { ficha: { presupuesto: 100 }, indicadores: { I1: { id: 'I1', ...sube } }, mediciones: { a: { semana: 1, indicador: 'I1', valor: 90 } }, hitos: { H1: { id: 'H1', hito: 'x', semana_plan: 5, peso: 100 } } };
+    const techo = (decision, pido, refs = [], mas = {}) => mueveTecho({ ficha: {}, cambios: {}, peticiones: { Q1: { id: 'Q1', pido, decision: 'D1', refs } }, ...mas }, { id: 'D1', semana: 3, decision }, 3);
+    igual('Ampliar 40,000 en respuesta a «¿Ampliamos el techo?» mueve el techo', techo('Ampliar 40,000 MXN y dejar fuera al agente telefónico', '¿Ampliamos el techo del proyecto?'), true);
+    igual('Ampliar 40,000 para atender el dinero mueve el techo', techo('Ampliar 40,000 MXN', '¿Qué hacemos con el dinero?', ['dinero']), true);
+    igual('«Sí» a «¿subimos el techo a 420,000?» mueve el techo', techo('Sí', '¿Subimos el techo a 420,000 MXN?'), true);
+    igual('«Seguir con 400,000» no mueve el techo', techo('Seguir con 400,000 MXN y recortar el alcance', '¿Ampliamos el techo del proyecto?', ['dinero']), false);
+    igual('«Ampliar el plazo 2 semanas» no mueve el techo', techo('Ampliar el plazo 2 semanas', '¿Ampliamos el techo o el plazo?', ['dinero']), false);
+    igual('Con el techo nuevo ya en el acta no falta nada', techo('Ampliar 40,000 MXN', '¿Ampliamos el techo?', [], { ficha: { versiones: [{ version: 2, semana: 3, techo: 440000 }] } }), false);
+    const d1 = conRastro(null, { id: 'D1', decision: 'B', condicion: 'con flujo', cita_correo: 'La B.' }, 'Ana', 't1'), d2 = conRastro(d1, { ...d1, decision: 'A', condicion: null, cita_correo: 'Mejor la A.' }, 'Luis', 't2');
+    igual('Corregir una decisión guarda cómo estaba y quién la corrigió', d2.rastro, [{ cuando: 't1', quien: 'Ana' }, { cuando: 't2', quien: 'Luis', antes: { decision: 'B', condicion: 'con flujo', cita_correo: 'La B.' } }]);
+    igual('Anotar si sirvió no es corregir', conRastro(d2, { ...d2, sirvio: 'si' }, 'Ana').rastro.length, 2);
+    igual('Lo corregido en la hoja también queda en el rastro', rastroDe({ historial: { h1: { id: 'h1', cuando: 't1', quien: 'Ana', coleccion: 'decisiones', objetivo: 'D1', antes: null, despues: d1 }, h2: { id: 'h2', cuando: 't3', quien: 'Hoja', coleccion: 'decisiones', objetivo: 'D1', antes: d2, despues: { ...d2, decision: 'C' } } } }, d2).map(y => y.quien), ['Ana', 'Luis', 'Hoja']);
     igual('Un proyecto sano sale verde', calcular(sano, 1).estado, 'verde');
     igual('Sin datos no sale verde', calcular({ indicadores: sano.indicadores }, 1).estado, 'sin_datos');
     igual('Si los límites aún no cuentan, el estado es gris', calcular({ ...sano, indicadores: { I1: { id: 'I1', ...sube, desde_semana: 4 } }, mediciones: { a: { semana: 1, indicador: 'I1', valor: 10 } } }, 1).estado, 'sin_datos');
@@ -740,6 +801,28 @@ ${texto}
     igual('Subir menos de lo que tocaba no es mejorar', revisionesEn({ indicadores: { I1: suma }, mediciones: { a: { semana: 2, indicador: 'I1', valor: 18 }, b: { semana: 6, indicador: 'I1', valor: 25 } }, decisiones: { D1: { id: 'D1', semana: 2, indicador: 'I1', revisar: 6, decision: 'x' } } }, 6).map(x => [x.movio, x.lejos])[0], ['empeoro', true]);
     igual('Un supuesto falso no se lee como cierto', calcular(casa({ supuestos: { S1: { id: 'S1', supuesto: 'Hay presupuesto', estado: 'roto', historia: [{ semana: 2, estado: 'roto' }] } } }), 4).alertas.find(a => a.refs[0] === 'S1')?.titulo, 'Resultó falso: Hay presupuesto');
     igual('Sin indicadores, fechas ni dinero no se dice «en tolerancia»', calcular({ ficha: { semanas: 10 }, hitos: { H1: { id: 'H1', hito: 'Tablero' } }, avance: { a: { semana: 1, hito: 'H1', avance: 10, estado: 'en_curso' } } }, 1).estado, 'sin_datos');
+    // el lunes de una semana nueva se juzga con lo último capturado; lo de esta semana se juzga cuando cierra
+    const obra = { ficha: { proyecto: 'X', semanas: 6, inicio: '2026-12-28', presupuesto: 100000, decide: 'Ana Ruiz', condiciones_corte: [{ indicador: 'I1', si: '<', valor: 50, semana: 4, texto: 'Si desde la semana 4 va abajo de 50%' }] }, indicadores: { I1: { id: 'I1', nombre: 'Uso', unidad: '%', sentido: 'sube', meta: 90, ambar: 40, rojo: 20 } }, mediciones: { a: { semana: 1, indicador: 'I1', valor: 45 }, b: { semana: 2, indicador: 'I1', valor: 45 }, c: { semana: 3, indicador: 'I1', valor: 45 } },
+      hitos: { H1: { id: 'H1', hito: 'Arranque', semana_plan: 1, peso: 20 }, H2: { id: 'H2', hito: 'Piloto', semana_plan: 4, peso: 40 }, H3: { id: 'H3', hito: 'Salida', semana_plan: 6, peso: 40 } },
+      avance: { a: { semana: 1, hito: 'H1', avance: 100, estado: 'hecho', semana_pronostico: 1 }, b: { semana: 2, hito: 'H2', avance: 25, estado: 'en_curso' }, c: { semana: 3, hito: 'H2', avance: 60, estado: 'en_curso' } }, gasto: Object.fromEntries([[1, 20000, 20000], [2, 30000, 29000], [3, 45000, 44000], [4, 80000, null], [5, 90000, null]].map(([k, planeado, gastado]) => [k, { semana: k, planeado, gastado }])) };
+    const suena = (x, k, dia) => conHistoria(x, k, dia).alertas.map(a => a.regla), con4 = (mas, x = obra) => ({ ...x, avance: { ...x.avance, ...mas } });
+    igual('El lunes de la semana 4, sin capturar, no hay falsa alarma', suena(obra, 4, '2027-01-18'), []);
+    igual('El dinero del lunes es el de la semana 3', (p => [p.semana, p.semana_gasto, p.planeado, Math.round(p.ritmo * 100), Math.round(p.rinde * 100)])(calcular(obra, 4, '2027-01-18').plan), [3, 3, 45000, 98, 100]);
+    igual('El estado del lunes es el de la última semana con datos', calcular(obra, 4, '2027-01-18').estado, 'verde');
+    igual('A media semana, el gasto nuevo sin el avance nuevo tampoco alarma', suena({ ...obra, gasto: { ...obra.gasto, 4: { semana: 4, planeado: 80000, gastado: 75000 } } }, 4, '2027-01-20'), []);
+    igual('A media semana, con una entrega de dos, se sigue juzgando la anterior', calcular(con4({ d: { semana: 3, hito: 'H3', avance: 5, estado: 'en_curso' }, e: { semana: 4, hito: 'H3', avance: 10, estado: 'en_curso' } }), 4, '2027-01-20').plan.semana, 3);
+    igual('Ya capturada la semana 4, se juzga la 4', suena(con4({ d: { semana: 4, hito: 'H2', avance: 70, estado: 'en_curso' } }), 4, '2027-01-20'), ['Dinero']);
+    igual('Lo planeado para esta semana no está atrasado hasta que cierra', ['2027-01-22', '2027-01-23'].map(dia => calcular(con4({ d: { semana: 4, hito: 'H2', avance: 70, estado: 'en_curso' } }), 4, dia).hitos.find(h => h.id === 'H2').atraso), [0, 1]);
+    igual('El primer día nada está atrasado', [calcular({ ...obra, avance: {}, gasto: {}, mediciones: {} }, 1, '2026-12-28').alertas.length, calcular({ ...obra, avance: {}, gasto: {}, mediciones: {} }, 1, '2027-01-02').alertas.map(a => a.regla)], [0, ['Entrega atrasada']]);
+    igual('Lo de una semana que ya pasó sí está atrasado el lunes', calcular({ ...obra, avance: {} }, 2, '2027-01-04').hitos[0].atraso, 1);
+    const baja4 = v => ({ ...obra, mediciones: { ...obra.mediciones, c: { semana: 3, indicador: 'I1', valor: 45 }, ...(v && { d: { semana: 4, indicador: 'I1', valor: v } }) } });
+    igual('«Desde la semana 4» no se cumple con el dato de la 3', [suena(baja4(), 4, '2027-01-18').includes('Condición de corte'), suena(baja4(44), 4, '2027-01-18').includes('Condición de corte')], [false, true]);
+    igual('Un límite que cuenta desde la semana 4 no se pasa con el dato de la 3', calcular({ ...obra, indicadores: { I1: { ...obra.indicadores.I1, rojo: 48, ambar: 60, desde_semana: 4 } } }, 4, '2027-01-18').indicadores[0].color, 'sin_dato');
+    igual('Lo terminado a tiempo no «deja de sonar»', conHistoria(con4({ d: { semana: 2, hito: 'H1', avance: 100, estado: 'hecho', semana_pronostico: 1 }, a: { semana: 1, hito: 'H1', avance: 50, estado: 'en_curso' } }), 2, '2027-01-04').resueltas.some(a => a.clave === 'H1'), false);
+    // la condición de corte la decide quien dice el acta, o a quien se la pasó
+    const corta = (decide, mas, ficha) => conHistoria({ ...baja4(44), ...mas, ficha: { ...obra.ficha, ...ficha }, decisiones: { D1: { id: 'D1', decision: 'Seguir', semana: 4, refs: ['I1'], decide } } }, 4, '2027-01-20').alertas.find(a => a.corte), pasa1 = { peticiones: { P1: { id: 'P1', refs: ['I1'], semana: 4, estado: 'contestada', decision: 'D1', pasada: [{ de: 'Ana Ruiz', a: 'Luis Paz', semana: 4 }] } } };
+    igual('Si decide otra persona, la condición de corte sigue y lo dice', [(a => [/La decidió Luis Paz; el acta pide que decida Ana Ruiz\.$/.test(a?.detalle), a?.decision])(corta('Luis Paz')), corta('Ana Ruiz, directora'), corta('Luis Paz', pasa1), corta('Luis Paz', {}, { decide: '' })].map(x => x ?? null), [[true, null], null, null, null]);
+    igual('Seis tareas sin indicadores ni pesos no dicen «en tolerancia»', (e => [e.estado, /no necesitamos nada/.test(paraPatrocinador(obra, e).frase)])(calcular({ ficha: { semanas: 6, inicio: '2026-12-28' }, hitos: { H1: { id: 'H1', hito: 'Mapa', semana_plan: 3 } }, avance: { a: { semana: 1, hito: 'H1', avance: 10, estado: 'en_curso' } } }, 1, '2026-12-30')), ['sin_datos', false]);
     igual('Lo que falta capturar en la semana 5', faltaCapturar(casa(), 5), ['Uso', 'lo gastado']);
     if (ejemplo) {
       const p = calcular(ejemplo, 6).plan;
@@ -749,5 +832,5 @@ ${texto}
     }
     return r;
   }
-  return { vacio, limpio, llano, lista, numero, parte, numerosEn, formato, plural, cierreSemana, semanaDe, fechaCorta, colorIndicador, metasEn, GRISES, razonGris, exposicion, nivelRiesgo, estadoEn, ultimaSemana, gastoReal, huellaPlan, semanasEn, faltaCapturar, calcular, conHistoria, techoEn, versionEn, peticionesEn, ultimoDato, datoDePeticion, opcionesDe, esPregunta, porDecidir, paraPatrocinador, sinDecir, anotarLimites, limitesMovidos, delicados, salud, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, ajustarPropuesta, ojoDinero, traeOrdenes, permisoNunca, revisarPropuesta, instruccionIA, fueraDeAlcance, leerRespuestaIA, desdeBloque, autoprueba };
+  return { vacio, limpio, llano, lista, numero, parte, numerosEn, formato, plural, cierreSemana, semanaDe, diaDe, semanaCerrada, mismaPersona, fechaCorta, colorIndicador, metasEn, GRISES, razonGris, exposicion, nivelRiesgo, estadoEn, ultimaSemana, gastoReal, huellaPlan, semanasEn, faltaCapturar, calcular, conHistoria, techoEn, versionEn, peticionesEn, ultimoDato, datoDePeticion, mueveTecho, conRastro, rastroDe, opcionesDe, esPregunta, porDecidir, paraPatrocinador, sinDecir, anotarLimites, limitesMovidos, delicados, salud, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, ajustarPropuesta, ojoDinero, traeOrdenes, permisoNunca, revisarPropuesta, instruccionIA, fueraDeAlcance, leerRespuestaIA, desdeBloque, autoprueba };
 })();

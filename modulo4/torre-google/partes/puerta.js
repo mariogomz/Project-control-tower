@@ -81,7 +81,8 @@ function olvidar_(id, quien) {
     const d = datos_({ fresca: true }), m = d.mensajes[id];
     if (!m) throw new Error('Ese mensaje ya no está en la torre.');
     const ps = Object.values(d.propuestas).filter(p => p.mensaje === id), citas = new Set(ps.map(p => p.cita).filter(Boolean)), NADA = 'Texto borrado', ops = [], quedan = [];
-    const suCita = Nucleo.citaDe(m), suya = o => !!o?.cita_correo && !!suCita && o.cita_correo === suCita, sinSuya = o => suya(o) ? { ...o, cita_correo: NADA } : o;
+    const suCita = Nucleo.citaDe(m), deEl = o => !!o?.cita_correo && !!suCita && o.cita_correo === suCita, suya = o => deEl(o) || (o?.rastro || []).some(y => deEl(y.antes));
+    const sinSuya = o => !suya(o) ? o : { ...o, ...(deEl(o) && { cita_correo: NADA }), ...(o.rastro && { rastro: o.rastro.map(y => deEl(y.antes) ? { ...y, antes: { ...y.antes, cita_correo: NADA } } : y) }) };
     const limpia = o => sinSuya(o && citas.has(o.cita) ? { ...o, cita: NADA } : o);
     ops.push({ tipo: 'guardar', col: 'mensajes', id, obj: { id, cuando: m.cuando, canal: m.canal, semana: m.semana, peticion: m.peticion, estado: 'olvidado', asunto: 'Mensaje olvidado', texto: '', de: '', direccion: '', detalle: `${quien} borró lo que decía.`, propuestas: 0, intentos: m.intentos } });
     for (const p of ps) ops.push(p.estado === 'pendiente' ? { tipo: 'borrar', col: 'propuestas', id: p.id } : { tipo: 'guardar', col: 'propuestas', id: p.id, obj: { ...p, cita: NADA, motivo: '', pregunta: '', duda: '', datos: {}, fuente: 'Mensaje olvidado' } });

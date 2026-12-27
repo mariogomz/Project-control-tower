@@ -188,6 +188,23 @@ con('decidir: lo que dice una respuesta', () => {
   for (const f of ['De acuerdo, siempre que no suba el costo.', 'Autorizado, sujeto a que legal lo revise.', 'Sí, con la condición de que Ana lo lleve.']) si('condición: ' + f, N.condicionDe(f, '2027-01-20T10:00:00Z'));
   si('sin condición', !N.condicionDe('Elijo B, adelante.', '2027-01-20T10:00:00Z'));
 });
+con('un correo que contesta dos peticiones', () => {
+  const d = copia(faro); d.peticiones = {
+    Q1: { id: 'Q1', semana: 6, pido: '¿Subimos el techo a 520,000 MXN?', a_quien: 'Ernesto Vidal', opciones: 'Subirlo 100,787 MXN\nDejar el techo como está', estado: 'decidida', decision: 'D1', respuesta: 'B', semana_cierre: 7, vistas: ['M0'], refs: ['dinero'] },
+    Q3: { id: 'Q3', semana: 7, pido: '¿Contratamos a un segundo despacho de ajustadores por 60,000 MXN?', a_quien: 'Ernesto Vidal', opciones: 'Contratar por 60,000 MXN\nSeguir con el despacho actual', estado: 'abierta', enviada: '2027-03-01T10:00:00Z' } };
+  d.decisiones = { D1: { id: 'D1', semana: 7, decision: 'Dejar el techo como está', decide: 'Ernesto Vidal' } };
+  const m = d.mensajes = { M9: { id: 'M9', estado: 'respuesta', peticion: 'Q3', semana: 7, cuando: '2027-03-03T12:00:00Z', de: 'Ernesto Vidal', texto: 'Contesto las dos. Techo: que siempre sí, la A, los 100,787, pero sujeto a que me presenten el flujo el 15 de enero. Despacho: no, la B, sigan con el actual.' } };
+  const lee = p => [N.letraDe(N.parteDe(d, p, m.M9), p.opciones), N.condicionDe(N.parteDe(d, p, m.M9), m.M9.cuando)?.fecha || ''];
+  es('avisa que habla de la otra', N.otrasPeticiones(d, m.M9).map(p => p.id), ['Q1']);
+  es('la otra decisión queda en disputa', N.tardias(d, d.peticiones.Q1).map(x => x.id), ['M9']); es('cada parte trae su letra y su condición', [lee(d.peticiones.Q1), lee(d.peticiones.Q3)], [['A', '2028-01-15'], ['B', '']]);
+  si('quien patrocina ve solo lo del techo', /"disputa":"que siempre sí, la A[^"]*enero\./.test(JSON.stringify(N.paraEnlacePatrocinador(d))) && !/despacho: no/i.test(JSON.stringify(N.paraEnlacePatrocinador(d).peticiones.Q1)));
+  d.peticiones.Q1.vistas = ['M0', 'M9']; es('atendida, ya no está en disputa', N.tardias(d, d.peticiones.Q1).length, 0); d.peticiones.Q1.vistas = ['M0'];
+  for (const [t, por] of [['B. Sigan con el actual, no quiero gastar más dinero.', 'lo nombra de paso'], ['Va la A para el despacho.', 'solo habla de la suya'], ['Va la A con los dos ajustadores, sin tocar el techo.', 'dice «los dos» de otra cosa']]) { m.M9.texto = t; es('no inventa una disputa: ' + por, N.tardias(d, d.peticiones.Q1).length, 0); es('y su texto llega entero: ' + por, N.parteDe(d, d.peticiones.Q3, m.M9), t); }
+  m.M9.texto = 'Sobre las dos: el techo, la A; el despacho, la B.'; es('sin rótulos también se separa', [lee(d.peticiones.Q1)[0], lee(d.peticiones.Q3)[0]], ['A', 'B']);
+  d.peticiones.Q7 = { id: 'Q7', semana: 9, semana_cierre: 9, estado: 'decidida', pido: '¿Subimos el techo de 400,000 a 520,000 MXN?', a_quien: 'Ernesto Vidal', opciones: 'A. Subir\nB. No subir' }; es('un correo no contesta una petición de una semana posterior', N.otrasPeticiones(d, m.M9).map(p => p.id), ['Q1']); delete d.peticiones.Q7;
+  m.M9.texto = 'Contesto las dos: la A en el techo y la B en el despacho.'; es('si no se puede separar, no adivina', [lee(d.peticiones.Q1)[0], lee(d.peticiones.Q3)[0]], [null, null]);
+  d.peticiones.Q1.a_quien = 'Clara Ruiz'; es('lo que era de otra persona no cuenta como su respuesta', N.remiteDe(N.tardias(d, d.peticiones.Q1)[0]), 'otra');
+});
 con('decidir: lo que llega después', () => {
   const d = copia(faro); d.peticiones = { Q1: { id: 'Q1', semana: 7, pido: '¿Contratamos a una persona más?', a_quien: 'Director', opciones: 'No\nSí', estado: 'decidida', decision: 'D1', respuesta: 'B', semana_cierre: 8, enviada: '2027-03-01T10:00:00Z', confirmada: '2027-03-02T10:00:00Z' }, Q2: { id: 'Q2', semana: 8, pido: '¿Movemos la fecha del piloto con cuentas grandes?', a_quien: 'Director', opciones: 'No\nSí', estado: 'abierta', enviada: '2027-03-01T10:00:00Z' } };
   d.decisiones = { D1: { id: 'D1', semana: 8, decision: 'Contratar a una persona más', decide: 'Director' } };
@@ -203,5 +220,23 @@ con('decidir: lo que llega después', () => {
   d.decisiones.D1.decision = 'No contratar'; d.decisiones.D1.condicion = 'si baja el volumen'; d.decisiones.D1.condicion_quien = 'Ana'; d.decisiones.D1.condicion_fecha = '2027-03-19';
   si('con cambios, sí', N.seCorrigio(d, p)); const k = N.correoCorreccion(d, p, 'https://x'); si('dice el antes y el ahora', /Se corrigió/.test(k.asunto) && /Antes decía: «Contratar a una persona más»/.test(k.texto) && /Ahora dice: «No contratar»/.test(k.texto) && /Le toca a Ana/.test(k.texto) && /19 de marzo de 2027/.test(k.texto), k.texto);
   const q = N.correoPeticion(d, { ...d.peticiones.Q2, refs: ['dinero'] }, 'https://x'); si('si se pide por dinero, cita el dinero', /Techo: /.test(q.texto), q.texto);
+});
+con('correos que dicen lo mismo que la página', () => {
+  const base = { ficha: { proyecto: 'X', inicio: '2026-12-28', semanas: 10, presupuesto: 100000, decide: 'Ana Ruiz', patrocinador: 'Ana Ruiz', condiciones_corte: [{ indicador: 'I1', si: '<', valor: 50, semana: 4, texto: 'Si en la semana 4 va abajo de 50%' }] }, indicadores: { I1: { id: 'I1', nombre: 'Uso', unidad: '%', sentido: 'sube', meta: 90, ambar: 80, rojo: 60 } }, mediciones: {}, hitos: {}, avance: {}, riesgos: {}, supuestos: {}, senales: {}, cambios: {}, decisiones: {}, peticiones: {}, permisos: {}, gasto: {}, avisos: {}, mensajes: {}, propuestas: {}, historial: {} };
+  const d = copia(base); for (const [s, v] of [[1, 85], [2, 85], [3, 55], [4, 45]]) d.mediciones[`${s}-I1`] = { semana: s, indicador: 'I1', valor: v };
+  const guarda = (w, xs) => { for (const a of xs) d.avisos[a.clave] = { clave: a.clave, sev: a.sev, titulo: a.titulo, detalle: String(a.detalle || '').slice(0, 300), semana: w, estado: 'activo' }; };
+  const a3 = N.avisosPorEnviar(d, 3).nuevos; guarda(3, a3); si('el rojo de la semana 3 se avisa', a3.some(a => a.refs.includes('I1')));
+  const a4 = N.avisosPorEnviar(d, 4).nuevos; es('la condición de corte se avisa aunque el indicador ya estuviera en rojo', a4.filter(a => a.corte).length, 1); guarda(4, a4); es('y no se repite', N.avisosPorEnviar(d, 4).nuevos.length, 0);
+  const q = { id: 'Q1', pido: '¿Contratamos?', opciones: 'A. Sí\nB. No', a_quien: 'Clara Soto', semana: 4, estado: 'abierta', pasada: [{ de: 'Ernesto Vidal', a: 'Clara Soto', semana: 4, hasta: 'Hasta 60,000 MXN' }] };
+  si('a quien le pasan una petición se le dice quién y hasta cuánto', /Ernesto Vidal te pasó esta decisión\. Puedes decidir hasta 60,000 MXN\./.test(N.correoPeticion(d, q, 'https://x').texto), N.correoPeticion(d, q, 'https://x').texto); si('si nadie la pasó, no se inventa', !/te pasó/.test(N.correoPeticion(d, { ...q, pasada: undefined }, 'https://x').texto));
+  const carta = (y, w) => { const h = N.hechosParaPatrocinio(y, w); return N.correoResumen(h, N.entradaFija(h), 'https://x').texto; }, regla = t => /nada queda registrado hasta que una persona lo anota/.test(t);
+  si('con algo crítico sin petición no se dice que no se necesita nada', /El equipo prepara qué pedirte/.test(carta(d, 4)) && !/no necesitamos nada/.test(carta(d, 4)), carta(d, 4));
+  const uno = copia(d); uno.peticiones.Q1 = { ...q, a_quien: 'Ana Ruiz', pasada: undefined }; const dos = copia(uno); dos.peticiones.Q2 = { ...uno.peticiones.Q1, id: 'Q2', pido: '¿Seguimos?' };
+  si('todos los resúmenes dicen la misma regla para contestar', [d, uno, dos].every(y => regla(carta(y, 4)))); si('con dos preguntas se pide decir cuál', /a cuál decisión te refieres/.test(carta(dos, 4)) && !/a cuál decisión/.test(carta(uno, 4)));
+  d.gasto = { 1: { semana: 1, planeado: 100, gastado: 40000 }, 2: { semana: 2, planeado: 100, gastado: 30000 } };
+  si('el dinero lleva la semana de su dato', /Dinero hasta la semana 2: van \$30,000/.test(N.enTexto(N.hechosDeLaSemana(d, 4))), N.enTexto(N.hechosDeLaSemana(d, 4))); si('y al pedir una decisión también', /El dinero en la semana 2/.test(N.correoPeticion(d, { ...q, refs: ['dinero'] }, 'https://x').texto));
+  si('si el gasto acumulado bajó, se dice', N.queCambio(d, 2).some(x => /bajó de \$40,000 a \$30,000/.test(x)), N.queCambio(d, 2));
+  es('la fuente dice la fecha como se lee', N.fuenteDe({ canal: 'correo', de: 'pm', cuando: '2027-01-11T10:00:00Z' }), 'Correo de pm, 11 ene 2027');
+  d.decisiones.D1 = { id: 'D1', decision: 'A', rastro: [{ cuando: 'x', quien: 'Ana', antes: { cita_correo: 'privado' } }] }; si('quien patrocina no recibe el rastro', !/privado|rastro/.test(JSON.stringify(N.paraEnlacePatrocinador(d))));
 });
 console.log(`${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);
