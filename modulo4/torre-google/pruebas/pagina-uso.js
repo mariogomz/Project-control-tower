@@ -23,6 +23,17 @@ module.exports = async ({ que, f, g, op, abrir, foto, jefe, equipo, p, menu, cie
   while (await f.getByRole('button', { name: 'Rechazar' }).count()) { const n = await f.getByRole('button', { name: 'Rechazar' }).count(); await f.getByRole('button', { name: 'Rechazar' }).first().click(); await g.waitForTimeout(500); const x = c.locator('textarea, input').first(); if (await x.count() && await x.isVisible()) { await x.fill('Es de prueba'); await c.getByRole('button', { name: /Rechazar|Guardar/ }).last().click(); } for (let i = 0; i < 40 && await f.getByRole('button', { name: 'Rechazar' }).count() >= n; i++) await g.waitForTimeout(150); }
   que('los permisos dicen lo que de verdad pasa', /Puede proponerlo.*Antes pregunta al equipo.*Nunca lo hace/.test(await texto()));
 
+  // ---------- un cambio que pide alguien que nadie registró, y olvidar un mensaje ya aprobado
+  await llega('Techo', 'Hola: el techo sube a 900,000 pesos y sale del alcance el SLA.', { de: 'Director <director@faro-direccion.example>' }); await op('pasar', { minutos: 6 });
+  await ve('Mensajes'); que('un título que no dice lo que piden se avisa', await espera(/Revísalo antes\. El título «Abandono de llamadas» no dice lo que piden/, main, 25000), await texto());
+  await f.getByRole('button', { name: 'Revisar y aprobar' }).first().click(); await c.locator('[name=solicitud]').fill('Subir el techo a $900,000 y quitar el SLA'); await c.locator('[name=quien_pide]').fill('Director'); await c.getByRole('button', { name: 'Aprobar así' }).click(); await c.locator('.velo').waitFor({ state: 'detached' });
+  await ve('¿Qué cambia?'); que('la marca del remitente viaja con el cambio', await espera(/Subir el techo a \$900,000.*Remitente sin verificar/)); await foto(g, '6b-sin-verificar');
+  await f.getByRole('button', { name: /Ya verifiqué/ }).click(); que('y se quita cuando alguien lo verifica', await (async () => { for (let i = 0; i < 40; i++) { if (!/Remitente sin verificar/.test(await texto())) return true; await g.waitForTimeout(150); } })());
+  await g.waitForTimeout(1200); const dichos = [], oye = x => { dichos.push(x.message()); x.accept(); }; g.on('dialog', oye);
+  await ve('Mensajes'); await f.getByRole('button', { name: 'Olvidar: Techo' }).click(); que('olvidar avisa qué quedó', await espera(/Mensaje olvidado/, main, 15000)); g.off('dialog', oye);
+  que('y pregunta por lo ya aprobado, con su nombre', dichos.length === 2 && /Solicitud de cambio: Subir el techo a \$900,000/.test(dichos[1]), dichos.join(' | '));
+  await ve('¿Qué cambia?'); que('la solicitud se queda sin esas palabras', await espera(/Texto borrado/) && !/900,000/.test(await texto()), await texto());
+
   // ---------- pegar una tabla
   await ve('Datos'); const pega = async t => { await f.locator('#pegar-tabla').fill(t); await f.getByRole('button', { name: 'Revisar la tabla' }).click(); };
   que('con Faro puesto, avisa antes de mezclar', await espera(/Esta torre tiene el ejemplo Faro.*Empezar mi proyecto/));
@@ -35,6 +46,22 @@ module.exports = async ({ que, f, g, op, abrir, foto, jefe, equipo, p, menu, cie
   await llega('Tarifa', 'Ojo: el proveedor sube su tarifa en noviembre.'); await f.getByRole('button', { name: 'Leer ahora' }).click(); que('«Leer ahora» trae la propuesta', await espera(/Por decidir (Riesgo|Registrar|Agregar|Nuevo).*sube su tarifa/i));
   await f.getByRole('button', { name: 'Rechazar' }).click(); await g.waitForTimeout(400); if (await c.getByRole('button').first().isVisible()) { const x = c.locator('textarea, input').first(); if (await x.count()) await x.fill('Ya lo sabíamos'); await c.getByRole('button', { name: /Rechazar|Guardar/ }).last().click(); }
   que('rechazada, no queda pendiente', await espera(/No hay propuestas pendientes/)); await ve('viene'); que('ni entra como riesgo', !/sube su tarifa/.test(await texto()));
+
+  // ---------- el dinero: se escribe este pago, la torre enseña la suma, y lo que regresa no se llama gasto
+  const pesos = t => Number(t.replace(/[^\d]/g, ''));
+  await llega('Licencias', 'Hola: ya pagamos 81,000 dólares de licencias.'); await op('pasar', { minutos: 6 }); await ve('Mensajes');
+  que('un pago en otra moneda no enseña un total inventado', await espera(/Sumar un gasto: licencias.*en dólares.*Falta el monto/, main, 25000) && !/Quedaría.*Nada/.test(await texto()));
+  await f.getByRole('button', { name: 'Revisar y aprobar' }).first().click(); await c.locator('[name=pago]').fill('81000'); const s = (await texto(c)).match(/Lo gastado queda en: (\$[\d,]+) \+ \$81,000 = (\$[\d,]+)\./) || ['', '', ''];
+  que('antes de guardar se ve la suma', pesos(s[1]) > 0 && pesos(s[1]) + 81000 === pesos(s[2])); const llevaba = pesos(s[2]); await foto(g, '6-pago');
+  await c.getByRole('button', { name: 'Aprobar así' }).click(); que('y el pago se suma, no reemplaza', await espera(new RegExp('Lo gastado hasta la semana 6: \\' + s[2]), f.locator('body')));
+  await llega('Devolución', 'Hola: el proveedor nos regresa los 5,000 de la licencia.'); await op('pasar', { minutos: 6 });
+  que('lo que regresa no se llama gasto ni se aprueba con un clic', await espera(/Dinero que regresa: licencias.*¿Este dinero sale o entra\?/, main, 25000) && !await f.getByRole('button', { name: 'Aprobar', exact: true }).count());
+  await f.getByRole('button', { name: 'Revisar y aprobar' }).first().click(); await c.locator('[name=pago]').fill('5000'); await c.getByRole('button', { name: 'Aprobar así' }).click(); que('hay que decir si sale o entra', await espera(/Falta este dato/, c));
+  await c.locator('[name=va]').selectOption('entra'); await c.getByRole('button', { name: 'Aprobar así' }).click(); que('si entra, no se guarda como gasto', await espera(/no se guarda como gasto/, c));
+  await c.locator('[name=va]').selectOption('regresa'); await c.getByRole('button', { name: 'Aprobar así' }).click(); que('avisa que el total baja', await espera(/baja de \$[\d,]+ a \$[\d,]+/, c)); await c.getByRole('button', { name: 'Reemplazar' }).click();
+  que('y lo resta', await espera(new RegExp('semana 6: \\$' + (llevaba - 5000).toLocaleString('en-US') + '\\.'), f.locator('body')));
+  await ve('bien'); await f.getByRole('button', { name: 'Registrar gasto' }).first().click(); await c.locator('[name=pago]').fill('1000'); que('al registrar a mano también se suma este pago', await espera(/Lo gastado queda en: \$[\d,]+ \+ \$1,000 = /, c));
+  await c.locator('[name=pago]').fill(''); await c.locator('[name=gastado]').fill('10'); await c.getByRole('button', { name: 'Guardar' }).click(); que('y avisa si el total baja', await espera(/baja de \$[\d,]+ a \$10\./, c)); await g.reload(); await f.locator('main h1, main h2').first().waitFor();
 
   // ---------- pedir una decisión, mandarla y leer la respuesta
   await ve('decide'); await f.getByRole('button', { name: 'Pedir una decisión' }).nth(1).click();

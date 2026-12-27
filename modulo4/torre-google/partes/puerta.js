@@ -64,7 +64,8 @@ function api(entrada) {
 const NOMBRE_FUENTE = { ia: 'La IA', correo: 'El correo', avisos: 'Los avisos', teams: 'Teams', tabla: 'La hoja de trabajo', jira: 'Jira', slack: 'Slack', entrada: 'La puerta para otras herramientas', extras: 'Tus fuentes, en Fuentes.gs', reglas: 'Tus reglas de aviso, en Fuentes.gs', indicaciones: 'Tus indicaciones para la IA, en Fuentes.gs' };
 function rotas_() {
   const s = propJson_('ESTADO', {});
-  return [...Object.keys(s).filter(k => s[k].bien === false && encendida_(k)).map(k => ({ que: NOMBRE_FUENTE[k] || k.replace(/^propia: /, ''), por: s[k].error || 'No contesta.', donde: 'conexiones' })),
+  // si Teams falló al mandar un aviso, la falla ya se dice en «Los avisos»: no sale dos veces
+  return [...Object.keys(s).filter(k => s[k].bien === false && encendida_(k) && !(k === 'teams' && s.avisos?.bien === false && /Teams no salió/.test(s.avisos.error))).map(k => ({ que: NOMBRE_FUENTE[k] || k.replace(/^propia: /, ''), por: s[k].error || 'No contesta.', donde: 'conexiones' })),
     ...(propJson_('ILEGIBLES', []) || []).map(x => ({ que: 'La hoja', por: x, donde: 'hoja' }))];
 }
 // Las celdas que no se entienden se apuntan al leer la hoja, para no abrirla en cada consulta
@@ -76,11 +77,12 @@ function paraPagina_(rol) {
 }
 // Borra de verdad lo que decía un mensaje: su texto, las propuestas que salieron de él y sus citas en registros e historial.
 // Queda el renglón vacío, para que la torre no lo vuelva a leer del correo.
-function olvidar_(id, quien) {
+function olvidar_(id, quien, tambien) {
   return conCandado_(() => {
     const d = datos_({ fresca: true }), m = d.mensajes[id];
     if (!m) throw new Error('Ese mensaje ya no está en la torre.');
     const ps = Object.values(d.propuestas).filter(p => p.mensaje === id), citas = new Set(ps.map(p => p.cita).filter(Boolean)), NADA = 'Texto borrado', ops = [], quedan = [];
+    const z = Nucleo.huellas(d, id);
     const suCita = Nucleo.citaDe(m), deEl = o => !!o?.cita_correo && !!suCita && o.cita_correo === suCita, suya = o => deEl(o) || (o?.rastro || []).some(y => deEl(y.antes));
     const sinSuya = o => !suya(o) ? o : { ...o, ...(deEl(o) && { cita_correo: NADA }), ...(o.rastro && { rastro: o.rastro.map(y => deEl(y.antes) ? { ...y, antes: { ...y.antes, cita_correo: NADA } } : y) }) };
     const limpia = o => sinSuya(o && citas.has(o.cita) ? { ...o, cita: NADA } : o);
@@ -89,9 +91,15 @@ function olvidar_(id, quien) {
     for (const c of Nucleo.COLS) if (!['ficha', 'mensajes', 'propuestas', 'historial'].includes(c)) for (const x of Object.values(d[c] || {})) if (citas.has(x.cita)) { quedan.push(x.id); ops.push({ tipo: 'guardar', col: c, id: x.id, obj: { ...x, cita: NADA }, callado: true }); }
     for (const x of Object.values(d.decisiones)) if (suya(x)) { quedan.push(x.id); ops.push({ tipo: 'guardar', col: 'decisiones', id: x.id, obj: limpia(x), callado: true }); }
     for (const x of Object.values(d.historial)) if (citas.has(x.antes?.cita) || citas.has(x.despues?.cita) || suya(x.antes) || suya(x.despues)) ops.push({ tipo: 'guardar', col: 'historial', id: x.id, obj: { ...x, antes: limpia(x.antes), despues: limpia(x.despues) } });
+    if (tambien) {   // también en lo ya aprobado y en su historial: se junta con lo de arriba, un solo guardado por registro
+      const pon = (col, x, obj) => { const o = ops.find(q => q.col === col && q.id === x.id); if (o) o.obj = obj(o.obj); else if (JSON.stringify(obj(x)) !== JSON.stringify(x)) ops.push({ tipo: 'guardar', col, id: x.id, obj: obj(x), callado: true }); };
+      for (const q of z.quedan) pon(q.col, d[q.col][q.id], o => Nucleo.sinHuellas(o, q.col, q.id, z, NADA));
+      for (const x of Object.values(d.historial)) pon('historial', x, o => ({ ...o, antes: Nucleo.sinHuellas(o.antes, o.coleccion, o.objetivo, z, NADA), despues: Nucleo.sinHuellas(o.despues, o.coleccion, o.objetivo, z, NADA) }));
+      for (const x of Object.values(d.avisos)) pon('avisos', x, o => Nucleo.sinHuellas(o, 'avisos', x.id, z, NADA));
+    } else for (const q of z.quedan) if (!quedan.includes(q.id)) quedan.push(q.id);
     guardar_(ops);
     apuntar_([{ quien, accion: 'Olvidó un mensaje', origen: 'persona', coleccion: 'mensajes', objetivo: id, antes: null, despues: null }]);
-    return `Olvidado.${quedan.length ? ` Lo que ya habían aprobado sigue en la torre: ${quedan.join(', ')}. Revísalo y bórralo aparte si hace falta.` : ''}${m.canal === 'correo' ? ' El correo original sigue en el buzón de la torre.' : ''} El historial de versiones de la hoja de Google todavía puede guardarlo.`;
+    return `Olvidado.${tambien ? z.quedan.length ? ` También se quitaron sus palabras de ${z.quedan.map(q => q.id).join(', ')} y del historial. La semana, los números y los estados siguen igual.` : '' : quedan.length ? ` Lo que ya habían aprobado sigue en la torre: ${quedan.join(', ')}. Revísalo y bórralo aparte si hace falta.` : ''}${m.canal === 'correo' ? ' El correo original sigue en el buzón de la torre.' : ''} El historial de versiones de la hoja de Google todavía puede guardarlo.`;
   });
 }
 const OPERACIONES_ = {
@@ -113,14 +121,15 @@ const OPERACIONES_ = {
     if (hace < 15000) return { hecho: [`Acaba de leer. Vuelve a intentarlo en ${Math.ceil((15000 - hace) / 1000)} segundos.`], estado: conexiones_() };
     const r = correrCiclo_(); return { hecho: r.ocupado ? ['Ya está leyendo. Espera un momento.'] : r.hecho.length ? r.hecho : ['Leyó todo y no hay nada nuevo.'], cuenta: r.cuenta || '', estado: conexiones_(), revision: '' };
   },
-  leerMensaje(p) { const r = leerMensaje_(p.id, { forzar: true, quien: p.quien }); return { hecho: [r.propuestas && `Propuso ${r.propuestas === 1 ? 'un cambio' : `${r.propuestas} cambios`}.`, r.sueltas && 'Hay algo que no supo dónde poner: está en el mensaje.'].filter(Boolean).join(' ') || 'No encontró nada que cambie la torre.' }; },
+  leerMensaje(p) { const r = leerMensaje_(p.id, { forzar: true, quien: p.quien }); return { hecho: [r.propuestas && `Propuso ${r.propuestas === 1 ? 'un cambio' : `${r.propuestas} cambios`}.`, r.sueltas && 'Hay algo que no supo dónde poner: está en el mensaje.', r.omitidas && 'En el mensaje quedan renglones con los que no propuso nada: revísalos.'].filter(Boolean).join(' ') || 'No encontró nada que cambie la torre.' }; },
   // el pedido tal como sale hacia la IA, con el último mensaje que se puede enseñar o con uno de muestra
   verPedido() {
     const d = datos_(), m = Object.values(d.mensajes).filter(x => x.texto && ['nuevo', 'leido', 'sin_nada', 'error'].includes(x.estado) && !Nucleo.respuestaDirecta(d, x)).sort((a, b) => a.cuando < b.cuando ? 1 : -1)[0];
     const x = m || { texto: '(Aquí va el texto del mensaje. Todavía no ha llegado ninguno.)', canal: 'pegado' }, propias = indicaciones_();
     return { texto: pedidoDeMensaje_(d, x, m && m.semana !== undefined ? m.semana : Nucleo.semanaActual(d, hoy_())), de: m ? Nucleo.fuenteDe(m) : '', propias: Math.min(propias.trim().length, Nucleo.TOPE_INDICACIONES), sobran: Math.max(0, propias.trim().length - Nucleo.TOPE_INDICACIONES), modelos: String(prop_('MODELOS') || '').split(',').filter(Boolean) };
   },
-  olvidar: p => ({ hecho: olvidar_(String(p.id || ''), String(p.quien || 'Alguien').slice(0, 60)) }),
+  // «solo ver» dice qué registros aprobados guardan sus palabras, sin tocar nada
+  olvidar: p => p.ver ? { quedan: Nucleo.huellas(datos_({ fresca: true }), String(p.id || '')).quedan } : { hecho: olvidar_(String(p.id || ''), String(p.quien || 'Alguien').slice(0, 60), p.tambien === true) },
   // alguien ya registró, o descartó, lo que la torre no supo dónde poner
   atender(p) { const m = datos_().mensajes[p.id]; if (!m) throw new Error('Ese mensaje ya no está en la torre.'); guardar_([{ tipo: 'guardar', col: 'mensajes', id: p.id, version: m._v || 0, obj: { ...m, sueltas: null, detalle: `${m.detalle || ''} ${String(p.quien || 'Alguien').slice(0, 60)} se hizo cargo de lo que la torre no supo dónde poner.`.trim().slice(0, 900) } }]); return { hecho: 'Listo.' }; },
   contactos: () => ({ contactos: contactos_() }),
@@ -185,14 +194,14 @@ function probar_(cual) {
   if (cual === 'correo') return intenta(() => { GmailApp.search('newer_than:1d', 0, 1); return `La torre puede leer el correo de ${cuenta_()}.`; });
   if (cual === 'avisos') return intenta(() => {
     const c = { asunto: '[Torre] Prueba de avisos', texto: 'Si lees esto, los avisos de la torre funcionan.', html: '<p>Si lees esto, los avisos de la torre funcionan.</p>' }, por = [], fallas = [];
-    for (const [x, sale] of [['correo', () => prop_('AVISAR_A') && (mandarCorreo_(prop_('AVISAR_A'), c), true)], ...['teams', 'slack'].map(x => [x, () => publicar_(x, 'Prueba de avisos', [c.texto], enlace_())])]) {
-      try { if (sale()) por.push(CANALES[x][0]); } catch (e) { fallas.push(fallaCanal_(x, e)); }
+    for (const [x, sale] of [['correo', () => prop_('AVISAR_A') && (mandarCorreo_(prop_('AVISAR_A'), c), true)], ...['teams', 'slack'].map(x => [x, () => publicar_(x, 'Prueba de avisos', [c.texto, SIN_CLAVE], puerta_('inicio'))])]) {
+      try { if (sale()) { por.push(CANALES[x][0]); if (x === 'teams') salud_('teams', true, 'Prueba enviada a tu canal de Teams.', true); } } catch (e) { fallas.push(fallaCanal_(x, e)); if (x === 'teams') salud_('teams', false, e.message, true); }
     }
     if (fallas.length) throw new Error(`${por.length ? `Sí salió por ${por.join(' y ')}. ` : ''}${fallas.join(' ')}`);
     if (!por.length) throw new Error('Falta decir a quién avisar: en la hoja, Torre de control › A quién avisar.');
     return `Prueba enviada por ${por.join(', ')}.`;
   });
-  if (cual === 'teams') return intenta(() => { if (!publicar_('teams', 'Prueba de avisos', ['Si lees esto, los avisos de la torre funcionan.'], enlace_())) throw new Error('Falta conectar Teams: en la hoja, Torre de control › Conectar › Avisar en un canal de Teams.'); return 'Prueba enviada a tu canal de Teams.'; });
+  if (cual === 'teams') return intenta(() => { if (!publicar_('teams', 'Prueba de avisos', ['Si lees esto, los avisos de la torre funcionan.', SIN_CLAVE], puerta_('inicio'))) throw new Error('Falta conectar Teams: en la hoja, Torre de control › Conectar › Avisar en un canal de Teams.'); return 'Prueba enviada a tu canal de Teams.'; });
   if (cual === 'jira') return intenta(() => { const t = leerJira_(); return `Jira contestó con ${Motor.plural(t.filas.length, 'tarea', 'tareas')}.`; });
   if (cual === 'tabla') return intenta(() => { const t = leerHojaTrabajo_(); if (!t || t.tipo !== 'entregas') throw new Error(Nucleo.SIN_ENCABEZADOS); return `La hoja de trabajo tiene ${Motor.plural(t.filas.length, 'tarea', 'tareas')}.`; });
   if (cual === 'slack') return intenta(() => { const r = viaje_(Nucleo.Conector.slack.pedir({ llave: prop_('SLACK_LLAVE'), canal: prop_('SLACK_CANAL') })); return `Slack contestó con ${Motor.plural(Nucleo.Conector.slack.leer(r.estado, r.cuerpo).length, 'mensaje', 'mensajes')}.`; });
@@ -294,7 +303,7 @@ function pideYprueba_(ui, propiedad, titulo, texto, cual, validar) {
   if (!v) { ponerProp_(propiedad, null); return 'Desconectado.'; }
   const queja = validar && validar(v); if (queja) throw new Error(queja);
   const antes = prop_(propiedad); ponerProp_(propiedad, v);
-  try { return probar_(cual); } catch (e) { ponerProp_(propiedad, antes); throw e; }
+  try { return `${probar_(cual)}${/WEBHOOK/.test(propiedad) ? `\n\nLo que la torre avise ahí lo lee todo el canal. El botón no lleva la clave: solo entra quien ya abrió la torre con su enlace del equipo.` : ''}`; } catch (e) { ponerProp_(propiedad, antes); throw e; }
 }
 function menuTabla() { menu_(ui => pideYprueba_(ui, 'TABLA_URL', 'Hoja de trabajo', 'Pega la dirección de la hoja de Google donde el equipo lleva sus tareas. La primera fila debe tener una columna de tarea y otra de estado.', 'tabla', v => /^https:\/\/docs\.google\.com\/spreadsheets\//.test(v) ? '' : /sharepoint\.com|onedrive|1drv\.ms|office\.com/i.test(v) ? 'Esa hoja está en Microsoft y la torre no puede abrirla. Pega la tabla en Datos › «Pegar una tabla de Excel», o pide a Power Automate que la mande.' : 'Eso no es la dirección de una hoja de Google. Empieza con https://docs.google.com/spreadsheets/')); }
 function menuTeams() { menu_(ui => pideYprueba_(ui, 'TEAMS_WEBHOOK', 'Avisar en Teams', 'En el canal: ··· › Flujos de trabajo › «Publicar en un canal cuando se reciba una solicitud de webhook». Pega aquí la dirección que te da.', 'avisos', v => /teams\.(microsoft|cloud\.microsoft|live)[^/]*\/(l|v2|_)/i.test(v) ? 'Ese es el enlace del canal, no el del aviso. Crea primero el flujo «Publicar en un canal cuando se reciba una solicitud de webhook» y copia la dirección que te da al final.' : /^https:\/\/[^\s]+$/.test(v) ? '' : 'Eso no es una dirección completa. Empieza con https://')); }

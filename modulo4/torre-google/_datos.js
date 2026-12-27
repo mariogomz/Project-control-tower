@@ -9,7 +9,7 @@ const QUE = {
   ficha: 'el proyecto. Es un solo registro: d.ficha.proyecto, d.ficha.pm', indicadores: 'lo que se mide y sus límites. sentido: sube (más es mejor) o baja', mediciones: 'un valor por semana e indicador. indicador apunta al id del indicador',
   riesgos: 'lo que puede salir mal. probabilidad e impacto van de 1 a 5. estado: abierto, con_senales, materializado, mitigado', supuestos: 'lo que se da por cierto. estado: sin_probar, validado, en_duda, roto', permisos: 'qué puede proponer la IA, qué pregunta antes al equipo y qué nunca hace',
   decisiones: 'lo que ya se decidió', hitos: 'las entregas y su semana según el plan', avance: 'el avance de cada entrega por semana. hito apunta al id de la entrega. estado: pendiente, en_curso, bloqueado, hecho',
-  gasto: 'planeado y gastado, acumulados a esa semana', senales: 'algo que pasó y que toca un riesgo o supuesto', cambios: 'solicitudes de cambio. estado: solicitado, aprobado, rechazado, pospuesto', peticiones: 'decisiones que se le piden a alguien',
+  gasto: 'planeado y gastado, acumulados a esa semana', senales: 'algo que pasó y que toca un riesgo o supuesto. sentido: a_favor, en_contra, no_se', cambios: 'solicitudes de cambio. estado: solicitado, aprobado, rechazado, pospuesto', peticiones: 'decisiones que se le piden a alguien',
   propuestas: 'lo que propuso la IA. estado: pendiente, aprobada, rechazada', mensajes: 'correos y chats recibidos', avisos: 'avisos que ya salieron', historial: 'quién cambió qué',
 };
 const campos = Object.entries(Nucleo.ESQUEMA).map(([c, x]) => {

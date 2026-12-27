@@ -40,7 +40,7 @@ El equipo puede leer el pedido completo en **Conexiones › Ver lo que se le pid
 
 ## Riesgos que debes conocer
 
-- **El enlace es la llave.** La página no pide usuario ni contraseña. Quien tenga el enlace del equipo puede leer y cambiar todo. Se puede cambiar en cualquier momento y el anterior deja de servir. Los avisos por correo al equipo no llevan la clave; los de Teams y Slack sí.
+- **El enlace es la llave.** La página no pide usuario ni contraseña. Quien tenga el enlace del equipo puede leer y cambiar todo. Se puede cambiar en cualquier momento y el anterior deja de servir. Los avisos al equipo, por correo o en un canal de Teams o Slack, no llevan la clave.
 - **El nombre es declarado.** Cada persona escribe quién es. El historial sirve para trabajar en equipo, no como prueba de auditoría: quien edita la hoja puede cambiarlo.
 - **Se puede corregir a mano en la hoja.** El cambio queda en el historial como «Alguien en la hoja», sin nombre. Si el dato venía de un mensaje, se marca «Cambiado a mano en la hoja; ya no coincide con su fuente». El historial de versiones de la hoja de Google suele decir desde qué cuenta fue.
 - **La página se publica para «Cualquier usuario».** Sin la clave no muestra ningún dato.
