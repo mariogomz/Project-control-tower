@@ -38,7 +38,7 @@ function doPost(e) {
 function onEdit() { try { nuevaRevision_(); } catch (e) { /* sin permisos todavía */ } }
 
 // ---------- lo que la página puede pedir
-const DEL_EQUIPO = ['guardar', 'reemplazar', 'ia', 'conexiones', 'probar', 'leerAhora', 'enviarPeticion', 'leerMensaje', 'resumen'];
+const DEL_EQUIPO = ['guardar', 'reemplazar', 'ia', 'conexiones', 'probar', 'leerAhora', 'enviarPeticion', 'leerMensaje', 'resumen', 'contactos', 'guardarContactos'];
 function api(entrada) {
   MEM = {};
   try {
@@ -63,7 +63,7 @@ function apuntarIlegibles_() { const x = JSON.stringify(ilegibles_().slice(0, 12
 function paraPagina_(rol) {
   const rev = prop_('REVISION'), d = datos_(); apuntarIlegibles_();
   const s = propJson_('ESTADO', {}), roto = rol === 'equipo' ? rotas_() : [];
-  return { datos: rol === 'patrocinador' ? Nucleo.paraEnlacePatrocinador(d) : d, revision: rev, hayIA: rol === 'equipo' && !!prop_('LLAVE_IA'), hoy: hoy_(), rotas: roto };
+  return { datos: rol === 'patrocinador' ? Nucleo.paraEnlacePatrocinador(d) : d, revision: rev, hayIA: rol === 'equipo' && !!prop_('LLAVE_IA'), hoy: hoy_(), rotas: roto, correo: alias_() };
 }
 const OPERACIONES_ = {
   abrir: (p, rol) => paraPagina_(rol),
@@ -84,10 +84,24 @@ const OPERACIONES_ = {
     const r = correrCiclo_(); return { hecho: r.ocupado ? ['Ya está leyendo. Espera un momento.'] : r.hecho.length ? r.hecho : ['Leyó todo y no hay nada nuevo.'], estado: conexiones_(), revision: '' };
   },
   leerMensaje(p) { const r = leerMensaje_(p.id, { forzar: true, quien: p.quien }); return { hecho: r.propuestas ? `Propuso ${r.propuestas === 1 ? 'un cambio' : `${r.propuestas} cambios`}.` : 'No encontró nada que cambie la torre.' }; },
+  contactos: () => ({ contactos: contactos_() }),
+  // Quién recibe qué, desde la página: antes solo se podía desde el menú de la hoja
+  guardarContactos(p) {
+    const equipo = correosBien_(p.equipo), quien = correosBien_(p.patrocinador), filas = [].concat(p.lista || []).map(x => [String(x.nombre || '').trim().slice(0, 80), String(x.correo || '').trim()]).filter(x => x[0] || x[1]);
+    if (quien.length > 1) throw new Error('No se guardó nada: quien decide es una sola persona. Las demás van en la lista de abajo.');
+    for (const [n, c] of filas) { if (!n) throw new Error(`No se guardó nada: falta el nombre de ${c}.`); if (c && correosBien_(c).length !== 1) throw new Error(`No se guardó nada: ${n} lleva un solo correo.`); }
+    ponerProp_('AVISAR_A', equipo.join(', ')); ponerProp_('CORREO_PATROCINADOR', quien[0] || '');
+    const l = libro_(), h = l.getSheetByName('contactos') || l.insertSheet('contactos');
+    h.getRange(1, 1, 1, 2).setValues([['nombre', 'correo']]);
+    const antes = Math.max(0, h.getLastRow() - 1), n = Math.max(antes, filas.length);
+    if (n) h.getRange(2, 1, n, 2).setValues(Array.from({ length: n }, (_, i) => (filas[i] || ['', '']).map(t => /^[=+\-@']/.test(t) ? '\u200b' + t : t)));
+    bitacora_('avisos', `${String(p.quien || 'Alguien').slice(0, 60)} cambió quién recibe los correos.`, 'bien');
+    return { contactos: contactos_(), estado: conexiones_(), hecho: 'Guardado.' };
+  },
   enviarPeticion(p) {
     const d = datos_(), x = d.peticiones[p.id]; if (!x) throw new Error('Esa petición ya no está.');
     const para = correoDe_(x.a_quien) || prop_('CORREO_PATROCINADOR');
-    if (!para) throw new Error(`La torre no tiene el correo de ${x.a_quien || 'quien patrocina'}. Guárdalo en la hoja: Torre de control › A quién avisar.`);
+    if (!para) throw new Error(`La torre no tiene el correo de ${x.a_quien || 'quien patrocina'}. Escríbelo en Conexiones › Quién recibe qué.`);
     const { _v, ...limpia } = x;
     mandarCorreo_(para, Nucleo.correoPeticion(d, x, enlace_('CLAVE_PATROCINADOR')));
     guardar_([{ tipo: 'guardar', col: 'peticiones', id: p.id, version: _v || 0, quien: String(p.quien || 'Alguien').slice(0, 60), accion: 'Envió la petición por correo', obj: { ...limpia, enviada: ahora_() } }]);
@@ -119,7 +133,7 @@ function conexiones_() {
       de('jira', 'Jira', 'Compara las tareas de Jira con tu plan', 'Torre de control › Conectar › Jira'),
       de('slack', 'Slack, lo que llega', 'Lee un canal de Slack', 'Torre de control › Conectar › Leer un canal de Slack'),
       de('entrada', 'Puerta para otras herramientas', 'Power Automate, formularios o cualquier app que sepa mandar datos', ''), ...propias],
-    relojes: relojes.includes('ciclo'), ultimo: prop_('ULTIMO_CICLO') ? new Date(Number(prop_('ULTIMO_CICLO'))).toISOString() : '',
+    contactos: contactos_(), relojes: relojes.includes('ciclo'), ultimo: prop_('ULTIMO_CICLO') ? new Date(Number(prop_('ULTIMO_CICLO'))).toISOString() : '',
     correo: alias_(), entrada: prop_('URL') ? `${prop_('URL')}?k=${prop_('CLAVE_ENTRADA')}` : '', patrocinador: enlace_('CLAVE_PATROCINADOR'), bitacora: ultimasBitacora_(20), sueltas: sueltas.slice(0, 60),
   };
 }
@@ -195,6 +209,10 @@ function menuLlave() { menu_(ui => {
   const r = probar_('ia'); nuevaRevision_(); return r;
 }); }
 // Un correo incompleto se dice; no se descarta en silencio.
+function contactos_() {
+  const h = libro_().getSheetByName('contactos'), n = h ? h.getLastRow() - 1 : 0;
+  return { equipo: prop_('AVISAR_A') || '', patrocinador: prop_('CORREO_PATROCINADOR') || '', lista: n > 0 ? h.getRange(2, 1, n, 2).getValues().map(x => ({ nombre: String(x[0]).replace(/^\u200b/, '').trim(), correo: String(x[1]).trim() })).filter(x => x.nombre || x.correo) : [] };
+}
 function correosBien_(texto) {
   const partes = String(texto || '').split(/[,;\s]+/).filter(Boolean), bien = correosDe_(texto), mal = partes.filter(x => !correosDe_(x).length);
   if (mal.length) throw new Error(`No se guardó nada: ${mal.map(x => `«${x}»`).join(', ')} no es un correo completo.`);

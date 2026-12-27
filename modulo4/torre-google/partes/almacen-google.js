@@ -2,7 +2,7 @@
 const Almacen = (() => {
   const COLS = ['ficha', 'indicadores', 'mediciones', 'riesgos', 'supuestos', 'permisos', 'decisiones', 'hitos', 'avance', 'gasto', 'senales', 'cambios', 'peticiones', 'propuestas', 'historial'];
   const TODAS = [...COLS, 'mensajes', 'avisos'], CADA = 15000;
-  let modo = 'abriendo', D = nuevo(), avisar = () => {}, revision = '', turno = 0, mandando = 0, cola = null, extra = { hayIA: false, rotas: [], hoy: '' };
+  let modo = 'abriendo', D = nuevo(), avisar = () => {}, revision = '', turno = 0, mandando = 0, cola = null, extra = { hayIA: false, rotas: [], hoy: '', correo: '' };
   function nuevo() { return Object.fromEntries(TODAS.map(c => [c, {}])); }
   const copia = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
   const claveDe = (col, id) => col === 'ficha' ? 'principal' : id;
@@ -16,7 +16,7 @@ const Almacen = (() => {
   function recibir(x) {
     if (x.igual) { const cambio = JSON.stringify(x.rotas || []) !== JSON.stringify(extra.rotas); if (cambio) extra = { ...extra, rotas: x.rotas || [] }; return cambio; }
     D = { ...nuevo(), ...x.datos }; for (const c of TODAS) D[c] = D[c] || {};
-    revision = x.revision; extra = { hayIA: x.hayIA, rotas: x.rotas, hoy: x.hoy }; modo = 'compartida'; return true;
+    revision = x.revision; extra = { hayIA: x.hayIA, rotas: x.rotas, hoy: x.hoy, correo: x.correo || '' }; modo = 'compartida'; return true;
   }
   const letrero = si => { mandando += si ? 1 : -1; document.body.classList.toggle('guardando', mandando > 0); };
 

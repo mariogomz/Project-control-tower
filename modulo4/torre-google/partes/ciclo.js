@@ -234,13 +234,13 @@ function avisar_({ aunqueSeaNoche = false } = {}) {
   const h = hora_(); if (!aunqueSeaNoche && (h < DE_DIA[0] || h >= DE_DIA[1])) return '';
   const w = Nucleo.semanaActual(d, hoy_()), { nuevos, cierran } = Nucleo.avisosPorEnviar(d, w), desde = prop_('PROPUESTAS_AVISADAS'), corte = ahora_();
   const propuestas = Object.values(d.propuestas).filter(p => p.estado === 'pendiente' && p.quien === 'Torre' && String(p.cuando) > desde);
-  const respuestas = Object.values(d.mensajes).filter(m => m.estado === 'respuesta' && String(m.cuando) > (prop_('RESPUESTAS_AVISADAS') || '')).map(m => ({ sev: 'critica', titulo: `${m.de || 'Alguien'} contestó la petición ${m.peticion}`, detalle: String(m.texto).slice(0, 200) }));
+  const dichas = propJson_('RESPUESTAS_AVISADAS', []), respuestas = Object.values(d.mensajes).filter(m => m.estado === 'respuesta' && !dichas.includes(m.id)).map(m => ({ id: m.id, sev: 'critica', titulo: `${m.de || 'Alguien'} contestó la petición ${m.peticion}`, detalle: String(m.texto).slice(0, 200) }));
   const marcar = () => {
     const ops = [...nuevos.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.clave, obj: { ...(d.avisos[a.clave] || {}), clave: a.clave, sev: a.sev, titulo: a.titulo, semana: w, cuando: corte, estado: 'activo', por: canales.join(', ') } })),
       ...cierran.map(a => ({ tipo: 'guardar', col: 'avisos', id: a.id || a.clave, obj: { ...a, estado: 'resuelto', cuando: corte } }))];
     if (ops.length) guardar_(ops);
     if (propuestas.length) ponerProp_('PROPUESTAS_AVISADAS', propuestas.map(p => p.cuando).sort().at(-1));
-    if (respuestas.length) ponerProp_('RESPUESTAS_AVISADAS', corte);
+    if (respuestas.length) ponerProp_('RESPUESTAS_AVISADAS', JSON.stringify([...dichas, ...respuestas.map(m => m.id)].slice(-150)));
   };
   if (!nuevos.length && !propuestas.length && !respuestas.length) { if (cierran.length) marcar(); return ''; }
   const c = Nucleo.correoCiclo(d, w, { nuevos: [...respuestas, ...nuevos], propuestas, enlace: puerta_(propuestas ? 'inicio' : '') }), fallas = [];
@@ -252,6 +252,19 @@ function avisar_({ aunqueSeaNoche = false } = {}) {
   if (salio) marcar();
   if (fallas.length) { if (salio) bitacora_('avisos', fallas.join(' '), 'error'); throw new Error(fallas.join(' ')); }
   return `Avisó: ${c.asunto.replace(/^\[Torre\]\s*/, '')}`;
+}
+
+// A quien decidió por correo le llega lo que quedó registrado. Sale en la vuelta siguiente, así que hay unos minutos para deshacer un error.
+function confirmar_({ aunqueSeaNoche = false } = {}) {
+  const h = hora_(); if (!aunqueSeaNoche && (h < DE_DIA[0] || h >= DE_DIA[1])) return '';
+  const d = datos_(), faltan = Object.values(d.peticiones).filter(p => p.enviada && !p.confirmada && p.estado === 'decidida'), a = [];
+  for (const p of faltan) {
+    const para = correoDe_(p.a_quien) || prop_('CORREO_PATROCINADOR'); if (!para) continue;
+    const { _v, ...limpia } = p;
+    mandarCorreo_(para, Nucleo.correoConfirmacion(d, p, enlace_('CLAVE_PATROCINADOR')));
+    guardar_([{ tipo: 'guardar', col: 'peticiones', id: p.id, version: _v || 0, quien: 'La torre', accion: 'Confirmó por correo la decisión', obj: { ...limpia, confirmada: ahora_() } }]); a.push(p.a_quien || 'quien patrocina');
+  }
+  return a.length ? `Confirmó por correo lo que quedó registrado a ${a.join(', ')}.` : '';
 }
 
 // ---------- la vuelta completa, cada cinco minutos
@@ -272,6 +285,7 @@ function correrCiclo_(opciones) {
     if (propJson_('JIRA', null)) paso('jira', () => compararYProponer_('jira', 'Jira', leerJira_()));
     if (prop_('TABLA_URL')) paso('tabla', () => compararYProponer_('tabla', 'la hoja de trabajo', leerHojaTrabajo_()));
     paso('lectura', () => leerPendientes_(ini));
+    paso('avisos', () => confirmar_(opciones || {}));
     paso('avisos', () => avisar_(opciones || {}));
   } finally { guardarSalud_(); ponerProp_('OCUPADO', null); }
   return { hecho };
@@ -302,7 +316,7 @@ function enviarResumen_(para, leido) {
 // contactos: pestaña opcional con nombre y correo. Sin ella todo va a quien recibe los avisos.
 function correoDe_(nombre) {
   const h = libro_().getSheetByName('contactos'); if (!h || !nombre || h.getLastRow() < 2) return '';
-  const n = Motor.llano(nombre), f = h.getRange(2, 1, h.getLastRow() - 1, 2).getValues().find(x => { const y = Motor.llano(x[0]); return y && (y === n || n.includes(y) || y.includes(n)); });
+  const n = Motor.llano(nombre), f = h.getRange(2, 1, h.getLastRow() - 1, 2).getValues().find(x => { const y = Motor.llano(String(x[0]).replace(/^\u200b/, '')); return y && (y === n || n.includes(y) || y.includes(n)); });
   return f ? correosDe_(f[1])[0] || '' : '';
 }
 function pedirDatos_() {

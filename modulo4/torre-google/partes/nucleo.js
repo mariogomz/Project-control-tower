@@ -21,7 +21,7 @@ const Nucleo = (() => {
     gasto: { id: T, semana: N, planeado: N, gastado: N },
     senales: { id: T, semana: N, refs: R, texto: T, fuente: T },
     cambios: { id: T, semana: N, solicitud: T, quien_pide: T, impacto_alcance: T, impacto_tiempo: T, impacto_costo: T, impacto_riesgo: T, impacto_valor: T, estado: T, decide: T, semana_decision: N, por_que: T, acta: T },
-    peticiones: { id: T, semana: N, pido: T, a_quien: T, opciones: T, recomendacion: T, para_cuando: N, refs: R, dato: J, estado: T, decision: T, respuesta: T, semana_cierre: N, enviada: T },
+    peticiones: { id: T, semana: N, pido: T, a_quien: T, opciones: T, recomendacion: T, para_cuando: N, refs: R, dato: J, estado: T, decision: T, respuesta: T, semana_cierre: N, enviada: T, confirmada: T, si_no: T },
     propuestas: { id: T, estado: T, semana: N, tipo: T, objetivo: T, cita: T, motivo: T, pregunta: T, duda: T, fuente: T, datos: J, mensaje: T, cuando: T, quien: T, por_que: T, cerrada: T, grupo: T },
     mensajes: { id: T, cuando: T, canal: T, de: T, direccion: T, ojo: T, asunto: T, texto: T, semana: N, estado: T, propuestas: N, detalle: T, intentos: N, peticion: T },
     avisos: { id: T, clave: T, sev: T, titulo: T, semana: N, cuando: T, estado: T, por: T },
@@ -169,7 +169,7 @@ const Nucleo = (() => {
     return { texto: t, de: /^[^\s@]+@[^\s@]+$/.test(autor) ? autor.split('@')[0] : tapar(autor), direccion, ojo, asunto: limpio(asunto), reenviado, respuesta, cortado };
   }
   // Respuesta al correo que pide datos: «82» si pidió uno, o «Citas a tiempo: 82» por renglón si pidió varios. No hace falta IA.
-  const ASUNTO_DATO = /\[Torre\] Faltan? (?:el dato: .*\((I\d+)\)|\d+ datos)/i;
+  const ASUNTO_DATO = /\[Torre\] (?:Falta el dato: (.+)|Faltan \d+ datos)/i;
   const SOLO_NUMERO = /^[^a-z]*\d[\d.,\s]*(%|mil|m|mdp|mxn|pesos|puntos?|dias?|horas?|hrs?|h|minutos?|min)?$/i;
   function respuestaDirecta(d, { asunto, texto }) {
     const m = String(asunto || '').match(ASUNTO_DATO); if (!m) return null;
@@ -182,14 +182,14 @@ const Nucleo = (() => {
       return true;
     };
     const lineas = String(texto || '').split('\n').map(limpio).filter(Boolean);
-    if (m[1] && lineas.length) mete(d.indicadores?.[m[1].toUpperCase()], lineas[0]);
+    if (m[1] && lineas.length) mete(lista(d.indicadores).find(i => mismo(i.nombre, m[1])), lineas[0]);
     if (!propuestas.length) for (const l of lineas) { const x = l.replace(/^[-•*]\s*/, '').match(/^(.{2,80}?)\s*[:=]\s*(.+)$/); if (x) mete(lista(d.indicadores).find(i => mismo(i.nombre, x[1].replace(/\(.*?\)/g, '')) || llano(i.id) === llano(x[1])), x[2]); }
     return propuestas.length ? { texto: frases.join('\n'), propuestas } : null;
   }
   // ¿Es la respuesta de quien decide? Vale contestar el correo que pide la decisión, cualquier otro correo de la torre, o escribir uno nuevo si hay algo pendiente.
   function esRespuesta(d, m) {
     const abiertas = lista(d.peticiones).filter(p => p.estado !== 'cerrada'), asunto = String(m.asunto || '');
-    if (/\[Torre\] Necesitamos tu decisión:/.test(asunto)) { const p = abiertas.find(p => asunto.includes(limpio(p.pido).slice(0, 60))); if (p) return { peticion: p.id }; }
+    if (/\[Torre\] (Necesitamos|Registramos) tu decisión:/.test(asunto)) { const p = lista(d.peticiones).find(p => asunto.includes(limpio(p.pido).slice(0, 60))); if (p) return { peticion: p.id }; }
     if (!m.patrocina || (!abiertas.length && !/\[Torre\]/.test(asunto))) return null;
     const palabras = t => new Set(llano(t).split(/[^a-z0-9]+/).filter(x => x.length > 3)), suyas = palabras(asunto.replace(/\[Torre\].*/, '') + ' ' + m.texto);
     const puntos = abiertas.map(p => ({ p, n: [...palabras(`${p.pido} ${p.opciones} ${p.recomendacion || ''}`)].filter(x => suyas.has(x)).length })).sort((a, b) => b.n - a.n);
@@ -445,7 +445,7 @@ const Nucleo = (() => {
   function renglonAviso(a) {
     const titulo = limpio(a.titulo).replace(/\.$/, '');
     // el motor junta varios motivos con «Además:» y repite el título en cada uno
-    const partes = String(a.detalle || '').split(/\s*Además:\s*/).map(t => limpio(t.split(titulo).join('')).replace(/^[.\s]+/, '')).filter(Boolean);
+    const partes = String(a.detalle || '').split(/\s*Además:\s*/).map(t => limpio(t.split(titulo).join('')).replace(/^[.:;,\s]+/, '')).filter(Boolean);
     return frase(titulo, ...partes);
   }
   const ESTADO = { rojo: 'Hay que decidir', ambar: 'Hay que vigilar', verde: 'Va bien', sin_datos: 'Todavía no hay datos' };
@@ -491,28 +491,44 @@ ${enTexto(h)}`;
       html: `<div style="max-width:600px;margin:0 auto;padding:16px">${entrada ? `<p style="${p}">${esc(entrada)}</p>` : ''}${bloques.map(b => `${b.q ? `<h3 style="margin:20px 0 6px;font:bold 17px Arial,sans-serif;color:#1b1b1b">${esc(b.q)}</h3>` : ''}<ul style="margin:0 0 12px;padding-left:20px">${b.r.map(x => `<li style="font:16px/1.5 Arial,sans-serif;color:#1b1b1b;margin-bottom:6px">${esc(x)}</li>`).join('')}</ul>`).join('')}${enlace ? `<p style="margin:20px 0"><a href="${esc(enlace)}" style="background:#1b1b1b;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font:bold 16px Arial,sans-serif">${esc(boton)}</a></p>` : ''}<p style="margin:20px 0 0;font:13px/1.5 Arial,sans-serif;color:#666">${esc(cierre)}</p></div>` };
   }
   const nombreTipo = p => Motor.TIPOS_IA[p.tipo]?.nombre || p.tipo;
-  const renglonPropuesta = p => `${nombreTipo(p)}: «${p.cita.length > 160 ? p.cita.slice(0, 160) + '…' : p.cita}» (${p.fuente}).${p.duda || p.pregunta ? ` Duda: ${p.duda || p.pregunta}` : ''}`;
+  // de qué registro habla y qué cambiaría, para decidir desde el correo si vale la pena abrir la torre
+  function cambioPropuesto(p, d) {
+    if (!d) return '';
+    try {
+      const x = p.datos || {}, y = Motor.aplicarPropuesta(p, d, p.semana), id = x.indicador || x.hito || p.objetivo, r = d.indicadores[x.indicador] || d.hitos[x.hito] || d.riesgos[p.objetivo] || d.supuestos[p.objetivo] || d.cambios[p.objetivo];
+      const nombre = r ? limpio(r.nombre || r.hito || r.riesgo || r.supuesto || r.solicitud) : '', con = v => v === null || v === undefined || v === '' ? 'nada' : Motor.formato(v, d.indicadores[x.indicador]?.unidad);
+      const deJ = p.tipo === 'medicion' ? `${con(Motor.ultimoDato(d, x.indicador, p.semana)?.valor)} → ${con(y.despues.valor)}` : p.tipo === 'avance' ? [y.despues.avance !== null && y.despues.avance !== undefined && y.despues.avance !== y.antes?.avance ? `${y.antes?.avance ?? 0}% → ${y.despues.avance}%` : '', y.despues.estado && y.despues.estado !== y.antes?.estado ? { bloqueado: 'pasaría a bloqueada', hecho: 'pasaría a hecha', en_curso: 'pasaría a en curso', pendiente: 'pasaría a pendiente' }[y.despues.estado] || '' : ''].filter(Boolean).join(', ') : '';
+      return [nombre, deJ].filter(Boolean).join(': ');
+    } catch (e) { return ''; }
+  }
+  const renglonPropuesta = (p, d) => `${nombreTipo(p)}${(c => c ? `, ${c}` : '')(cambioPropuesto(p, d))}. «${p.cita.length > 160 ? p.cita.slice(0, 160) + '…' : p.cita}» (${p.fuente}).${p.duda || p.pregunta ? ` Duda: ${p.duda || p.pregunta}` : ''}`;
   // un solo correo por lectura: lo que cambió en el proyecto y lo que espera decisión
   function correoCiclo(d, w, { nuevos = [], propuestas = [], enlace }) {
     const graves = nuevos.filter(a => a.sev === 'critica'), vigilar = nuevos.filter(a => a.sev !== 'critica');
     const asunto = [nuevos.length === 1 ? limpio(nuevos[0].titulo).replace(/\.$/, '') : nuevos.length ? plural(nuevos.length, 'aviso nuevo', 'avisos nuevos') : '', propuestas.length ? plural(propuestas.length, 'propuesta por revisar', 'propuestas por revisar') : ''].filter(Boolean).join(' y ');
     const tope = (x, n) => x.length > n ? [...x.slice(0, n), `Y ${x.length - n} más en la torre.`] : x;
     return correo({ asunto, entrada: `${d.ficha?.proyecto || 'Proyecto'}, semana ${w}.${propuestas.length ? ' La torre leyó mensajes y propone registrar algo. Nada entra hasta que alguien del equipo lo apruebe.' : ''}`,
-      bloques: [{ q: 'Hay que decidir', r: tope(graves.map(renglonAviso), 10) }, { q: 'Hay que vigilar', r: tope(vigilar.map(renglonAviso), 10) }, { q: 'Por revisar', r: tope(propuestas.map(renglonPropuesta), 10) }].filter(b => b.r.length), enlace, boton: propuestas.length ? 'Revisar y decidir' : 'Abrir la torre' });
+      bloques: [{ q: 'Hay que decidir', r: tope(graves.map(renglonAviso), 10) }, { q: 'Hay que vigilar', r: tope(vigilar.map(renglonAviso), 10) }, { q: 'Por revisar', r: tope(propuestas.map(p => renglonPropuesta(p, d)), 10) }].filter(b => b.r.length), enlace, boton: propuestas.length ? 'Revisar y decidir' : 'Abrir la torre' });
   }
   function correoDatos(faltan, w, enlace) {
     const uno = faltan.length === 1 ? faltan[0] : null;
-    return correo({ asunto: uno ? `Falta el dato: ${uno.nombre} (${uno.id})` : `Faltan ${faltan.length} datos de la semana ${w}`, entrada: uno ? `¿Cuánto vale hoy «${uno.nombre}»${uno.unidad ? `, en ${uno.unidad}` : ''}? Contesta este correo solo con el número.` : 'Contesta este correo con una línea por dato, por ejemplo: «' + faltan[0].nombre + ': 80».',
+    return correo({ asunto: uno ? `Falta el dato: ${uno.nombre}` : `Faltan ${faltan.length} datos de la semana ${w}`, entrada: uno ? `¿Cuánto vale hoy «${uno.nombre}»${uno.unidad ? `, en ${uno.unidad}` : ''}? Contesta este correo solo con el número.` : 'Contesta este correo con una línea por dato, por ejemplo: «' + faltan[0].nombre + ': 80».',
       bloques: uno ? [] : [{ r: faltan.map(i => `${i.nombre}${i.unidad ? ` (${i.unidad})` : ''}${i.fuente ? `. Sale de: ${i.fuente}` : ''}`) }], enlace });
   }
+  const correoConfirmacion = (d, p, enlace) => {
+    const x = d.decisiones[p.decision] || {}, o = Motor.opcionesDe(p.opciones).find(o => o.letra === p.respuesta), que = limpio(x.decision || (o ? o.texto : p.decision) || 'La respuesta quedó registrada');
+    return correo({ asunto: `Registramos tu decisión: ${limpio(p.pido).slice(0, 90)}`, entrada: `Esto quedó registrado: «${que.replace(/\.$/, '')}».`, enlace, boton: 'Ver el proyecto',
+      bloques: [{ q: 'Lo que preguntamos', r: [limpio(p.pido)] }, { q: 'Decide', r: [limpio(x.decide)].filter(Boolean) }, { q: 'Cuándo vemos si sirvió', r: x.revisar ? [`Semana ${x.revisar}`] : [] }].filter(b => b.r.length),
+      pie: 'Si no es lo que decidiste, contesta este correo: el equipo lo ve y lo corrige.' });
+  };
   const correoPeticion = (d, p, enlace) => correo({ asunto: `Necesitamos tu decisión: ${limpio(p.pido).slice(0, 90)}`, entrada: p.pido, enlace, boton: 'Ver el contexto',
-    bloques: [{ q: 'Opciones', r: Motor.opcionesDe(p.opciones).map(o => `${o.letra}. ${o.texto}`) }, { q: 'Qué recomendamos', r: [limpio(p.recomendacion)].filter(Boolean) }, { q: 'Para cuándo', r: p.para_cuando ? [`Semana ${p.para_cuando}${d.ficha?.inicio ? ` (${Motor.fechaCorta(Motor.cierreSemana(d.ficha.inicio, p.para_cuando))})` : ''}`] : [] }].filter(b => b.r.length),
-    pie: 'Puedes contestar este correo con tu decisión. El equipo la registra y te confirma.' });
+    bloques: [{ q: 'Opciones', r: Motor.opcionesDe(p.opciones).map(o => `${o.letra}. ${o.texto}`) }, { q: 'Qué recomendamos', r: [limpio(p.recomendacion)].filter(Boolean) }, { q: 'Si no contestas', r: [limpio(p.si_no)].filter(Boolean) }, { q: 'Para cuándo', r: p.para_cuando ? [`Semana ${p.para_cuando}${d.ficha?.inicio ? ` (${Motor.fechaCorta(Motor.cierreSemana(d.ficha.inicio, p.para_cuando))})` : ''}`] : [] }].filter(b => b.r.length),
+    pie: `Contesta este correo con ${Motor.opcionesDe(p.opciones).length > 1 ? 'una letra' : 'tu decisión'} o con tus palabras. El equipo la registra y te llega un correo con lo que quedó escrito.` });
   const correoResumen = (h, entrada, enlace) => correo({ asunto: h.titulo, entrada, bloques: h.bloques, enlace });
   const entradaFija = h => { const n = h.e.alertas.filter(a => !a.decision).length; return n ? `Hay ${plural(n, 'asunto abierto', 'asuntos abiertos')}. El más importante: ${h.e.alertas.find(a => !a.decision).titulo.replace(/\.$/, '')}.` : 'No hay asuntos abiertos esta semana.'; };
 
   // lo que puede ver quien patrocina con su enlace: sin mensajes, propuestas ni historial
   const paraEnlacePatrocinador = d => ({ ...d, mensajes: {}, propuestas: {}, historial: {}, avisos: {}, permisos: {} });
 
-  return { ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, datosQueFaltan, hechosDeLaSemana, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
+  return { correoConfirmacion, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, datosQueFaltan, hechosDeLaSemana, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
 })();

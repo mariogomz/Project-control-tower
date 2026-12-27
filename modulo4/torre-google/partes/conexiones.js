@@ -48,6 +48,7 @@ V.conexiones = () => {
       DIRECCION('Enlace para quien patrocina', e.patrocinador, 'Solo deja ver el resumen, no cambiar nada.', true),
       DIRECCION('Puerta para otras herramientas', e.entrada, 'Una app manda aquí un mensaje o una tabla. Lleva una clave: trátala como contraseña.', true))),
     e.sueltas.length ? seccion('Tareas que están en tu herramienta y no en el plan', null, h('p', { class: 'tenue' }, 'La torre no las agrega sola. Si alguna cuenta, agrégala en «¿Vamos bien?».'), h('ul', { class: 'lista' }, e.sueltas.map(x => h('li', {}, h('span', { class: 'cuando' }, x.canal), h('div', {}, x.hito))))) : null,
+    seccion('Quién recibe qué', e.contactos && boton('Cambiar', () => cambiarContactos(e.contactos), 'chico', { 'aria-label': 'Cambiar quién recibe los correos' }), quienRecibe(e.contactos || {})),
     seccion('Resumen de la semana', null, h('p', { class: 'tenue' }, 'Sale solo los lunes al equipo. Aquí lo puedes leer antes o mandarlo hoy. Los números los calcula la torre.'),
       h('div', { class: 'fila' }, ['equipo', 'patrocinador'].map(para => boton(pidiendo('resumen' + para) ? 'Escribiendo…' : para === 'equipo' ? 'Ver el del equipo' : 'Ver el de quien patrocina', async () => { const r = await alServidor('resumen', { para }); if (r?.texto) { Enchufes.carta = { para, ...r }; pintar(); } }, 'chico', { disabled: !!Enchufes.ocupado }))),
       Enchufes.carta ? h('div', { class: 'tarjeta' }, h('b', {}, Enchufes.carta.asunto), h('pre', { class: 'carta' }, Enchufes.carta.texto), h('div', { class: 'fila' }, botonServidor('Enviar ahora', 'Enviando…', 'resumen', { para: Enchufes.carta.para, enviar: true, texto: Enchufes.carta.texto }, r => r.hecho, 'fuerte chico'), boton('Copiar', () => copiar(Enchufes.carta.texto), 'chico'), boton('Cerrar', () => { Enchufes.carta = null; pintar(); }, 'chico'))) : null),
@@ -78,11 +79,40 @@ Object.assign(ENTORNO, {
   },
 });
 
+// ---------- Quién recibe qué: los nombres que ya están en el proyecto y su correo
+const nombresDelProyecto = () => [...new Set([d.ficha.decide, d.ficha.sponsor, d.ficha.pm, ...['riesgos', 'indicadores', 'hitos', 'cambios'].flatMap(c => M.lista(d[c]).map(x => x.dueno || x.responsable)), ...M.lista(d.peticiones).map(p => p.a_quien)].map(x => String(x || '').trim()).filter(x => x && x.length < 60 && !/por confirmar/i.test(x)))];
+function quienRecibe(c) {
+  if (!c) return h('p', { class: 'tenue' }, 'Cargando…');
+  const fila = (que, a, falta) => h('li', {}, marca(a ? 'verde' : 'ambar', a ? '' : 'Falta'), h('div', {}, h('b', {}, que), h('p', {}, a || falta))), sin = nombresDelProyecto().filter(n => !c.lista.some(x => x.correo && M.llano(x.nombre) === M.llano(n)));
+  return [h('ul', { class: 'lista' }, fila('Avisos, propuestas y datos que faltan', c.equipo, 'Nadie se entera de lo que cambia. Escribe los correos del equipo.'), fila('Decisiones y resumen para quien patrocina', c.patrocinador, 'No se le puede mandar nada a quien decide.'), c.lista.length ? fila('Otras personas', c.lista.map(x => `${x.nombre}${x.correo ? ` (${x.correo})` : ', sin correo'}`).join(', ')) : null),
+    sin.length ? h('p', { class: 'tenue' }, `En el proyecto y sin correo aquí: ${sin.slice(0, 8).join(', ')}.`) : null];
+}
+FORMAS.contactos = { nombre: 'Quién recibe qué', campos: [
+  { c: 'equipo', t: 'Correos del equipo', tipo: 'largo', ayuda: 'Separados por coma. Reciben avisos, propuestas por revisar y los datos que faltan' },
+  { c: 'patrocinador', t: 'Correo de quien decide', ayuda: 'Recibe las decisiones que pides y el resumen de la semana' },
+  { c: 'lista', t: 'Otras personas', tipo: 'largo', ayuda: 'Una por renglón: Nombre, correo. Si le pides una decisión a alguien de esta lista, el correo le llega a esa persona' }] };
+function cambiarContactos(c) {
+  const ya = new Set(c.lista.map(x => M.llano(x.nombre)));
+  abrirForma({ forma: 'contactos', existe: true, boton: 'Guardar', valores: { equipo: c.equipo, patrocinador: c.patrocinador, lista: [...c.lista.map(x => `${x.nombre}, ${x.correo}`), ...nombresDelProyecto().filter(n => !ya.has(M.llano(n))).map(n => `${n}, `)].join('\n') },
+    alGuardar: async x => {
+      const lista = String(x.lista || '').split('\n').map(t => t.trim()).filter(Boolean).map(t => { const m = /\S+@\S+/.exec(t); return { nombre: (m ? t.slice(0, m.index) : t).replace(/[,;:<(\s]+$/, ''), correo: m ? m[0].replace(/[>),;]+$/, '') : '' }; }).filter(y => y.correo);
+      const r = await Servidor.pedir('guardarContactos', { equipo: x.equipo || '', patrocinador: x.patrocinador || '', lista, quien: S.nombre });
+      Enchufes.estado = r.estado; pintar(); return r.hecho;
+    } });
+}
+
 // Lo que contestó por correo quien decide, junto a la petición. La letra se adivina solo si el correo la dice; siempre la confirma una persona.
-ENTORNO.juntoA = p => M.lista(d.mensajes).filter(m => m.estado === 'respuesta' && m.peticion === p.id && String(m.cuando) >= String(p.enviada || '')).sort((a, b) => String(a.cuando).localeCompare(String(b.cuando))).map(m => {
+ENTORNO.juntoA = p => [p.abierta === false ? null : h('p', { class: 'fila no-imprime' }, marca(p.enviada ? 'verde' : 'no_aplica', p.enviada ? `Enviada ${hace(p.enviada)}` : 'Sin enviar'), boton(pidiendo('enviarPeticion' + p.id) ? 'Enviando…' : p.enviada ? 'Enviar otra vez' : 'Enviar por correo', () => conNombre(() => alServidor('enviarPeticion', { id: p.id, quien: S.nombre }, r => r.hecho)), 'chico', { disabled: !!Enchufes.ocupado, 'aria-label': `Enviar ${p.id} por correo` }))].concat(M.lista(d.mensajes).filter(m => m.estado === 'respuesta' && m.peticion === p.id && String(m.cuando) >= String(p.enviada || '')).sort((a, b) => String(a.cuando).localeCompare(String(b.cuando))).map(m => {
   const letra = (/^\W*(?:opci[oó]n\s+)?([a-h])(?=\s*(?:[.,;:)!-]|$|\n))/i.exec(m.texto) || /\bopci[oó]n\s+([a-h])\b/i.exec(m.texto) || [])[1], o = letra && M.opcionesDe(p.opciones).find(x => x.letra === letra.toUpperCase());
   return h('div', { class: 'contestaron' }, h('p', {}, h('b', {}, `${m.de || 'Alguien'} contestó por correo`), ` ${hace(m.cuando)}:`), h('blockquote', {}, String(m.texto).slice(0, 300)), boton(o ? `Registrar: ${o.letra}` : 'Registrar la respuesta', () => responder(p, o, { por_que: `Contestó por correo: «${String(m.texto).trim().slice(0, 300)}»` }), 'chico fuerte'));
-});
+}));
+
+// En su página, quien decide contesta con un clic: se abre su correo con la letra ya escrita
+ENTORNO.contestar = p => {
+  const para = Almacen.extra.correo; if (!para) return null;
+  const abre = (t, cuerpo, clase) => h('a', { class: 'boton ' + clase, target: '_blank', rel: 'noopener', href: `mailto:${encodeURIComponent(para).replace('%40', '@')}?subject=${encodeURIComponent('Re: [Torre] Necesitamos tu decisión: ' + String(p.pido).trim().slice(0, 90))}&body=${encodeURIComponent(cuerpo)}` }, t);
+  return h('div', { class: 'no-imprime' }, h('p', {}, h('b', {}, 'Contesta por correo: ')), h('div', { class: 'fila' }, M.opcionesDe(p.opciones).map(o => abre(`Elijo ${o.letra}`, `${o.letra}. ${o.texto}\n\n`, 'fuerte')), abre('Otra respuesta', '', '')), h('p', { class: 'tenue' }, `Se abre tu correo con la respuesta escrita; solo falta enviarla. Si no se abre, escribe a ${para}.`));
+};
 
 // ---------- tarjetas propias de esta versión
 TARJETAS.push({
@@ -90,14 +120,6 @@ TARJETAS.push({
   pintar(d, r, w, h) {
     const x = Almacen.extra.rotas || []; if (!x.length) return null;
     return h('ul', { class: 'lista' }, x.map(y => h('li', {}, marca('ambar', y.que), h('div', {}, y.por), y.donde === 'conexiones' ? boton('Ver conexiones', () => ir('conexiones'), 'chico') : null)));
-  },
-});
-TARJETAS.push({
-  vista: 'decidir', titulo: 'Mandar por correo lo que pides',
-  pintar(d, r, w, h) {
-    const ab = M.peticionesEn(d, w).filter(p => p.abierta); if (!ab.length) return null;
-    return h('ul', { class: 'lista' }, ab.map(p => h('li', {}, marca(p.enviada ? 'verde' : 'no_aplica', p.enviada ? `Enviada ${hace(p.enviada)}` : 'Sin enviar'), h('div', {}, h('b', {}, p.pido), h('p', { class: 'tenue' }, `Para ${p.a_quien}. Si contesta el correo, su respuesta aparece arriba, junto a la petición.`)),
-      boton(pidiendo('enviarPeticion' + p.id) ? 'Enviando…' : p.enviada ? 'Enviar otra vez' : 'Enviar', () => conNombre(() => alServidor('enviarPeticion', { id: p.id, quien: S.nombre }, r => r.hecho)), 'chico', { disabled: !!Enchufes.ocupado, 'aria-label': `Enviar ${p.id} por correo` }))));
   },
 });
 const Pegado = { texto: '', tabla: null, plan: null, error: '', pisar: false };
