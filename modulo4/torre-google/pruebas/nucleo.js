@@ -188,6 +188,22 @@ con('decidir: lo que dice una respuesta', () => {
   for (const f of ['De acuerdo, siempre que no suba el costo.', 'Autorizado, sujeto a que legal lo revise.', 'Sí, con la condición de que Ana lo lleve.']) si('condición: ' + f, N.condicionDe(f, '2027-01-20T10:00:00Z'));
   si('sin condición', !N.condicionDe('Elijo B, adelante.', '2027-01-20T10:00:00Z'));
 });
+con('un correo que contesta dos peticiones', () => {
+  const d = copia(faro); d.peticiones = {
+    Q1: { id: 'Q1', semana: 6, pido: '¿Subimos el techo a 520,000 MXN?', a_quien: 'Ernesto Vidal', opciones: 'Subirlo 100,787 MXN\nDejar el techo como está', estado: 'decidida', decision: 'D1', respuesta: 'B', semana_cierre: 7, vistas: ['M0'], refs: ['dinero'] },
+    Q3: { id: 'Q3', semana: 7, pido: '¿Contratamos a un segundo despacho de ajustadores por 60,000 MXN?', a_quien: 'Ernesto Vidal', opciones: 'Contratar por 60,000 MXN\nSeguir con el despacho actual', estado: 'abierta', enviada: '2027-03-01T10:00:00Z' } };
+  d.decisiones = { D1: { id: 'D1', semana: 7, decision: 'Dejar el techo como está', decide: 'Ernesto Vidal' } };
+  const m = d.mensajes = { M9: { id: 'M9', estado: 'respuesta', peticion: 'Q3', semana: 7, cuando: '2027-03-03T12:00:00Z', de: 'Ernesto Vidal', texto: 'Contesto las dos. Techo: que siempre sí, la A, los 100,787, pero sujeto a que me presenten el flujo el 15 de enero. Despacho: no, la B, sigan con el actual.' } };
+  const lee = p => [N.letraDe(N.parteDe(d, p, m.M9), p.opciones), N.condicionDe(N.parteDe(d, p, m.M9), m.M9.cuando)?.fecha || ''];
+  es('avisa que habla de la otra', N.otrasPeticiones(d, m.M9).map(p => p.id), ['Q1']);
+  es('la otra decisión queda en disputa', N.tardias(d, d.peticiones.Q1).map(x => x.id), ['M9']); es('cada parte trae su letra y su condición', [lee(d.peticiones.Q1), lee(d.peticiones.Q3)], [['A', '2028-01-15'], ['B', '']]);
+  si('quien patrocina ve solo lo del techo', /"disputa":"que siempre sí, la A[^"]*enero\./.test(JSON.stringify(N.paraEnlacePatrocinador(d))) && !/despacho: no/i.test(JSON.stringify(N.paraEnlacePatrocinador(d).peticiones.Q1)));
+  d.peticiones.Q1.vistas = ['M0', 'M9']; es('atendida, ya no está en disputa', N.tardias(d, d.peticiones.Q1).length, 0); d.peticiones.Q1.vistas = ['M0'];
+  for (const [t, por] of [['B. Sigan con el actual, no quiero gastar más dinero.', 'lo nombra de paso'], ['Va la A para el despacho.', 'solo habla de la suya'], ['Va la A con los dos ajustadores, sin tocar el techo.', 'dice «los dos» de otra cosa']]) { m.M9.texto = t; es('no inventa una disputa: ' + por, N.tardias(d, d.peticiones.Q1).length, 0); es('y su texto llega entero: ' + por, N.parteDe(d, d.peticiones.Q3, m.M9), t); }
+  m.M9.texto = 'Sobre las dos: el techo, la A; el despacho, la B.'; es('sin rótulos también se separa', [lee(d.peticiones.Q1)[0], lee(d.peticiones.Q3)[0]], ['A', 'B']);
+  m.M9.texto = 'Contesto las dos: la A en el techo y la B en el despacho.'; es('si no se puede separar, no adivina', [lee(d.peticiones.Q1)[0], lee(d.peticiones.Q3)[0]], [null, null]);
+  d.peticiones.Q1.a_quien = 'Clara Ruiz'; es('lo que era de otra persona no cuenta como su respuesta', N.remiteDe(N.tardias(d, d.peticiones.Q1)[0]), 'otra');
+});
 con('decidir: lo que llega después', () => {
   const d = copia(faro); d.peticiones = { Q1: { id: 'Q1', semana: 7, pido: '¿Contratamos a una persona más?', a_quien: 'Director', opciones: 'No\nSí', estado: 'decidida', decision: 'D1', respuesta: 'B', semana_cierre: 8, enviada: '2027-03-01T10:00:00Z', confirmada: '2027-03-02T10:00:00Z' }, Q2: { id: 'Q2', semana: 8, pido: '¿Movemos la fecha del piloto con cuentas grandes?', a_quien: 'Director', opciones: 'No\nSí', estado: 'abierta', enviada: '2027-03-01T10:00:00Z' } };
   d.decisiones = { D1: { id: 'D1', semana: 8, decision: 'Contratar a una persona más', decide: 'Director' } };

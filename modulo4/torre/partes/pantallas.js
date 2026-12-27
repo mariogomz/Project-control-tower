@@ -255,7 +255,7 @@ function cambiarEstado(col, id) {
 }
 // La letra que corresponde a lo que quedó escrito; si ya no coincide con ninguna opción, no se deja la vieja
 const letraDeOpcion = (p, texto, si = null) => { const t = M.llano(sinPunto(texto || '')); return M.opcionesDe(p.opciones).find(o => M.llano(sinPunto(o.texto)) === t)?.letra || si; };
-const suyasHoy = id => M.lista(d.mensajes).filter(m => m.estado === 'respuesta' && m.peticion === id).map(m => m.id);
+const suyasHoy = id => (d.peticiones[id] && ENTORNO.respuestas?.(d.peticiones[id]) || []).map(m => m.id);
 async function cerrarPeticiones(ref, decision, respuesta, grupo, visto = {}) { for (const p of M.lista(d.peticiones)) if (p.estado === 'abierta' && (p.id === ref || (p.refs || []).includes(ref))) await Almacen.guardar('peticiones', p.id, { ...p, estado: 'decidida', semana_cierre: w, decision, ...(respuesta && { respuesta }), ...(d.mensajes && { vistas: visto[p.id] || [] }) }, { quien: S.nombre, accion: 'Cerró la petición', grupo }); }
 const IMPACTOS = [['alcance', 'Alcance'], ['tiempo', 'Tiempo'], ['costo', 'Costo'], ['riesgo', 'Riesgo'], ['valor', 'Valor']];
 const nuevoGrupo = () => 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
