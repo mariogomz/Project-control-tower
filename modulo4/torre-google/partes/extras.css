@@ -1,0 +1,5 @@
+.carta{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:.5rem 0;max-height:22rem;overflow:auto}
+.direccion{overflow-wrap:anywhere;user-select:all}
+.original summary{cursor:pointer}
+#pegar-tabla{width:100%;font:inherit}
+body.guardando::after{content:'Guardando…';position:fixed;left:50%;bottom:1.25rem;transform:translateX(-50%);padding:.5rem 1rem;border-radius:99px;background:var(--tinta);color:var(--fondo);z-index:60}

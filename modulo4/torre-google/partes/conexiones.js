@@ -1,0 +1,113 @@
+// ---------- Conexiones: qué entra solo, qué sale solo y qué falta por conectar. Solo existe en la torre de Google.
+{
+  const pregunta = async prompt => ({ text: (await Servidor.pedir('ia', { prompt })).texto, truncated: false });
+  Object.defineProperty(S, 'sample', { get: () => Almacen.extra.hayIA ? pregunta : null, set() {}, configurable: true });
+}
+const hace = iso => {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  return !iso || !Number.isFinite(m) ? 'nunca' : m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${M.plural(Math.round(m / 1440), 'día', 'días')}`;
+};
+const Enchufes = { estado: null, error: '', pidiendo: false, hecho: [], ocupado: '', carta: null };
+async function verEnchufes() {
+  if (Enchufes.pidiendo) return; Enchufes.pidiendo = true;
+  try { Enchufes.estado = (await Servidor.pedir('conexiones')).estado; Enchufes.error = ''; } catch (e) { Enchufes.error = e.message; }
+  Enchufes.pidiendo = false; if (S.vista === 'conexiones') pintar();
+}
+async function alServidor(que, mas, dice) {
+  if (Enchufes.ocupado) return; Enchufes.ocupado = que + (mas?.cual || mas?.id || mas?.para || ''); pintar();
+  let r = null;
+  try { r = await Servidor.pedir(que, mas); if (r.estado) Enchufes.estado = r.estado; if (r.hecho) Enchufes.hecho = [r.hecho].flat(); if (dice) decir(dice(r)); }
+  catch (e) { Enchufes.hecho = []; decir(e.message, true); }
+  Enchufes.ocupado = '';
+  if (['leerAhora', 'leerMensaje', 'enviarPeticion'].includes(que)) await Almacen.cargar(true).catch(() => {});
+  pintar(); return r;
+}
+const pidiendo = k => Enchufes.ocupado === k;
+const botonServidor = (texto, espera, que, mas, dice, clase = 'chico', at = {}) => boton(pidiendo(que + (mas?.cual || mas?.id || mas?.para || '')) ? espera : texto, () => alServidor(que, mas, dice), clase, { disabled: !!Enchufes.ocupado, ...at });
+
+const DIRECCION = (titulo, valor, para, secreto) => h('div', { class: 'tarjeta' }, h('b', {}, titulo), h('p', { class: 'tenue' }, para),
+  valor ? h('div', { class: 'fila' }, secreto ? null : h('code', { class: 'direccion' }, valor), boton('Copiar', () => copiar(valor), 'chico', { 'aria-label': 'Copiar: ' + titulo })) : h('p', {}, 'Todavía no hay. Publica la torre y ábrela una vez.'));
+
+V.conexiones = () => {
+  const e = Enchufes.estado;
+  if (!e && !Enchufes.error) verEnchufes();
+  const cabeza = h('div', { class: 'pregunta' }, h('h1', { tabindex: '-1' }, 'Conexiones'), h('p', { class: 'respuesta' }, 'Por aquí entra lo que pasa en el proyecto y salen los avisos, sin que nadie abra un chat.'));
+  if (Enchufes.error) return [cabeza, h('p', { class: 'error', role: 'alert' }, Enchufes.error), h('div', { class: 'fila' }, boton('Volver a intentar', () => { Enchufes.error = ''; pintar(); }))];
+  if (!e) return [cabeza, h('p', { class: 'cargando', role: 'status' }, 'Preguntando a la hoja…')];
+  const letrero = x => !x.encendida ? marca('no_aplica', 'Apagada') : x.bien === false ? marca('rojo', 'Falla') : x.bien === true ? marca('verde', 'Funciona') : marca('no_aplica', 'Sin probar');
+  return [cabeza,
+    seccion('Lectura automática', [botonServidor('Leer ahora', 'Leyendo…', 'leerAhora', {}, r => r.hecho.at(-1) || 'Listo.', 'fuerte'), boton('Actualizar', () => verEnchufes())],
+      h('p', {}, e.relojes ? `La torre lee sola cada 5 minutos. Última lectura: ${hace(e.ultimo)}.` : h('b', { class: 'error' }, 'La lectura automática está apagada. En la hoja, elige Torre de control › Preparar la torre.')),
+      Enchufes.hecho.length ? h('ul', { class: 'lista' }, Enchufes.hecho.map(x => h('li', {}, x))) : null),
+    seccion('Qué está conectado', null, h('ul', { class: 'lista conexiones' }, e.lista.map(x => h('li', {}, letrero(x), h('div', {}, h('b', {}, x.nombre), h('p', { class: 'tenue' }, x.para),
+      x.encendida && x.bien === false ? h('p', { class: 'error' }, `${x.error || x.detalle || 'No contestó.'} ${x.exito ? `Funcionó por última vez ${hace(x.exito)}.` : ''}`)
+        : x.encendida && x.cuando ? h('p', { class: 'tenue' }, `${x.detalle ? x.detalle + ' ' : ''}Último uso: ${hace(x.cuando)}.`) : !x.encendida ? h('p', { class: 'tenue' }, x.falta ? `Se enciende en la hoja: ${x.falta}.` : 'Se enciende en la hoja, en Torre de control › Conectar.') : null),
+      x.encendida && x.id !== 'entrada' ? botonServidor('Probar', 'Probando…', 'probar', { cual: x.id }, r => r.hecho, 'chico', { 'aria-label': 'Probar ' + x.nombre }) : h('span', {}))))),
+    seccion('Direcciones de esta torre', null, h('div', { class: 'tarjetas' },
+      DIRECCION('Correo de la torre', e.correo, 'Reenvía aquí un correo o ponlo en copia. También sirve para lo que mande Power Automate.'),
+      DIRECCION('Enlace para quien patrocina', e.patrocinador, 'Solo deja ver el resumen, no cambiar nada.', true),
+      DIRECCION('Puerta para otras herramientas', e.entrada, 'Una app manda aquí un mensaje o una tabla. Lleva una clave: trátala como contraseña.', true))),
+    e.sueltas.length ? seccion('Tareas que están en tu herramienta y no en el plan', null, h('p', { class: 'tenue' }, 'La torre no las agrega sola. Si alguna cuenta, agrégala en «¿Vamos bien?».'), h('ul', { class: 'lista' }, e.sueltas.map(x => h('li', {}, h('span', { class: 'cuando' }, x.canal), h('div', {}, x.hito))))) : null,
+    seccion('Resumen de la semana', null, h('p', { class: 'tenue' }, 'Sale solo los lunes al equipo. Aquí lo puedes leer antes o mandarlo hoy. Los números los calcula la torre.'),
+      h('div', { class: 'fila' }, ['equipo', 'patrocinador'].map(para => boton(pidiendo('resumen' + para) ? 'Escribiendo…' : para === 'equipo' ? 'Ver el del equipo' : 'Ver el de quien patrocina', async () => { const r = await alServidor('resumen', { para }); if (r?.texto) { Enchufes.carta = { para, ...r }; pintar(); } }, 'chico', { disabled: !!Enchufes.ocupado }))),
+      Enchufes.carta ? h('div', { class: 'tarjeta' }, h('b', {}, Enchufes.carta.asunto), h('pre', { class: 'carta' }, Enchufes.carta.texto), h('div', { class: 'fila' }, botonServidor('Enviar ahora', 'Enviando…', 'resumen', { para: Enchufes.carta.para, enviar: true }, r => r.hecho, 'fuerte chico'), boton('Copiar', () => copiar(Enchufes.carta.texto), 'chico'), boton('Cerrar', () => { Enchufes.carta = null; pintar(); }, 'chico'))) : null),
+    seccion('Qué ha hecho la torre', null, e.bitacora.length ? h('ul', { class: 'lista' }, e.bitacora.map(b => h('li', {}, h('span', { class: 'cuando' }, hace(b.cuando)), h('div', {}, h('b', {}, b.fuente + '. '), h('span', { class: b.nivel === 'error' ? 'error' : '' }, b.que))))) : h('p', { class: 'tenue' }, 'Todavía nada.')),
+  ];
+};
+VISTAS.push(['conexiones', 'Conexiones']);
+
+// ---------- lo que llegó solo, en Mensajes
+const ESTADO_MENSAJE = { nuevo: ['no_aplica', 'Por leer'], leido: ['verde', 'Leído'], sin_nada: ['no_aplica', 'Nada que registrar'], detenido: ['ambar', 'Detenido'], error: ['rojo', 'No se pudo leer'], respuesta: ['ambar', 'Contesta una petición'] };
+const mensajeEntero = m => [h('p', { class: 'tenue' }, [m.canal, m.de, m.cuando && hace(m.cuando)].filter(Boolean).join(' · ')), h('pre', { class: 'carta' }, m.texto)];
+Object.assign(ENTORNO, {
+  verMensaje: p => { const m = d.mensajes[p.mensaje]; return m ? h('details', { class: 'original' }, h('summary', {}, 'Ver el mensaje completo'), mensajeEntero(m)) : null; },
+  llegan: {
+    intro: 'La torre lee sola lo que llega por correo y por las herramientas conectadas. Propone qué registrar y cita de dónde lo sacó. Tú decides qué entra.',
+    lista() {
+      const l = M.lista(d.mensajes).sort((a, b) => String(b.cuando).localeCompare(String(a.cuando))).slice(0, 15);
+      return seccion('Lo que llegó', [botonServidor('Leer ahora', 'Leyendo…', 'leerAhora', {}, r => r.hecho.at(-1) || 'Listo.')], l.length ? h('ul', { class: 'lista' }, l.map(m => {
+        const e = ESTADO_MENSAJE[m.estado] || ESTADO_MENSAJE.nuevo, pet = m.estado === 'respuesta' && d.peticiones[m.peticion];
+        return h('li', {}, marca(...e), h('div', {}, h('b', {}, m.asunto || String(m.texto).slice(0, 80)), h('p', { class: 'tenue' }, [m.canal, m.de, hace(m.cuando)].filter(Boolean).join(' · ')),
+          m.detalle ? h('p', { class: m.estado === 'error' ? 'error' : 'tenue' }, m.detalle) : null,
+          pet ? h('blockquote', {}, String(m.texto).slice(0, 300)) : null, h('details', { class: 'original' }, h('summary', {}, 'Ver completo'), h('pre', { class: 'carta' }, m.texto))),
+          pet?.estado === 'abierta' ? boton('Registrar la respuesta', () => responder(pet), 'chico fuerte')
+            : ['error', 'detenido', 'sin_nada', 'nuevo'].includes(m.estado) ? botonServidor(m.estado === 'detenido' ? 'Leer de todos modos' : 'Leer otra vez', 'Leyendo…', 'leerMensaje', { id: m.id }, r => r.hecho, 'chico', { 'aria-label': `Leer otra vez: ${m.asunto || 'mensaje'}` }) : h('span', {}));
+      })) : h('p', { class: 'tenue' }, 'Todavía no llega nada. En Conexiones está el correo de esta torre: reenvía uno para probar.'));
+    },
+  },
+});
+
+// ---------- tarjetas propias de esta versión
+TARJETAS.push({
+  vista: 'decidir', titulo: 'Mandar por correo lo que pides',
+  pintar(d, r, w, h) {
+    const ab = M.peticionesEn(d, w).filter(p => p.abierta); if (!ab.length) return null;
+    return h('ul', { class: 'lista' }, ab.map(p => h('li', {}, marca(p.enviada ? 'verde' : 'no_aplica', p.enviada ? `Enviada ${hace(p.enviada)}` : 'Sin enviar'), h('div', {}, h('b', {}, p.pido), h('p', { class: 'tenue' }, `Para ${p.a_quien}. Si contesta el correo, su respuesta llega a «Mensajes».`)),
+      boton(pidiendo('enviarPeticion' + p.id) ? 'Enviando…' : p.enviada ? 'Enviar otra vez' : 'Enviar', () => conNombre(() => alServidor('enviarPeticion', { id: p.id, quien: S.nombre }, r => r.hecho)), 'chico', { disabled: !!Enchufes.ocupado, 'aria-label': `Enviar ${p.id} por correo` }))));
+  },
+});
+const Pegado = { texto: '', tabla: null, plan: null, error: '' };
+const NOMBRE_TABLA = { entregas: 'entregas', riesgos: 'riesgos', mediciones: 'mediciones' };
+function mirarPegado() {
+  Pegado.tabla = Pegado.plan = null; Pegado.error = '';
+  const filas = Nucleo.leerTabla(Pegado.texto), t = Nucleo.reconocerTabla(filas);
+  if (!t) Pegado.error = filas.length < 2 ? 'Copia la tabla con sus títulos: hacen falta la primera fila y al menos un renglón.' : 'No se reconocen las columnas. Para entregas hace falta una columna Tarea o Entrega; para riesgos, una columna Riesgo; para mediciones, Indicador, Semana y Valor.';
+  else { Pegado.tabla = t; Pegado.plan = Nucleo.importar(d, t, w); }
+}
+async function guardarPegado() {
+  const { ordenes } = Nucleo.importar(d, Pegado.tabla, w), grupo = nuevoGrupo(), n = NOMBRE_TABLA[Pegado.tabla.tipo];
+  await Almacen.lote(async () => { for (const o of ordenes) await Almacen.guardar(o.col, o.id, o.obj, { quien: S.nombre, accion: `Pegó una tabla de ${n}`, origen: 'archivo', grupo }); });
+  Object.assign(Pegado, { texto: '', tabla: null, plan: null }); pintar();
+}
+TARJETAS.push({
+  vista: 'datos', titulo: 'Pegar una tabla de Excel',
+  pintar(d, r, w, h) {
+    const p = Pegado.plan, area = h('textarea', { id: 'pegar-tabla', rows: 6, 'aria-label': 'Tabla copiada de Excel', placeholder: 'Selecciona la tabla en Excel con sus títulos, copia y pega aquí.', oninput: e => { Pegado.texto = e.target.value; } }); area.value = Pegado.texto;
+    return h('div', {}, h('p', { class: 'tenue' }, 'Sirve para tu backlog, tu lista de riesgos o tus mediciones. Ves lo que va a entrar antes de guardar.'), area,
+      h('div', { class: 'fila' }, boton('Revisar la tabla', () => { mirarPegado(); pintar(); }, p ? '' : 'fuerte'), p && p.ordenes.length ? boton(`Guardar ${M.plural(p.ordenes.length, 'registro', 'registros')}`, () => conNombre(() => intentar(guardarPegado, 'Guardado. En el historial lo puedes deshacer.')), 'fuerte') : null),
+      Pegado.error ? h('p', { class: 'error', role: 'alert' }, Pegado.error) : null,
+      p ? h('div', {}, h('p', {}, h('b', {}, `Son ${NOMBRE_TABLA[Pegado.tabla.tipo]}. `), `Entran ${p.ordenes.filter(o => o.nuevo).length} nuevos y se actualizan ${p.ordenes.filter(o => !o.nuevo).length}.`),
+        p.dudas.length ? h('ul', { class: 'lista' }, p.dudas.map(x => h('li', {}, marca('ambar', 'Revisa'), h('div', {}, x)))) : null,
+        tabla([['Clave'], ['Qué entra'], ['']], p.ordenes.slice(0, 40).map(o => [o.id, o.obj.hito || o.obj.riesgo || (o.col === 'avance' ? `Avance de ${d.hitos[o.obj.hito]?.hito || o.obj.hito}: ${o.obj.avance}%` : `${o.obj.indicador}, semana ${o.obj.semana}: ${o.obj.valor}`), o.nuevo ? 'Nuevo' : 'Actualiza']), 'Lo que va a entrar')) : null);
+  },
+});

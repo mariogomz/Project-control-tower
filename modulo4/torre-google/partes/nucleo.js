@@ -21,9 +21,9 @@ const Nucleo = (() => {
     gasto: { id: T, semana: N, planeado: N, gastado: N },
     senales: { id: T, semana: N, refs: R, texto: T, fuente: T },
     cambios: { id: T, semana: N, solicitud: T, quien_pide: T, impacto_alcance: T, impacto_tiempo: T, impacto_costo: T, impacto_riesgo: T, impacto_valor: T, estado: T, decide: T, semana_decision: N, por_que: T, acta: T },
-    peticiones: { id: T, semana: N, pido: T, a_quien: T, opciones: T, recomendacion: T, para_cuando: N, refs: R, dato: J, estado: T, decision: T, respuesta: T, semana_cierre: N },
+    peticiones: { id: T, semana: N, pido: T, a_quien: T, opciones: T, recomendacion: T, para_cuando: N, refs: R, dato: J, estado: T, decision: T, respuesta: T, semana_cierre: N, enviada: T },
     propuestas: { id: T, estado: T, semana: N, tipo: T, objetivo: T, cita: T, motivo: T, pregunta: T, fuente: T, datos: J, mensaje: T, cuando: T, quien: T, por_que: T, cerrada: T, grupo: T },
-    mensajes: { id: T, cuando: T, canal: T, de: T, asunto: T, texto: T, semana: N, estado: T, propuestas: N, detalle: T, intentos: N },
+    mensajes: { id: T, cuando: T, canal: T, de: T, asunto: T, texto: T, semana: N, estado: T, propuestas: N, detalle: T, intentos: N, peticion: T },
     avisos: { id: T, clave: T, sev: T, titulo: T, semana: N, cuando: T, estado: T, por: T },
     historial: { id: T, cuando: T, quien: T, accion: T, origen: T, coleccion: T, objetivo: T, grupo: T, antes: J, despues: J },
   };

@@ -61,7 +61,7 @@ const OPERACIONES_ = {
   guardar(p) {
     const ops = Array.isArray(p.ops) ? p.ops : [];
     if (!ops.length || ops.length > 400) throw new Error('No hay nada que guardar, o son demasiados cambios juntos.');
-    for (const o of ops) if (!Nucleo.COLS.includes(o.col) || o.col === 'historial' || !['guardar', 'crear', 'borrar'].includes(o.tipo)) throw new Error(`No se puede guardar en «${o.col}».`);
+    for (const o of ops) if (!Nucleo.COLS.includes(o.col) || ['historial', 'avisos', 'mensajes'].includes(o.col) || !['guardar', 'crear', 'borrar'].includes(o.tipo)) throw new Error(`No se puede guardar en «${o.col}».`);
     const r = guardar_(ops.map(o => ({ tipo: o.tipo, col: o.col, id: o.id, obj: o.obj, version: o.version, quien: String(o.quien || 'Alguien').slice(0, 60), accion: String(o.accion || '').slice(0, 300), origen: o.origen === 'ia' ? 'ia' : 'persona', grupo: o.grupo, callado: false })));
     return { ...r, revision: prop_('REVISION') };
   },
