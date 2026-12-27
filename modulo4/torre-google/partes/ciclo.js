@@ -1,6 +1,7 @@
 // Lo que la torre hace sola: leer lo que llega, proponer, avisar, pedir datos y resumir la semana.
 const DE_DIA = [7, 21];                       // fuera de este horario no manda nada; lo guarda para la mañana
 const POR_VUELTA = 5;                         // mensajes que lee la IA en cada vuelta
+const IA_MAXIMO = 150000;                     // Google corta cada vuelta a los 6 minutos: la IA no puede gastarlos todos esperando
 const ahora_ = () => new Date().toISOString();
 const correosDe_ = t => [...new Set(String(t || '').split(/[,;\s]+/).map(x => x.trim()).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)))];
 const cuenta_ = () => prop_('CUENTA') || Session.getEffectiveUser().getEmail();
@@ -10,7 +11,7 @@ const enlace_ = clave => prop_('URL') ? `${prop_('URL')}?k=${prop_(clave || 'CLA
 // ---------- salidas a internet
 function viaje_(p) {
   const { 'Content-Type': tipo, ...cabeceras } = p.cabeceras || {};
-  const r = UrlFetchApp.fetch(p.url, { method: p.metodo || 'get', headers: cabeceras, contentType: tipo || 'application/json', ...(p.cuerpo ? { payload: p.cuerpo } : {}), muteHttpExceptions: true });
+  const r = UrlFetchApp.fetch(p.url, { method: p.metodo || 'get', headers: cabeceras, contentType: tipo || 'application/json', ...(p.cuerpo ? { payload: p.cuerpo } : {}), muteHttpExceptions: true, timeoutSeconds: p.espera || 30 });
   return { estado: r.getResponseCode(), cuerpo: r.getContentText() };
 }
 function buscarModelos_(llave) {
@@ -27,8 +28,18 @@ function ia_(texto, { json = true } = {}) {
   for (let vuelta = 0; vuelta < 2; vuelta++) {
     if (!modelos.length) { modelos = buscarModelos_(llave); ponerProp_('MODELOS', modelos.join(',')); }
     for (const modelo of modelos) {
-      try { const r = viaje_(Nucleo.pedirIA({ modelo, texto, llave, json })), t = Nucleo.leerIA(r.estado, r.cuerpo); salud_('ia', true, `Contestó ${modelo}`, true); return t; }
+      if ((MEM.iaMs || 0) > IA_MAXIMO) throw Object.assign(new Error('La IA tarda demasiado ahora. La torre vuelve a intentar sola en la siguiente vuelta.'), { ia: true, reintentar: true, limite: true });
+      const antes = Date.now();
+      try {
+        let r; try { r = viaje_({ ...Nucleo.pedirIA({ modelo, texto, llave, json }), espera: 40 }); }
+        catch (e) { throw Object.assign(new Error('La IA no contestó a tiempo. La torre vuelve a intentar sola.'), { ia: true, reintentar: true, limite: true }); }
+        const t = Nucleo.leerIA(r.estado, r.cuerpo); salud_('ia', true, `Contestó ${modelo}`, true);
+        // el que contestó queda primero: así un modelo saturado no hace esperar en cada mensaje
+        if (modelo !== modelos[0]) ponerProp_('MODELOS', [modelo, ...modelos.filter(x => x !== modelo)].join(','));
+        return t;
+      }
       catch (e) { ultimo = e; if (!e.ia || !e.reintentar) { salud_('ia', false, e.message); throw e; } }
+      finally { MEM.iaMs = (MEM.iaMs || 0) + Date.now() - antes; }
     }
     if (!ultimo.modelo) break;
     modelos = [];                                  // el modelo desapareció: se vuelve a preguntar cuáles hay
@@ -97,7 +108,7 @@ function recogerSlack_() {
   if (m.length) ponerProp_('SLACK_DESDE', m[m.length - 1].externo);
   return llegaron_(n);
 }
-const fuentesDeExtras_ = () => { try { return typeof fuentesPropias_ === 'function' ? fuentesPropias_() || [] : []; } catch (e) { salud_('extras', false, `Extras.gs falló: ${e.message}`); return []; } };
+const fuentesDeExtras_ = () => { try { return typeof fuentesPropias_ === 'function' ? fuentesPropias_() || [] : []; } catch (e) { salud_('extras', false, `Fuentes.gs falló: ${e.message}`); return []; } };
 
 // ---------- tablas de trabajo: Jira, otra hoja de Google o una tabla que manda Power Automate
 function leerJira_() {

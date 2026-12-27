@@ -17,6 +17,10 @@ let t = menu('menuPreparar'); ok(/Lista/.test(t), 'preparar', t); ok(m.e.relojes
 t = menu('menuPreparar'); ok(m.e.relojes.length === 3, 'preparar dos veces no duplica relojes'); const clave1 = k();
 t = menu('menuLlave', 'llave-mala-123'); ok(/No se pudo|no funciona/.test(t + JSON.stringify(m.dichos)), 'llave mala se dice', m.dichos); ok(!m.e.props.LLAVE_IA, 'llave mala no se guarda');
 t = menu('menuLlave', 'llave-de-practica-1'); ok(m.e.props.LLAVE_IA && /gemini-3\.8-flash/.test(m.e.props.MODELOS), 'llave buena', [t, m.e.props.MODELOS]);
+{ // el mejor modelo se cuelga: contesta el de respaldo, y ese queda primero
+  const real = m.red, primero = m.e.props.MODELOS.split(',')[0]; m.red = (u, p) => p.payload && JSON.parse(p.payload).model === primero ? { falla: 'Timeout: ' + u } : real(u, p);
+  const antes = m.e.props.MODELOS; const r = m.correr('ia_', ['Responde solo con este JSON: {"ok":true}'], { origen: 'web', version: 'dev' });
+  ok(typeof r === 'string' && m.e.props.MODELOS.split(',')[0] !== primero, 'modelo colgado: usa el de respaldo y lo recuerda', [r, m.e.props.MODELOS]); m.red = real; m.e.props.MODELOS = antes; }
 t = menu('menuAvisar', 'ana@ejemplo.mx, beto@ejemplo.mx'); ok(/ana@/.test(m.e.props.AVISAR_A), 'avisar', [t, m.e.props.AVISAR_A]);
 m.implementar();
 t = menu('menuEnlaces', m.url()); ok(t.includes(k()), 'enlaces', t.slice(0, 300));

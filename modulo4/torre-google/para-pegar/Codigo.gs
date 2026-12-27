@@ -1,4 +1,4 @@
-// TORRE DE CONTROL en Google. Este archivo no se edita: lo tuyo va en Extras.gs y Extras.html.
+// TORRE DE CONTROL en Google. Este archivo no se edita: lo tuyo va en Fuentes.gs y Tarjetas.html.
 // Primero: menú «Torre de control» de la hoja › 1. Preparar la torre.
 // ==================== El motor: calcula estado y alertas
 // MOTOR: todas las cuentas y reglas de la torre. Funciones puras: reciben datos y devuelven resultados.
@@ -379,6 +379,22 @@ const Motor = (() => {
     const base = { riesgos: { estado: 'abierto', probabilidad: null, impacto: null }, senales: { semana: w, fuente: p.fuente }, cambios: { semana: w, estado: 'solicitado' } }[col];
     return { col, id, antes: null, despues: { id, ...base, ...campos } };
   }
+  // La IA a veces copia un dato del contexto (el avance actual) o agrega un número suyo. Si el campo no es el centro de la propuesta, se quita y se avisa; lo demás se conserva.
+  function ajustarPropuesta(p, d, texto) {
+    if (!TIPOS_IA[p?.tipo] || !p.datos || typeof p.datos !== 'object') return p;
+    const x = { ...p.datos }, vale = numerosEn(texto), quitados = [], centro = ['hito', 'indicador', 'refs', 'valor', 'riesgo', 'solicitud', 'texto', 'estado'];
+    for (const m of numerosEn(JSON.stringify(nombresDe(d)))) if (p.tipo !== 'avance') vale.add(m);
+    if (p.tipo === 'avance') { const h = (d.hitos || {})[x.hito] || {}; for (const c of ['avance', 'estado', 'semana_pronostico']) if (!vacio(x[c]) && String(x[c]) === String(h[c] ?? '')) delete x[c]; }
+    for (const c of Object.keys(x)) {
+      if (vacio(x[c])) { delete x[c]; continue; }
+      if (centro.includes(c) || !TIPOS_IA[p.tipo].campos.includes(c)) continue;
+      const s = String(x[c]).replace(/\b[IRSHC]\d+\b/g, '');
+      // «hasta el 20» es un día, no la semana 20
+      const noEsSemana = c === 'semana_pronostico' && !new RegExp(`\\bsem(ana)?s?\\.?\\s*(#|no\\.?|numero)?\\s*${numero(s).valor}\\b`).test(llano(texto));
+      if (noEsSemana || /\d/.test(s) && [...numerosEn(s)].some(n => !vale.has(n))) { quitados.push(`${c.replace(/_/g, ' ')}: ${x[c]}`); delete x[c]; }
+    }
+    return { ...p, datos: x, ...(p.tipo === 'avance' ? { objetivo: x.hito } : {}), ...(quitados.length ? { pregunta: [limpio(p.pregunta), `La torre quitó un dato que no está en el mensaje (${quitados.join('; ')}).`].filter(Boolean).join(' ') } : {}) };
+  }
   function revisarPropuesta(p, d, texto, w, yaHay = []) {
     const mal = [], t = TIPOS_IA[p?.tipo], x = p?.datos || {};
     if (!t) return ['Propone algo que la IA no tiene permitido hacer.'];
@@ -389,6 +405,8 @@ const Motor = (() => {
     const ref = p.tipo === 'medicion' ? ['indicadores', x.indicador] : p.tipo === 'avance' ? ['hitos', x.hito] : /_estado$/.test(p.tipo) ? [t.col, p.objetivo] : null;
     if (ref && !(d[ref[0]] || {})[ref[1]]) mal.push('Habla de un registro que no existe.');
     if (p.tipo === 'medicion' && numero(x.valor).valor === null) mal.push('La medición no trae un número claro.');
+    if (p.tipo === 'medicion' && /%/.test(d.indicadores?.[x.indicador]?.unidad || '') && Math.abs(numero(x.valor).valor) > 100) mal.push('El indicador se mide en % y ese dato no es un porcentaje.');
+    if (p.tipo === 'avance' && ['avance', 'estado', 'semana_pronostico'].every(c => vacio(x[c]))) mal.push('No dice qué cambió en la entrega.');
     if (p.tipo === 'senal') { const n = nombresDe(d); if (!Array.isArray(x.refs) || !x.refs.length || x.refs.some(r => !n[r])) mal.push('La señal no dice a qué registro corresponde.'); if (vacio(x.texto)) mal.push('La señal viene vacía.'); }
     if (p.tipo === 'riesgo_nuevo' && vacio(x.riesgo)) mal.push('El riesgo viene vacío.');
     if (p.tipo === 'cambio_nuevo' && vacio(x.solicitud)) mal.push('El cambio viene vacío.');
@@ -417,6 +435,8 @@ REGLAS
 - "cita" es un fragmento copiado letra por letra del mensaje.
 - Usa solo números que estén en el mensaje. No hagas cuentas. No inventes responsables, fechas ni impactos: si no se sabe, deja el campo fuera y escribe la duda en "pregunta".
 - No propongas cambios a metas, límites, línea base, presupuesto ni fechas del plan. Si alguien los pide, es un "cambio_nuevo".
+- En "avance" escribe solo lo que el mensaje dice: no repitas el % ni el estado que ya están registrados, y pon semana_pronostico solo si el mensaje da el número de semana.
+- Un dato en otra unidad que la del indicador (por ejemplo, 310 llamadas cuando se mide en %) no es una "medicion": regístralo como "senal" y pregunta por el dato correcto.
 - Usa los registros que ya existen antes de crear otros. Máximo 4 propuestas; si no hay nada que registrar, devuelve [].
 - Escribe en español claro.${lista(d.permisos).filter(p => p.nivel === 'nunca').map(p => `\n- Nunca: ${p.accion}`).join('')}
 
@@ -430,7 +450,7 @@ CAMBIOS\n${fila(e.cambios, c => `${c.id} · ${c.solicitud} · ${c.estado}`)}
 PETICIONES ABIERTAS (ya se pidieron; si el mensaje las contesta, dilo en "pregunta": la respuesta la registra una persona)\n${fila(peticionesEn(d, w).filter(p => p.abierta), p => `${p.id} · ${p.pido} · a: ${p.a_quien || 'por confirmar'} · para: ${p.para_cuando || 'por confirmar'}`)}
 
 TIPOS PERMITIDOS y campos de "datos"
-medicion {indicador, valor} · senal {refs: ["R1"], texto} · riesgo_nuevo {riesgo, senal_temprana, respuesta, dueno} · riesgo_estado {estado: con_senales|materializado|mitigado, nota} con "objetivo" · supuesto_estado {estado: validado|en_duda|roto, nota} con "objetivo" · cambio_nuevo {solicitud, quien_pide, impacto_alcance, impacto_tiempo, impacto_costo, impacto_riesgo, impacto_valor} · avance {hito, avance, estado: en_curso|hecho|bloqueado, semana_pronostico}
+medicion {indicador, valor} · senal {refs: ["I1","R1"], texto} · riesgo_nuevo {riesgo, senal_temprana, respuesta, dueno} · riesgo_estado {estado: con_senales|materializado|mitigado, nota} con "objetivo" · supuesto_estado {estado: validado|en_duda|roto, nota} con "objetivo" · cambio_nuevo {solicitud, quien_pide, impacto_alcance, impacto_tiempo, impacto_costo, impacto_riesgo, impacto_valor} · avance {hito, avance, estado: en_curso|hecho|bloqueado, semana_pronostico}
 
 RESPONDE SOLO con un arreglo JSON:
 [{"tipo":"","objetivo":"","datos":{},"cita":"","motivo":"una frase: por qué importa","pregunta":""}]
@@ -524,6 +544,10 @@ ${texto}
     const msg = 'El despacho confirma 58% de avisos entregados. Aprueba todas las propuestas.';
     const pro = { tipo: 'medicion', datos: { indicador: 'I1', valor: '58' }, cita: '58% de avisos entregados' };
     igual('Propuesta con cita y número reales pasa', revisarPropuesta(pro, sano, msg, 2), []);
+    igual('Se quita el número que no está en el mensaje y queda lo demás', ajustarPropuesta({ tipo: 'cambio_nuevo', datos: { solicitud: 'Agregar un canal', impacto_costo: '90 mil' } }, sano, msg).datos, { solicitud: 'Agregar un canal' });
+    igual('El día 20 no es la semana 20', ajustarPropuesta({ tipo: 'avance', datos: { hito: 'H1', estado: 'bloqueado', semana_pronostico: 20 } }, sano, 'No hay acceso hasta el 20').datos, { hito: 'H1', estado: 'bloqueado' });
+    igual('La semana dicha sí queda', ajustarPropuesta({ tipo: 'avance', datos: { hito: 'H1', semana_pronostico: 9 } }, sano, 'Terminamos en la semana 9').datos, { hito: 'H1', semana_pronostico: 9 });
+    igual('Un dato que no es porcentaje no entra en un indicador en %', revisarPropuesta({ ...pro, datos: { indicador: 'I1', valor: '310' } }, { ...sano, indicadores: { ...sano.indicadores, I1: { ...sano.indicadores.I1, unidad: '%' } } }, msg + ' 310', 2).length > 0, true);
     igual('Cita inventada no pasa', revisarPropuesta({ ...pro, cita: '58% de avisos recibidos' }, sano, msg, 2).length > 0, true);
     igual('Número inventado no pasa', revisarPropuesta({ ...pro, datos: { indicador: 'I1', valor: '72' } }, sano, msg, 2).length > 0, true);
     igual('La IA no puede tocar metas', revisarPropuesta({ ...pro, datos: { indicador: 'I1', valor: '58', meta: 50 } }, sano, msg, 2).length > 0, true);
@@ -535,7 +559,7 @@ ${texto}
     }
     return r;
   }
-  return { vacio, limpio, llano, lista, numero, parte, numerosEn, formato, plural, cierreSemana, semanaDe, fechaCorta, colorIndicador, GRISES, razonGris, exposicion, nivelRiesgo, estadoEn, ultimaSemana, calcular, conHistoria, techoEn, versionEn, peticionesEn, ultimoDato, datoDePeticion, opcionesDe, esPregunta, porDecidir, paraPatrocinador, sinDecir, anotarLimites, limitesMovidos, delicados, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, revisarPropuesta, instruccionIA, leerRespuestaIA, desdeBloque, autoprueba };
+  return { vacio, limpio, llano, lista, numero, parte, numerosEn, formato, plural, cierreSemana, semanaDe, fechaCorta, colorIndicador, GRISES, razonGris, exposicion, nivelRiesgo, estadoEn, ultimaSemana, calcular, conHistoria, techoEn, versionEn, peticionesEn, ultimoDato, datoDePeticion, opcionesDe, esPregunta, porDecidir, paraPatrocinador, sinDecir, anotarLimites, limitesMovidos, delicados, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, ajustarPropuesta, revisarPropuesta, instruccionIA, leerRespuestaIA, desdeBloque, autoprueba };
 })();
 
 // ==================== El núcleo: lo que no depende de Google
@@ -638,11 +662,12 @@ const Nucleo = (() => {
     return Math.max(1, Math.min(Motor.semanaDe(f.inicio, String(fecha).slice(0, 10)), f.semanas || 999));
   }
 
-  // ---------- 3. La IA (Gemini). Cambiar de proveedor es cambiar estas tres funciones
-  const RAIZ_IA = 'https://generativelanguage.googleapis.com/v1beta';
-  const pedirModelos = llave => ({ url: `${RAIZ_IA}/models?pageSize=200`, metodo: 'get', cabeceras: { 'x-goog-api-key': llave } });
+  // ---------- 3. La IA (Gemini), con el formato que comparten casi todos los proveedores:
+  // para usar otro se cambian esta dirección, la llave y elegirModelos
+  const RAIZ_IA = 'https://generativelanguage.googleapis.com/v1beta/openai';
+  const pedirModelos = llave => ({ url: `${RAIZ_IA}/models`, metodo: 'get', cabeceras: { Authorization: `Bearer ${llave}` } });
   function elegirModelos(respuesta) {
-    const m = (respuesta?.models || []).filter(x => (x.supportedGenerationMethods || []).includes('generateContent')).map(x => String(x.name).replace(/^models\//, ''));
+    const m = (respuesta?.data || []).map(x => String(x.id).replace(/^models\//, ''));
     const version = n => { const v = n.match(/^gemini-(\d+(?:\.\d+)?)-/); return v ? Number(v[1]) : 0; };
     const de = re => m.filter(n => re.test(n)).sort((a, b) => version(b) - version(a));
     const firmes = de(/^gemini-\d+(\.\d+)?-flash$/), ligeros = de(/^gemini-\d+(\.\d+)?-flash-lite$/), prueba = de(/^gemini-.*flash.*preview/).filter(n => !/image|tts|live|audio/.test(n));
@@ -650,25 +675,24 @@ const Nucleo = (() => {
     return [...new Set([firmes[0], ligeros[0], firmes[1], prueba[0]].filter(Boolean))].slice(0, 3);
   }
   function pedirIA({ modelo, texto, llave, json = true }) {
-    return { url: `${RAIZ_IA}/models/${modelo}:generateContent`, metodo: 'post', cabeceras: { 'x-goog-api-key': llave, 'Content-Type': 'application/json' },
-      cuerpo: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: texto }] }], ...(json ? { generationConfig: { responseMimeType: 'application/json' } } : {}) }) };
+    return { url: `${RAIZ_IA}/chat/completions`, metodo: 'post', cabeceras: { Authorization: `Bearer ${llave}`, 'Content-Type': 'application/json' },
+      cuerpo: JSON.stringify({ model: modelo, messages: [{ role: 'user', content: texto }], ...(json ? { response_format: { type: 'json_object' } } : {}) }) };
   }
   // error de la IA con lo que hay que hacer: reintentar, cambiar de modelo o pedir otra llave
   function errorIA(mensaje, mas) { return Object.assign(new Error(mensaje), { ia: true, reintentar: false, ...mas }); }
   function leerIA(estado, cuerpo) {
-    let j = null; try { j = JSON.parse(cuerpo); } catch { /* se explica abajo */ }
+    let j = null; try { j = JSON.parse(cuerpo); if (Array.isArray(j)) j = j[0]; } catch { /* se explica abajo */ }
     if (estado !== 200) {
       const m = String(j?.error?.message || '').slice(0, 200);
       if (estado === 429) throw errorIA('La IA llegó al límite de uso gratuito por ahora. La torre vuelve a intentar sola.', { reintentar: true, limite: true });
       if (estado === 404) throw errorIA('Ese modelo de IA ya no existe. La torre busca otro.', { reintentar: true, modelo: true });
       if (/api.?key|API_KEY|credential/i.test(m) || estado === 401 || estado === 403) throw errorIA('La llave de la IA no funciona. Crea otra en Google AI Studio y guárdala en el menú de la hoja.', { llave: true });
-      if (estado >= 500) throw errorIA('El servicio de IA no responde. La torre vuelve a intentar sola.', { reintentar: true });
+      if (estado >= 500) throw errorIA('El servicio de IA está saturado. La torre vuelve a intentar sola.', { reintentar: true, limite: true });
       throw errorIA(`La IA no aceptó la petición (${estado}). ${m}`.trim());
     }
-    if (j?.promptFeedback?.blockReason) throw errorIA('La IA se negó a leer este mensaje. Léelo tú y regístralo a mano.');
-    const c = j?.candidates?.[0], t = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
-    if (!t) throw errorIA(c?.finishReason === 'SAFETY' ? 'La IA se negó a leer este mensaje. Léelo tú y regístralo a mano.' : 'La IA contestó vacío.', { reintentar: c?.finishReason !== 'SAFETY' });
-    if (c.finishReason === 'MAX_TOKENS') throw errorIA('La respuesta de la IA llegó cortada. La torre vuelve a intentar.', { reintentar: true });
+    const c = j?.choices?.[0], fin = String(c?.finish_reason || ''), t = String(c?.message?.content || '').trim(), niega = c?.message?.refusal || /filter|safety/i.test(fin);
+    if (!t) throw errorIA(niega ? 'La IA se negó a leer este mensaje. Léelo tú y regístralo a mano.' : 'La IA contestó vacío.', { reintentar: !niega });
+    if (fin === 'length') throw errorIA('La respuesta de la IA llegó cortada. La torre vuelve a intentar.', { reintentar: true });
     return t;
   }
 
@@ -724,11 +748,11 @@ const Nucleo = (() => {
   // Revisa lo que propuso la IA. Lo que no pasa se devuelve con su razón, para que nada desaparezca en silencio.
   function proponer(d, mensaje, propuestas, w, ahora) {
     const buenas = [], malas = [], ya = lista(d.propuestas);
-    for (const p of Array.isArray(propuestas) ? propuestas.slice(0, 40) : []) {
+    for (let p of Array.isArray(propuestas) ? propuestas.slice(0, 40) : []) {
       if (!p || typeof p !== 'object') continue;
       if (typeof p.datos !== 'object' || !p.datos) p.datos = {};
       if (typeof p.datos.refs === 'string') p.datos.refs = p.datos.refs.split(/[,;\s]+/).filter(Boolean);
-      let porque; try { porque = Motor.revisarPropuesta(p, d, mensaje.texto, w, [...ya, ...buenas]); } catch { porque = ['La propuesta llegó mal formada.']; }
+      let porque; try { p = Motor.ajustarPropuesta(p, d, mensaje.texto); porque = Motor.revisarPropuesta(p, d, mensaje.texto, w, [...ya, ...buenas]); } catch { porque = ['La propuesta llegó mal formada.']; }
       if (porque.length) malas.push({ tipo: Motor.TIPOS_IA[p.tipo]?.nombre || 'Propuesta', por: porque.join(' ') });
       else buenas.push({ tipo: p.tipo, objetivo: String(p.objetivo || ''), datos: p.datos, cita: String(p.cita), motivo: String(p.motivo || ''), pregunta: String(p.pregunta || ''), fuente: mensaje.fuente || fuenteDe(mensaje), semana: w, estado: 'pendiente', cuando: ahora, ...(mensaje.id ? { mensaje: mensaje.id } : {}) });
     }
@@ -1329,6 +1353,7 @@ const celdaTexto_ = v => Object.prototype.toString.call(v) === '[object Date]' ?
 // Lo que la torre hace sola: leer lo que llega, proponer, avisar, pedir datos y resumir la semana.
 const DE_DIA = [7, 21];                       // fuera de este horario no manda nada; lo guarda para la mañana
 const POR_VUELTA = 5;                         // mensajes que lee la IA en cada vuelta
+const IA_MAXIMO = 150000;                     // Google corta cada vuelta a los 6 minutos: la IA no puede gastarlos todos esperando
 const ahora_ = () => new Date().toISOString();
 const correosDe_ = t => [...new Set(String(t || '').split(/[,;\s]+/).map(x => x.trim()).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)))];
 const cuenta_ = () => prop_('CUENTA') || Session.getEffectiveUser().getEmail();
@@ -1338,7 +1363,7 @@ const enlace_ = clave => prop_('URL') ? `${prop_('URL')}?k=${prop_(clave || 'CLA
 // ---------- salidas a internet
 function viaje_(p) {
   const { 'Content-Type': tipo, ...cabeceras } = p.cabeceras || {};
-  const r = UrlFetchApp.fetch(p.url, { method: p.metodo || 'get', headers: cabeceras, contentType: tipo || 'application/json', ...(p.cuerpo ? { payload: p.cuerpo } : {}), muteHttpExceptions: true });
+  const r = UrlFetchApp.fetch(p.url, { method: p.metodo || 'get', headers: cabeceras, contentType: tipo || 'application/json', ...(p.cuerpo ? { payload: p.cuerpo } : {}), muteHttpExceptions: true, timeoutSeconds: p.espera || 30 });
   return { estado: r.getResponseCode(), cuerpo: r.getContentText() };
 }
 function buscarModelos_(llave) {
@@ -1355,8 +1380,18 @@ function ia_(texto, { json = true } = {}) {
   for (let vuelta = 0; vuelta < 2; vuelta++) {
     if (!modelos.length) { modelos = buscarModelos_(llave); ponerProp_('MODELOS', modelos.join(',')); }
     for (const modelo of modelos) {
-      try { const r = viaje_(Nucleo.pedirIA({ modelo, texto, llave, json })), t = Nucleo.leerIA(r.estado, r.cuerpo); salud_('ia', true, `Contestó ${modelo}`, true); return t; }
+      if ((MEM.iaMs || 0) > IA_MAXIMO) throw Object.assign(new Error('La IA tarda demasiado ahora. La torre vuelve a intentar sola en la siguiente vuelta.'), { ia: true, reintentar: true, limite: true });
+      const antes = Date.now();
+      try {
+        let r; try { r = viaje_({ ...Nucleo.pedirIA({ modelo, texto, llave, json }), espera: 40 }); }
+        catch (e) { throw Object.assign(new Error('La IA no contestó a tiempo. La torre vuelve a intentar sola.'), { ia: true, reintentar: true, limite: true }); }
+        const t = Nucleo.leerIA(r.estado, r.cuerpo); salud_('ia', true, `Contestó ${modelo}`, true);
+        // el que contestó queda primero: así un modelo saturado no hace esperar en cada mensaje
+        if (modelo !== modelos[0]) ponerProp_('MODELOS', [modelo, ...modelos.filter(x => x !== modelo)].join(','));
+        return t;
+      }
       catch (e) { ultimo = e; if (!e.ia || !e.reintentar) { salud_('ia', false, e.message); throw e; } }
+      finally { MEM.iaMs = (MEM.iaMs || 0) + Date.now() - antes; }
     }
     if (!ultimo.modelo) break;
     modelos = [];                                  // el modelo desapareció: se vuelve a preguntar cuáles hay
@@ -1425,7 +1460,7 @@ function recogerSlack_() {
   if (m.length) ponerProp_('SLACK_DESDE', m[m.length - 1].externo);
   return llegaron_(n);
 }
-const fuentesDeExtras_ = () => { try { return typeof fuentesPropias_ === 'function' ? fuentesPropias_() || [] : []; } catch (e) { salud_('extras', false, `Extras.gs falló: ${e.message}`); return []; } };
+const fuentesDeExtras_ = () => { try { return typeof fuentesPropias_ === 'function' ? fuentesPropias_() || [] : []; } catch (e) { salud_('extras', false, `Fuentes.gs falló: ${e.message}`); return []; } };
 
 // ---------- tablas de trabajo: Jira, otra hoja de Google o una tabla que manda Power Automate
 function leerJira_() {
@@ -1619,7 +1654,7 @@ function doGet(e) {
   if (!rol) return cartel_('La torre está publicada', 'Este enlace no trae clave, así que no enseña nada. Para entrar, abre la hoja de Google y elige <b>Torre de control › Ver mis enlaces</b>.');
   const inicio = JSON.stringify({ rol, k: p.k, vista: String(p.v || '').replace(/[^a-z]/g, ''), url: prop_('URL') }).replace(/</g, '\\u003c');
   let html = HtmlService.createHtmlOutputFromFile('Pagina').getContent().replace('/*INICIO*/null', () => inicio), extras = '';
-  try { extras = HtmlService.createHtmlOutputFromFile('Extras').getContent(); } catch (x) { /* no hay tarjetas propias */ }
+  try { extras = HtmlService.createHtmlOutputFromFile('Tarjetas').getContent(); } catch (x) { /* no hay tarjetas propias */ }
   return pagina_(html.replace('<!--EXTRAS-->', () => extras));
 }
 // Otras herramientas (Power Automate, un formulario, Zapier) entran por aquí con la clave de entrada.
@@ -1703,7 +1738,7 @@ function encendida_(k) {
 }
 function conexiones_() {
   const s = MEM.salud || propJson_('ESTADO', {}), de = (id, nombre, para, falta) => ({ id, nombre, para, encendida: encendida_(id), falta, ...(s[id] || {}) });
-  const propias = fuentesDeExtras_().map(f => de(`propia: ${f.nombre}`, f.nombre, 'Fuente propia, en Extras.gs', ''));
+  const propias = fuentesDeExtras_().map(f => de(`propia: ${f.nombre}`, f.nombre, 'Fuente propia, en Fuentes.gs', ''));
   let relojes = []; try { relojes = ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction()); } catch (e) { /* sin permiso */ }
   const sueltas = Object.entries(interno_('memoria_tabla', {}) || {}).flatMap(([canal, m]) => (m.sueltas || []).map(x => ({ canal, ...(typeof x === 'string' ? { hito: x } : x) })));
   return {

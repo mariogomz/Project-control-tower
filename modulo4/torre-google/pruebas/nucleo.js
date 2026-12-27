@@ -41,13 +41,13 @@ con('respuesta directa', () => {
   es('si contesta otra cosa, la lee la IA', z === null || !z.propuestas.length, true);
 });
 con('IA', () => {
-  const g = (t, mas) => JSON.stringify({ candidates: [{ content: { parts: [{ text: t }] }, finishReason: 'STOP', ...mas }] });
+  const g = (t, mas) => JSON.stringify({ choices: [{ message: { content: t }, finish_reason: 'stop', ...mas }] });
   es('lee la respuesta', N.leerIA(200, g('[1]')), '[1]');
   const e = (s, c) => { try { N.leerIA(s, c); return 'nada'; } catch (x) { return x; } };
   si('sin cuota se reintenta', e(429, '{"error":{"message":"quota"}}').limite === true); si('ocupado se reintenta', e(503, '{}').reintentar === true);
-  si('modelo que no existe', e(404, '{}').modelo === true); si('llave mala', e(400, '{"error":{"message":"API key not valid. Please pass a valid API key."}}').llave === true); si('cortada', e(200, g('[{', { finishReason: 'MAX_TOKENS' })) instanceof Error); si('bloqueada', e(200, '{"promptFeedback":{"blockReason":"SAFETY"}}') instanceof Error); si('no es JSON', e(502, '<html>') instanceof Error);
-  const ms = N.elegirModelos({ models: ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-embedding'].map(n => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) }); es('prefiere el flash estable más nuevo', ms[0], 'gemini-3.8-flash'); si('y guarda repuestos', ms.length > 1, ms.join());
-  const p = N.pedirIA({ modelo: 'm', texto: 'hola', llave: 'k' }); si('la llave va en la cabecera, no en la dirección', !p.url.includes('k=') && p.cabeceras['x-goog-api-key'] === 'k'); si('el cuerpo es JSON', JSON.parse(p.cuerpo).contents);
+  si('modelo que no existe', e(404, '{}').modelo === true); si('llave mala', e(400, '{"error":{"message":"API key not valid. Please pass a valid API key."}}').llave === true); si('cortada', e(200, g('[{', { finish_reason: 'length' })) instanceof Error); si('bloqueada', e(200, '{"choices":[{"message":{"content":""},"finish_reason":"content_filter"}]}') instanceof Error); si('no es JSON', e(502, '<html>') instanceof Error);
+  const ms = N.elegirModelos({ data: ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-embedding'].map(n => ({ id: 'models/' + n })) }); es('prefiere el flash estable más nuevo', ms[0], 'gemini-3.8-flash'); si('y guarda repuestos', ms.length > 1, ms.join());
+  const p = N.pedirIA({ modelo: 'm', texto: 'hola', llave: 'k' }); si('la llave va en la cabecera, no en la dirección', !p.url.includes('k=') && p.cabeceras.Authorization === 'Bearer k'); si('el cuerpo es JSON', JSON.parse(p.cuerpo).messages);
 });
 con('tablas', () => {
   const t = N.leerTabla('Ítem\tValor\tEsfuerzo\tMoSCoW\tDueño\tCriterio de hecho\tEstado\tSemana\n"Mapa de\nprocesos"\t5\t2\tDebe\tJulia\tFirmado\tTerminado\t3\nPiloto\t4\t3\tDebería\tTomás\t30 casos\tEn proceso\t6');

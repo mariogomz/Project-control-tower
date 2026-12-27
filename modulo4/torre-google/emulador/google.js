@@ -10,7 +10,7 @@ const hechos = new Map(), compilar = (n, t) => { const k = n + '\n' + t; if (!he
 class Mundo {
   constructor({ archivos = {}, cuenta = 'torre.practica@gmail.com', zona = 'America/Mexico_City', ahora = Date.now(), red = null } = {}) {
     this.e = { archivos: { ...archivos }, versiones: [], cuenta, zona, ahora, props: {}, libros: {}, activo: 'libro1', hilos: [], enviados: [], relojes: [], bitacora: [], n: 1, cuota: 100 };
-    this.red = red; this.libro('libro1', 'Torre de control', ['Hoja 1']); this.cuentaDe = { llamadas: 0 };
+    this.semilla = cuenta; this.red = red; this.libro('libro1', 'Torre de control', ['Hoja 1']); this.cuentaDe = { llamadas: 0 };
   }
   libro(id, nombre, hojas) { this.e.libros[id] = { id, nombre, hojas: hojas.map((n, i) => ({ gid: i ? 1000 + this.e.n++ : 0, nombre: n, max: [1000, 26], celdas: [], formatos: {}, oculta: false })) }; return this.e.libros[id]; }
   implementar() { this.e.versiones.push({ ...this.e.archivos }); return this.e.versiones.length; }
@@ -115,7 +115,7 @@ class Mundo {
         return M.e.hilos.filter(h => h.mensajes.some(m => M.e.ahora - m.cuando < dias * 864e5) && (!(dir.length + eti.length) || h.etiquetas.some(x => eti.includes(x)) || h.mensajes.some(m => dir.some(d => m.para.toLowerCase().includes(d))))).slice(a, a + n).map(h => ({ getId: () => h.id, getMessageCount: () => h.mensajes.length, getMessages: () => (cuenta(), h.mensajes.map(Mensaje)) })); } },
       MailApp: { getRemainingDailyQuota: () => M.e.cuota, sendEmail: o => { cuenta(); const para = String(o.to).split(','); exige(o.to && para.every(x => /^\S+@\S+\.\S+$/.test(x.trim())), `Invalid email: ${o.to}`); exige(M.e.cuota >= para.length, 'Service invoked too many times for one day: email.'); M.e.cuota -= para.length; M.e.enviados.push({ cuando: M.e.ahora, para: o.to, asunto: o.subject, texto: o.body, html: o.htmlBody, responderA: o.replyTo });
         if (para.some(x => x.trim() === M.e.cuenta)) M.llega({ de: `Torre de control <${M.e.cuenta}>`, para: M.e.cuenta, asunto: o.subject, texto: o.body }); } },
-      UrlFetchApp: { fetch: (url, p = {}) => { cuenta(); C.red++; exige(/^https?:\/\//.test(url), 'Invalid argument: ' + url); for (const k of Object.keys(p)) exige(['method', 'headers', 'contentType', 'payload', 'muteHttpExceptions', 'followRedirects', 'validateHttpsCertificates', 'escaping'].includes(k), 'Attribute provided with invalid value: ' + k); if (p.headers) for (const [k, v] of Object.entries(p.headers)) exige(typeof v === 'string' && !/[\r\n]/.test(v), 'Attribute provided with invalid value: Header:' + k);
+      UrlFetchApp: { fetch: (url, p = {}) => { cuenta(); C.red++; exige(/^https?:\/\//.test(url), 'Invalid argument: ' + url); for (const k of Object.keys(p)) exige(['method', 'headers', 'contentType', 'payload', 'muteHttpExceptions', 'followRedirects', 'validateHttpsCertificates', 'escaping', 'timeoutSeconds'].includes(k), 'Attribute provided with invalid value: ' + k); if (p.headers) for (const [k, v] of Object.entries(p.headers)) exige(typeof v === 'string' && !/[\r\n]/.test(v), 'Attribute provided with invalid value: Header:' + k);
         const r = (M.red && M.red(url, p, M)) || { estado: 599, cuerpo: 'Emulador: sin red' }; if (r.falla) throw new Error(r.falla); if (r.estado >= 400 && !p.muteHttpExceptions) throw new Error(`Request failed for ${url} returned code ${r.estado}.`);
         return { getResponseCode: () => r.estado, getContentText: () => typeof r.cuerpo === 'string' ? r.cuerpo : JSON.stringify(r.cuerpo), getHeaders: () => ({}) }; } },
       PropertiesService: { getScriptProperties: () => props },
@@ -123,14 +123,14 @@ class Mundo {
       HtmlService: { createHtmlOutput: Html, createHtmlOutputFromFile: n => { exige(fuente[n + '.html'] !== undefined, `No HTML file named ${n} was found.`); return Html(fuente[n + '.html']); }, XFrameOptionsMode: { ALLOWALL: 'ALLOWALL', DEFAULT: 'DEFAULT' } },
       ContentService: { MimeType: { JSON: 'application/json', TEXT: 'text/plain' }, createTextOutput: t => { const o = { contenido: t, setMimeType: m => { o.tipo = m; return o; }, getContent: () => t }; return o; } },
       LockService: { getScriptLock: () => ({ waitLock: () => { cuenta(); if (M.ocupado) throw new Error('Lock timeout: another process was holding the lock for too long.'); }, tryLock: () => !M.ocupado, releaseLock: () => { }, hasLock: () => true }) },
-      Utilities: { formatDate: (d, z, f) => formatear(d, z, f), getUuid: () => crypto.randomUUID(), sleep: ms => { M.e.ahora += ms; }, base64Encode: s => Buffer.from(s, 'utf8').toString('base64') },
+      Utilities: { formatDate: (d, z, f) => formatear(d, z, f), getUuid: () => { const h = crypto.createHash('sha256').update(M.semilla + ':' + M.e.ahora + ':' + (M.e.n++)).digest('hex'); return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-a' + h.slice(17, 20) + '-' + h.slice(20, 32); }, sleep: ms => { M.e.ahora += ms; }, base64Encode: s => Buffer.from(s, 'utf8').toString('base64') },
       Session: { getEffectiveUser: () => ({ getEmail: () => M.e.cuenta }), getActiveUser: () => ({ getEmail: () => origen === 'web' ? '' : M.e.cuenta }), getScriptTimeZone: () => M.e.zona },
     };
   }
 }
 // Una llamada de verdad a la red, sin esperar (Apps Script es así: de una en una).
 function redReal(url, p, cabeceras = {}) {
-  const a = ['-sS', '-m', '90', '-w', '\n%{http_code}', '-X', (p.method || 'get').toUpperCase(), url];
+  const a = ['-sS', '-m', String(p.timeoutSeconds || 90), '-w', '\n%{http_code}', '-X', (p.method || 'get').toUpperCase(), url];
   for (const [k, v] of Object.entries({ 'Content-Type': p.contentType || 'application/json', ...p.headers, ...cabeceras })) a.push('-H', `${k}: ${v}`);
   if (p.payload) a.push('--data-binary', '@-');
   try { const s = execFileSync('curl', a, { input: p.payload || '', maxBuffer: 5e7 }).toString(), i = s.lastIndexOf('\n'); return { estado: Number(s.slice(i + 1)), cuerpo: s.slice(0, i) }; } catch (e) { return { falla: 'Address unavailable: ' + url }; }

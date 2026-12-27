@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Arma los cuatro archivos que se pegan en Apps Script: Codigo.gs, Pagina.html, Extras.html y Extras.gs."""
+"""Arma los cuatro archivos que se pegan en Apps Script: Codigo.gs, Pagina.html, Tarjetas.html y Fuentes.gs."""
 import json, pathlib, re, subprocess, sys
 
 AQUI = pathlib.Path(__file__).parent
@@ -9,7 +9,7 @@ suya = lambda n: leer(TORRE / 'partes' / n)
 mia = lambda n: leer(PARTES / n)
 
 def codigo():
-    aviso = ('// TORRE DE CONTROL en Google. Este archivo no se edita: lo tuyo va en Extras.gs y Extras.html.\n'
+    aviso = ('// TORRE DE CONTROL en Google. Este archivo no se edita: lo tuyo va en Fuentes.gs y Tarjetas.html.\n'
              '// Primero: menú «Torre de control» de la hoja › 1. Preparar la torre.\n')
     piezas = [('El motor: calcula estado y alertas', suya('motor.js')), ('El núcleo: lo que no depende de Google', mia('nucleo.js')),
               ('La hoja como base de datos', mia('hoja.js')), ('El ciclo: leer, proponer y avisar', mia('ciclo.js')), ('La puerta: página, otras herramientas y menú', mia('puerta.js'))]
@@ -47,7 +47,7 @@ def pagina():
 
 def main():
     SALE.mkdir(exist_ok=True)
-    for nombre, texto in {'Codigo.gs': codigo(), 'Pagina.html': pagina(), 'Extras.html': mia('Extras.html'), 'Extras.gs': mia('Extras.gs')}.items():
+    for nombre, texto in {'Codigo.gs': codigo(), 'Pagina.html': pagina(), 'Tarjetas.html': mia('Tarjetas.html'), 'Fuentes.gs': mia('Fuentes.gs')}.items():
         assert 'claude' not in texto.lower(), f'{nombre} nombra otra herramienta: ' + str([l[:120] for l in texto.splitlines() if 'claude' in l.lower()][:4])
         (SALE / nombre).write_text(texto, encoding='utf-8')
         print(f'{nombre}: {len(texto.encode()) // 1024} KB')

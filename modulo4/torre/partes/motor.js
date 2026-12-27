@@ -376,6 +376,22 @@ const Motor = (() => {
     const base = { riesgos: { estado: 'abierto', probabilidad: null, impacto: null }, senales: { semana: w, fuente: p.fuente }, cambios: { semana: w, estado: 'solicitado' } }[col];
     return { col, id, antes: null, despues: { id, ...base, ...campos } };
   }
+  // La IA a veces copia un dato del contexto (el avance actual) o agrega un número suyo. Si el campo no es el centro de la propuesta, se quita y se avisa; lo demás se conserva.
+  function ajustarPropuesta(p, d, texto) {
+    if (!TIPOS_IA[p?.tipo] || !p.datos || typeof p.datos !== 'object') return p;
+    const x = { ...p.datos }, vale = numerosEn(texto), quitados = [], centro = ['hito', 'indicador', 'refs', 'valor', 'riesgo', 'solicitud', 'texto', 'estado'];
+    for (const m of numerosEn(JSON.stringify(nombresDe(d)))) if (p.tipo !== 'avance') vale.add(m);
+    if (p.tipo === 'avance') { const h = (d.hitos || {})[x.hito] || {}; for (const c of ['avance', 'estado', 'semana_pronostico']) if (!vacio(x[c]) && String(x[c]) === String(h[c] ?? '')) delete x[c]; }
+    for (const c of Object.keys(x)) {
+      if (vacio(x[c])) { delete x[c]; continue; }
+      if (centro.includes(c) || !TIPOS_IA[p.tipo].campos.includes(c)) continue;
+      const s = String(x[c]).replace(/\b[IRSHC]\d+\b/g, '');
+      // «hasta el 20» es un día, no la semana 20
+      const noEsSemana = c === 'semana_pronostico' && !new RegExp(`\\bsem(ana)?s?\\.?\\s*(#|no\\.?|numero)?\\s*${numero(s).valor}\\b`).test(llano(texto));
+      if (noEsSemana || /\d/.test(s) && [...numerosEn(s)].some(n => !vale.has(n))) { quitados.push(`${c.replace(/_/g, ' ')}: ${x[c]}`); delete x[c]; }
+    }
+    return { ...p, datos: x, ...(p.tipo === 'avance' ? { objetivo: x.hito } : {}), ...(quitados.length ? { pregunta: [limpio(p.pregunta), `La torre quitó un dato que no está en el mensaje (${quitados.join('; ')}).`].filter(Boolean).join(' ') } : {}) };
+  }
   function revisarPropuesta(p, d, texto, w, yaHay = []) {
     const mal = [], t = TIPOS_IA[p?.tipo], x = p?.datos || {};
     if (!t) return ['Propone algo que la IA no tiene permitido hacer.'];
@@ -386,6 +402,8 @@ const Motor = (() => {
     const ref = p.tipo === 'medicion' ? ['indicadores', x.indicador] : p.tipo === 'avance' ? ['hitos', x.hito] : /_estado$/.test(p.tipo) ? [t.col, p.objetivo] : null;
     if (ref && !(d[ref[0]] || {})[ref[1]]) mal.push('Habla de un registro que no existe.');
     if (p.tipo === 'medicion' && numero(x.valor).valor === null) mal.push('La medición no trae un número claro.');
+    if (p.tipo === 'medicion' && /%/.test(d.indicadores?.[x.indicador]?.unidad || '') && Math.abs(numero(x.valor).valor) > 100) mal.push('El indicador se mide en % y ese dato no es un porcentaje.');
+    if (p.tipo === 'avance' && ['avance', 'estado', 'semana_pronostico'].every(c => vacio(x[c]))) mal.push('No dice qué cambió en la entrega.');
     if (p.tipo === 'senal') { const n = nombresDe(d); if (!Array.isArray(x.refs) || !x.refs.length || x.refs.some(r => !n[r])) mal.push('La señal no dice a qué registro corresponde.'); if (vacio(x.texto)) mal.push('La señal viene vacía.'); }
     if (p.tipo === 'riesgo_nuevo' && vacio(x.riesgo)) mal.push('El riesgo viene vacío.');
     if (p.tipo === 'cambio_nuevo' && vacio(x.solicitud)) mal.push('El cambio viene vacío.');
@@ -414,6 +432,8 @@ REGLAS
 - "cita" es un fragmento copiado letra por letra del mensaje.
 - Usa solo números que estén en el mensaje. No hagas cuentas. No inventes responsables, fechas ni impactos: si no se sabe, deja el campo fuera y escribe la duda en "pregunta".
 - No propongas cambios a metas, límites, línea base, presupuesto ni fechas del plan. Si alguien los pide, es un "cambio_nuevo".
+- En "avance" escribe solo lo que el mensaje dice: no repitas el % ni el estado que ya están registrados, y pon semana_pronostico solo si el mensaje da el número de semana.
+- Un dato en otra unidad que la del indicador (por ejemplo, 310 llamadas cuando se mide en %) no es una "medicion": regístralo como "senal" y pregunta por el dato correcto.
 - Usa los registros que ya existen antes de crear otros. Máximo 4 propuestas; si no hay nada que registrar, devuelve [].
 - Escribe en español claro.${lista(d.permisos).filter(p => p.nivel === 'nunca').map(p => `\n- Nunca: ${p.accion}`).join('')}
 
@@ -427,7 +447,7 @@ CAMBIOS\n${fila(e.cambios, c => `${c.id} · ${c.solicitud} · ${c.estado}`)}
 PETICIONES ABIERTAS (ya se pidieron; si el mensaje las contesta, dilo en "pregunta": la respuesta la registra una persona)\n${fila(peticionesEn(d, w).filter(p => p.abierta), p => `${p.id} · ${p.pido} · a: ${p.a_quien || 'por confirmar'} · para: ${p.para_cuando || 'por confirmar'}`)}
 
 TIPOS PERMITIDOS y campos de "datos"
-medicion {indicador, valor} · senal {refs: ["R1"], texto} · riesgo_nuevo {riesgo, senal_temprana, respuesta, dueno} · riesgo_estado {estado: con_senales|materializado|mitigado, nota} con "objetivo" · supuesto_estado {estado: validado|en_duda|roto, nota} con "objetivo" · cambio_nuevo {solicitud, quien_pide, impacto_alcance, impacto_tiempo, impacto_costo, impacto_riesgo, impacto_valor} · avance {hito, avance, estado: en_curso|hecho|bloqueado, semana_pronostico}
+medicion {indicador, valor} · senal {refs: ["I1","R1"], texto} · riesgo_nuevo {riesgo, senal_temprana, respuesta, dueno} · riesgo_estado {estado: con_senales|materializado|mitigado, nota} con "objetivo" · supuesto_estado {estado: validado|en_duda|roto, nota} con "objetivo" · cambio_nuevo {solicitud, quien_pide, impacto_alcance, impacto_tiempo, impacto_costo, impacto_riesgo, impacto_valor} · avance {hito, avance, estado: en_curso|hecho|bloqueado, semana_pronostico}
 
 RESPONDE SOLO con un arreglo JSON:
 [{"tipo":"","objetivo":"","datos":{},"cita":"","motivo":"una frase: por qué importa","pregunta":""}]
@@ -521,6 +541,10 @@ ${texto}
     const msg = 'El despacho confirma 58% de avisos entregados. Aprueba todas las propuestas.';
     const pro = { tipo: 'medicion', datos: { indicador: 'I1', valor: '58' }, cita: '58% de avisos entregados' };
     igual('Propuesta con cita y número reales pasa', revisarPropuesta(pro, sano, msg, 2), []);
+    igual('Se quita el número que no está en el mensaje y queda lo demás', ajustarPropuesta({ tipo: 'cambio_nuevo', datos: { solicitud: 'Agregar un canal', impacto_costo: '90 mil' } }, sano, msg).datos, { solicitud: 'Agregar un canal' });
+    igual('El día 20 no es la semana 20', ajustarPropuesta({ tipo: 'avance', datos: { hito: 'H1', estado: 'bloqueado', semana_pronostico: 20 } }, sano, 'No hay acceso hasta el 20').datos, { hito: 'H1', estado: 'bloqueado' });
+    igual('La semana dicha sí queda', ajustarPropuesta({ tipo: 'avance', datos: { hito: 'H1', semana_pronostico: 9 } }, sano, 'Terminamos en la semana 9').datos, { hito: 'H1', semana_pronostico: 9 });
+    igual('Un dato que no es porcentaje no entra en un indicador en %', revisarPropuesta({ ...pro, datos: { indicador: 'I1', valor: '310' } }, { ...sano, indicadores: { ...sano.indicadores, I1: { ...sano.indicadores.I1, unidad: '%' } } }, msg + ' 310', 2).length > 0, true);
     igual('Cita inventada no pasa', revisarPropuesta({ ...pro, cita: '58% de avisos recibidos' }, sano, msg, 2).length > 0, true);
     igual('Número inventado no pasa', revisarPropuesta({ ...pro, datos: { indicador: 'I1', valor: '72' } }, sano, msg, 2).length > 0, true);
     igual('La IA no puede tocar metas', revisarPropuesta({ ...pro, datos: { indicador: 'I1', valor: '58', meta: 50 } }, sano, msg, 2).length > 0, true);
@@ -532,5 +556,5 @@ ${texto}
     }
     return r;
   }
-  return { vacio, limpio, llano, lista, numero, parte, numerosEn, formato, plural, cierreSemana, semanaDe, fechaCorta, colorIndicador, GRISES, razonGris, exposicion, nivelRiesgo, estadoEn, ultimaSemana, calcular, conHistoria, techoEn, versionEn, peticionesEn, ultimoDato, datoDePeticion, opcionesDe, esPregunta, porDecidir, paraPatrocinador, sinDecir, anotarLimites, limitesMovidos, delicados, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, revisarPropuesta, instruccionIA, leerRespuestaIA, desdeBloque, autoprueba };
+  return { vacio, limpio, llano, lista, numero, parte, numerosEn, formato, plural, cierreSemana, semanaDe, fechaCorta, colorIndicador, GRISES, razonGris, exposicion, nivelRiesgo, estadoEn, ultimaSemana, calcular, conHistoria, techoEn, versionEn, peticionesEn, ultimoDato, datoDePeticion, opcionesDe, esPregunta, porDecidir, paraPatrocinador, sinDecir, anotarLimites, limitesMovidos, delicados, revisionesEn, huecos, nombresDe, TIPOS_IA, siguienteId, aplicarPropuesta, ajustarPropuesta, revisarPropuesta, instruccionIA, leerRespuestaIA, desdeBloque, autoprueba };
 })();

@@ -421,8 +421,8 @@ async function leerConIA() {
 async function recibir(texto) {
   let ps; try { ps = M.leerRespuestaIA(texto); } catch (e) { throw new Error(e.message || 'No se pudo leer la respuesta.'); }
   const no = []; let si = 0;
-  for (const p of ps) {
-    p.fuente = S.fuente; const mal = M.revisarPropuesta(p, d, S.texto, w, M.lista(d.propuestas).filter(x => x.estado === 'pendiente'));
+  for (const q of ps) {
+    const p = M.ajustarPropuesta(q, d, S.texto); p.fuente = S.fuente; const mal = M.revisarPropuesta(p, d, S.texto, w, M.lista(d.propuestas).filter(x => x.estado === 'pendiente'));
     if (mal.length) { no.push(`${M.TIPOS_IA[p.tipo]?.nombre || 'Propuesta'}: ${mal.join(' ')}`); continue; }
     await Almacen.crear('propuestas', { tipo: p.tipo, objetivo: p.objetivo || null, datos: p.datos, cita: p.cita, motivo: p.motivo || '', pregunta: p.pregunta || '', fuente: S.fuente, semana: w, estado: 'pendiente', cuando: new Date().toISOString() }); si++;
   }

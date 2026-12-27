@@ -97,11 +97,12 @@ const Nucleo = (() => {
     return Math.max(1, Math.min(Motor.semanaDe(f.inicio, String(fecha).slice(0, 10)), f.semanas || 999));
   }
 
-  // ---------- 3. La IA (Gemini). Cambiar de proveedor es cambiar estas tres funciones
-  const RAIZ_IA = 'https://generativelanguage.googleapis.com/v1beta';
-  const pedirModelos = llave => ({ url: `${RAIZ_IA}/models?pageSize=200`, metodo: 'get', cabeceras: { 'x-goog-api-key': llave } });
+  // ---------- 3. La IA (Gemini), con el formato que comparten casi todos los proveedores:
+  // para usar otro se cambian esta dirección, la llave y elegirModelos
+  const RAIZ_IA = 'https://generativelanguage.googleapis.com/v1beta/openai';
+  const pedirModelos = llave => ({ url: `${RAIZ_IA}/models`, metodo: 'get', cabeceras: { Authorization: `Bearer ${llave}` } });
   function elegirModelos(respuesta) {
-    const m = (respuesta?.models || []).filter(x => (x.supportedGenerationMethods || []).includes('generateContent')).map(x => String(x.name).replace(/^models\//, ''));
+    const m = (respuesta?.data || []).map(x => String(x.id).replace(/^models\//, ''));
     const version = n => { const v = n.match(/^gemini-(\d+(?:\.\d+)?)-/); return v ? Number(v[1]) : 0; };
     const de = re => m.filter(n => re.test(n)).sort((a, b) => version(b) - version(a));
     const firmes = de(/^gemini-\d+(\.\d+)?-flash$/), ligeros = de(/^gemini-\d+(\.\d+)?-flash-lite$/), prueba = de(/^gemini-.*flash.*preview/).filter(n => !/image|tts|live|audio/.test(n));
@@ -109,25 +110,24 @@ const Nucleo = (() => {
     return [...new Set([firmes[0], ligeros[0], firmes[1], prueba[0]].filter(Boolean))].slice(0, 3);
   }
   function pedirIA({ modelo, texto, llave, json = true }) {
-    return { url: `${RAIZ_IA}/models/${modelo}:generateContent`, metodo: 'post', cabeceras: { 'x-goog-api-key': llave, 'Content-Type': 'application/json' },
-      cuerpo: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: texto }] }], ...(json ? { generationConfig: { responseMimeType: 'application/json' } } : {}) }) };
+    return { url: `${RAIZ_IA}/chat/completions`, metodo: 'post', cabeceras: { Authorization: `Bearer ${llave}`, 'Content-Type': 'application/json' },
+      cuerpo: JSON.stringify({ model: modelo, messages: [{ role: 'user', content: texto }], ...(json ? { response_format: { type: 'json_object' } } : {}) }) };
   }
   // error de la IA con lo que hay que hacer: reintentar, cambiar de modelo o pedir otra llave
   function errorIA(mensaje, mas) { return Object.assign(new Error(mensaje), { ia: true, reintentar: false, ...mas }); }
   function leerIA(estado, cuerpo) {
-    let j = null; try { j = JSON.parse(cuerpo); } catch { /* se explica abajo */ }
+    let j = null; try { j = JSON.parse(cuerpo); if (Array.isArray(j)) j = j[0]; } catch { /* se explica abajo */ }
     if (estado !== 200) {
       const m = String(j?.error?.message || '').slice(0, 200);
       if (estado === 429) throw errorIA('La IA llegó al límite de uso gratuito por ahora. La torre vuelve a intentar sola.', { reintentar: true, limite: true });
       if (estado === 404) throw errorIA('Ese modelo de IA ya no existe. La torre busca otro.', { reintentar: true, modelo: true });
       if (/api.?key|API_KEY|credential/i.test(m) || estado === 401 || estado === 403) throw errorIA('La llave de la IA no funciona. Crea otra en Google AI Studio y guárdala en el menú de la hoja.', { llave: true });
-      if (estado >= 500) throw errorIA('El servicio de IA no responde. La torre vuelve a intentar sola.', { reintentar: true });
+      if (estado >= 500) throw errorIA('El servicio de IA está saturado. La torre vuelve a intentar sola.', { reintentar: true, limite: true });
       throw errorIA(`La IA no aceptó la petición (${estado}). ${m}`.trim());
     }
-    if (j?.promptFeedback?.blockReason) throw errorIA('La IA se negó a leer este mensaje. Léelo tú y regístralo a mano.');
-    const c = j?.candidates?.[0], t = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
-    if (!t) throw errorIA(c?.finishReason === 'SAFETY' ? 'La IA se negó a leer este mensaje. Léelo tú y regístralo a mano.' : 'La IA contestó vacío.', { reintentar: c?.finishReason !== 'SAFETY' });
-    if (c.finishReason === 'MAX_TOKENS') throw errorIA('La respuesta de la IA llegó cortada. La torre vuelve a intentar.', { reintentar: true });
+    const c = j?.choices?.[0], fin = String(c?.finish_reason || ''), t = String(c?.message?.content || '').trim(), niega = c?.message?.refusal || /filter|safety/i.test(fin);
+    if (!t) throw errorIA(niega ? 'La IA se negó a leer este mensaje. Léelo tú y regístralo a mano.' : 'La IA contestó vacío.', { reintentar: !niega });
+    if (fin === 'length') throw errorIA('La respuesta de la IA llegó cortada. La torre vuelve a intentar.', { reintentar: true });
     return t;
   }
 
@@ -183,11 +183,11 @@ const Nucleo = (() => {
   // Revisa lo que propuso la IA. Lo que no pasa se devuelve con su razón, para que nada desaparezca en silencio.
   function proponer(d, mensaje, propuestas, w, ahora) {
     const buenas = [], malas = [], ya = lista(d.propuestas);
-    for (const p of Array.isArray(propuestas) ? propuestas.slice(0, 40) : []) {
+    for (let p of Array.isArray(propuestas) ? propuestas.slice(0, 40) : []) {
       if (!p || typeof p !== 'object') continue;
       if (typeof p.datos !== 'object' || !p.datos) p.datos = {};
       if (typeof p.datos.refs === 'string') p.datos.refs = p.datos.refs.split(/[,;\s]+/).filter(Boolean);
-      let porque; try { porque = Motor.revisarPropuesta(p, d, mensaje.texto, w, [...ya, ...buenas]); } catch { porque = ['La propuesta llegó mal formada.']; }
+      let porque; try { p = Motor.ajustarPropuesta(p, d, mensaje.texto); porque = Motor.revisarPropuesta(p, d, mensaje.texto, w, [...ya, ...buenas]); } catch { porque = ['La propuesta llegó mal formada.']; }
       if (porque.length) malas.push({ tipo: Motor.TIPOS_IA[p.tipo]?.nombre || 'Propuesta', por: porque.join(' ') });
       else buenas.push({ tipo: p.tipo, objetivo: String(p.objetivo || ''), datos: p.datos, cita: String(p.cita), motivo: String(p.motivo || ''), pregunta: String(p.pregunta || ''), fuente: mensaje.fuente || fuenteDe(mensaje), semana: w, estado: 'pendiente', cuando: ahora, ...(mensaje.id ? { mensaje: mensaje.id } : {}) });
     }

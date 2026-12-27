@@ -13,7 +13,7 @@ function doGet(e) {
   if (!rol) return cartel_('La torre está publicada', 'Este enlace no trae clave, así que no enseña nada. Para entrar, abre la hoja de Google y elige <b>Torre de control › Ver mis enlaces</b>.');
   const inicio = JSON.stringify({ rol, k: p.k, vista: String(p.v || '').replace(/[^a-z]/g, ''), url: prop_('URL') }).replace(/</g, '\\u003c');
   let html = HtmlService.createHtmlOutputFromFile('Pagina').getContent().replace('/*INICIO*/null', () => inicio), extras = '';
-  try { extras = HtmlService.createHtmlOutputFromFile('Extras').getContent(); } catch (x) { /* no hay tarjetas propias */ }
+  try { extras = HtmlService.createHtmlOutputFromFile('Tarjetas').getContent(); } catch (x) { /* no hay tarjetas propias */ }
   return pagina_(html.replace('<!--EXTRAS-->', () => extras));
 }
 // Otras herramientas (Power Automate, un formulario, Zapier) entran por aquí con la clave de entrada.
@@ -97,7 +97,7 @@ function encendida_(k) {
 }
 function conexiones_() {
   const s = MEM.salud || propJson_('ESTADO', {}), de = (id, nombre, para, falta) => ({ id, nombre, para, encendida: encendida_(id), falta, ...(s[id] || {}) });
-  const propias = fuentesDeExtras_().map(f => de(`propia: ${f.nombre}`, f.nombre, 'Fuente propia, en Extras.gs', ''));
+  const propias = fuentesDeExtras_().map(f => de(`propia: ${f.nombre}`, f.nombre, 'Fuente propia, en Fuentes.gs', ''));
   let relojes = []; try { relojes = ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction()); } catch (e) { /* sin permiso */ }
   const sueltas = Object.entries(interno_('memoria_tabla', {}) || {}).flatMap(([canal, m]) => (m.sueltas || []).map(x => ({ canal, ...(typeof x === 'string' ? { hito: x } : x) })));
   return {
