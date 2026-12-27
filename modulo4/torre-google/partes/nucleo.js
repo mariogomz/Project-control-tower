@@ -221,8 +221,9 @@ const Nucleo = (() => {
   function otrasPeticiones(d, m) {
     const propia = d.peticiones[m.peticion]; if (!m.peticion) return [];
     const suyas = new Set(propia ? distintivas(propia) : []), claves = new Set(propia ? clavesDe(propia) : []), t = new Set(palabrasDe(m.texto)), rotulos = new Set(frasesDe(m.texto).flatMap(f => palabrasDe(rotuloDe(f)))), dos = /\b(l[ao]s (dos|tres)|amb[ao]s)( (peticiones|preguntas|decisiones|consultas|cosas))?\s*([.,:;!\n]|$)/.test(llano(m.texto)), usadas = new Set(), xs = [];
-    // entre las ya decididas, la palabra es de la más reciente que la use
-    for (const p of lista(d.peticiones).filter(p => p.id !== m.peticion && p.estado !== 'cerrada').sort((a, b) => (b.estado === 'abierta') - (a.estado === 'abierta') || (+b.semana_cierre || 0) - (+a.semana_cierre || 0))) {
+    // entre las ya decididas, la palabra es de la más reciente que la use; una de una semana posterior al correo (las trae el ejemplo) no se pudo contestar
+    const luego = p => !p.enviada && !vacio(m.semana) && +p.semana > +m.semana;
+    for (const p of lista(d.peticiones).filter(p => p.id !== m.peticion && p.estado !== 'cerrada' && !luego(p)).sort((a, b) => (b.estado === 'abierta') - (a.estado === 'abierta') || (+b.semana_cierre || 0) - (+a.semana_cierre || 0))) {
       const n = [...distintivas(p)].filter(x => !suyas.has(x) && t.has(x)), k = [...clavesDe(p)].filter(x => !claves.has(x) && t.has(x) && !usadas.has(x)), nombrada = [...k, ...n.filter(x => !usadas.has(x))].some(x => rotulos.has(x)) || (dos && k.length > 0) || (n.length >= 2 && p.estado !== 'abierta' && SE_ARREPIENTE.test(llano(m.texto)));
       if (nombrada || (n.length >= 2 && p.estado === 'abierta')) { xs.push({ ...p, nombrada }); [...k, ...n].forEach(x => usadas.add(x)); }
     }

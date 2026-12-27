@@ -201,6 +201,7 @@ con('un correo que contesta dos peticiones', () => {
   d.peticiones.Q1.vistas = ['M0', 'M9']; es('atendida, ya no está en disputa', N.tardias(d, d.peticiones.Q1).length, 0); d.peticiones.Q1.vistas = ['M0'];
   for (const [t, por] of [['B. Sigan con el actual, no quiero gastar más dinero.', 'lo nombra de paso'], ['Va la A para el despacho.', 'solo habla de la suya'], ['Va la A con los dos ajustadores, sin tocar el techo.', 'dice «los dos» de otra cosa']]) { m.M9.texto = t; es('no inventa una disputa: ' + por, N.tardias(d, d.peticiones.Q1).length, 0); es('y su texto llega entero: ' + por, N.parteDe(d, d.peticiones.Q3, m.M9), t); }
   m.M9.texto = 'Sobre las dos: el techo, la A; el despacho, la B.'; es('sin rótulos también se separa', [lee(d.peticiones.Q1)[0], lee(d.peticiones.Q3)[0]], ['A', 'B']);
+  d.peticiones.Q7 = { id: 'Q7', semana: 9, semana_cierre: 9, estado: 'decidida', pido: '¿Subimos el techo de 400,000 a 520,000 MXN?', a_quien: 'Ernesto Vidal', opciones: 'A. Subir\nB. No subir' }; es('un correo no contesta una petición de una semana posterior', N.otrasPeticiones(d, m.M9).map(p => p.id), ['Q1']); delete d.peticiones.Q7;
   m.M9.texto = 'Contesto las dos: la A en el techo y la B en el despacho.'; es('si no se puede separar, no adivina', [lee(d.peticiones.Q1)[0], lee(d.peticiones.Q3)[0]], [null, null]);
   d.peticiones.Q1.a_quien = 'Clara Ruiz'; es('lo que era de otra persona no cuenta como su respuesta', N.remiteDe(N.tardias(d, d.peticiones.Q1)[0]), 'otra');
 });
