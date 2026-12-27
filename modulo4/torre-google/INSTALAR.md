@@ -60,7 +60,7 @@ Cada equipo usa su propia llave: el límite gratis es por proyecto de Google y s
 | Quién | Qué le llega |
 |---|---|
 | El equipo | Propuestas por aprobar, alertas nuevas y respuestas de quien patrocina. Los lunes, el resumen; los jueves, los datos que faltan. |
-| Quien patrocina | El resumen y las decisiones que le pidan, solo cuando alguien del equipo aprieta **Enviar**. Si contesta, un aviso de que quedó registrado. |
+| Quien patrocina | El resumen y las decisiones que le pidan, solo cuando alguien del equipo aprieta **Enviar**. Cuando el equipo registra o corrige su decisión, un aviso con lo que quedó escrito. |
 
 Los avisos salen de 7 a 21 horas. El primero junta todo lo que ya estaba pendiente; los siguientes solo traen lo nuevo.
 

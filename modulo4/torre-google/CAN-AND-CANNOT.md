@@ -68,7 +68,11 @@ For whoever runs the course. Written 27 December 2026.
 | Email the team a digest on Monday and a list of missing data on Thursday | T | |
 | Email a decision request; the sponsor answers by replying or pressing an option | T | The option buttons open a pre-written reply; not checked in real Gmail (?) |
 | Read that reply, link it to the request and tell the team | T | A person registers the decision |
-| Confirm to the sponsor what was registered | T | Sent automatically |
+| Confirm to the sponsor what was registered, and mail the before and after when it is corrected | T | Sent automatically once a person registers or corrects it |
+| Say when someone other than the person asked replied, and leave "who decided" blank | T | Compares the sender with the saved contact addresses; it does not prove identity |
+| Spot a condition ("solo si…", "siempre que…") and its date in a reply | T | Fixed phrases, not AI; a person confirms or edits it |
+| Show replies that arrive after the decision was registered, marked "En disputa" | T | Nothing changes until a person corrects it or marks it as seen |
+| Hand a decision to someone else, with its limit, and mail it to them | T | A person does it; the tower never reassigns by itself |
 | Give the sponsor a read-only link without messages, history or proposals | T | |
 | Undo any change, and show who did what, when and from which message | T | |
 | Warn when two people change the same thing | T | Nothing is overwritten silently |
@@ -125,7 +129,6 @@ For whoever runs the course. Written 27 December 2026.
 - Track money by line item, or separate committed, invoiced and paid.
 - Work by day. Everything is measured in project weeks.
 - Give conditions attached to an approval their own owner and date.
-- Hand a decision to a deputy.
 - Approve many proposals in one click.
 - Export to PowerPoint, PDF or Power BI. The Sheet can be downloaded, but its cells are text.
 

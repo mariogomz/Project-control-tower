@@ -27,7 +27,7 @@ La torre es una hoja de Google con código propio. El equipo del proyecto la ins
 |---|---|---|
 | Gmail completo | Buscar los correos dirigidos a la dirección `+torre` o con la etiqueta «torre». Google no ofrece uno más chico para esto. | No borra, no mueve, no marca y no lee otros correos. Pero el permiso técnicamente lo permitiría: por eso va en una cuenta solo para el proyecto. |
 | Hojas de cálculo | Leer y escribir los registros. Leer otra hoja, si el equipo la conecta. | |
-| Mandar correo | Avisos al equipo y resumen a quien patrocina | No responde sola a quien escribió. |
+| Mandar correo | Avisos al equipo. A quien patrocina o decide: el resumen, las peticiones y lo que quedó registrado o corregido | No conversa por correo ni registra respuestas: una persona lo hace en la torre. |
 | Conectarse a servicios externos | Gemini y, si el equipo los conecta, Jira, Slack o Teams | |
 | Ejecutarse sola | Cada cinco minutos, el resumen del lunes y los datos faltantes del jueves | |
 

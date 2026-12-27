@@ -628,7 +628,7 @@ ${enTexto(h)}`;
     const x = d.decisiones[p.decision] || {}, o = Motor.opcionesDe(p.opciones).find(o => o.letra === p.respuesta), que = limpio(x.decision || (o ? o.texto : p.decision) || 'La respuesta quedó registrada');
     return correo({ asunto: `Registramos tu decisión: ${limpio(p.pido).slice(0, 90)}`, entrada: `Esto quedó registrado: «${que.replace(/\.$/, '')}».`, enlace, boton: 'Ver el proyecto',
       bloques: [...(condicionTexto(x) ? [{ q: 'Con esta condición', r: [condicionTexto(x)] }] : []), ...(x.cita_correo ? [{ q: 'Lo que dice el correo que contestó', r: [`«${limpio(x.cita_correo)}»`] }] : []), { q: 'Lo que preguntamos', r: [limpio(p.pido)] }, { q: 'Lo decidió', r: [limpio(x.decide)].filter(Boolean) }, { q: 'Cuándo vemos si sirvió', r: x.revisar ? [`Semana ${x.revisar}`] : [] }].filter(b => b.r.length),
-      pie: `Si no es lo que decidiste, contesta este correo. ${REGLA_CORREO}` });
+      pie: REGLA_CORREO.replace('Puedes contestar', 'Si no es lo que decidiste, contesta') });
   };
   const condicionTexto = x => limpio(x.condicion) ? `${limpio(x.condicion).replace(/[.\s]+$/, '')}.${limpio(x.condicion_quien) ? ` Le toca a ${limpio(x.condicion_quien)}.` : ''}${x.condicion_fecha ? ` A más tardar el ${fechaLarga(x.condicion_fecha)}.` : ''}` : '';
   const fechaLarga = f => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(f || '')); return m ? `${+m[3]} de ${['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][m[2] - 1]} de ${m[1]}` : limpio(f); };
@@ -639,7 +639,7 @@ ${enTexto(h)}`;
     const a = p.confirmado, b = loConfirmado(d, p), punto = t => limpio(t).replace(/\.$/, '');
     return correo({ asunto: `Se corrigió tu decisión: ${limpio(p.pido).slice(0, 90)}`, entrada: a.decision !== b.decision ? `Antes decía: «${punto(a.decision)}». Ahora dice: «${punto(b.decision)}».` : `Sigue en pie: «${punto(b.decision)}». Cambió lo de abajo.`, enlace, boton: 'Ver el proyecto',
       bloques: [{ q: 'La condición', r: a.condicion !== b.condicion ? [`Antes: ${a.condicion || 'ninguna'}`, `Ahora: ${b.condicion || 'ninguna'}`] : b.condicion ? [b.condicion] : [] }, { q: 'Quién lo decidió', r: a.decide !== b.decide ? [`Antes: ${a.decide || 'sin nombre'}`, `Ahora: ${b.decide || 'sin nombre'}`] : [] }, { q: 'Lo que preguntamos', r: [limpio(p.pido)] }].filter(x => x.r.length),
-      pie: `Si no es lo que decidiste, contesta este correo. ${REGLA_CORREO}` });
+      pie: REGLA_CORREO.replace('Puedes contestar', 'Si no es lo que decidiste, contesta') });
   };
   // Si la pregunta es de dinero, el dato que se cita es el dinero
   const elDinero = (d, p) => { if (!(p.refs || []).includes('dinero')) return []; const s = p.semana ?? 1, P = Motor.calcular(d, s).plan || {}, m = v => vacio(v) ? 'sin dato' : `${formato(Math.round(v), '$')}${d.ficha?.moneda ? ' ' + d.ficha.moneda : ''}`; return [{ q: `El dinero en la semana ${s}`, r: [`Gastado: ${m(P.gastado)}`, `Techo: ${m(Motor.techoEn(d.ficha, s))}`, `Terminaría costando: ${m(P.costoFinal)}`] }]; };
@@ -657,8 +657,8 @@ ${enTexto(h)}`;
 
   // lo que puede ver quien patrocina con su enlace: sin mensajes, propuestas ni historial
   // De los mensajes solo se le dice que su respuesta llegó, o que contestó algo después de registrada su decisión.
-  const conAcuse = (d, p) => { const mias = respuestasDe(d, p).filter(m => remiteDe(m) === 'pedida'), u = mias.filter(m => String(m.cuando) >= String(p.enviada || '')).at(-1), t = tardias(d, p).at(-1); return { ...p, ...(p.estado === 'abierta' && u && { recibida: u.cuando }), ...(t && { disputa: remiteDe(t) === 'pedida' ? limpio(t.texto).slice(0, 300) || 'Llegó otra respuesta.' : 'Llegó otro correo sobre esta decisión. El equipo lo está revisando.' }) }; };
-  const paraEnlacePatrocinador = d => ({ ...d, peticiones: Object.fromEntries(Object.entries(d.peticiones || {}).map(([k, p]) => [k, conAcuse(d, p)])), mensajes: {}, propuestas: {}, historial: {}, avisos: {}, permisos: {} });
+  const conAcuse = (d, p) => { const mias = respuestasDe(d, p).filter(m => remiteDe(m) === 'pedida'), u = mias.filter(m => String(m.cuando) >= String(p.enviada || '')).at(-1), t = tardias(d, p).at(-1); const { vistas, confirmado, ...q } = p; return { ...q, ...(p.estado === 'abierta' && u && { recibida: u.cuando }), ...(t && { disputa: remiteDe(t) === 'pedida' ? limpio(t.texto).slice(0, 300) || 'Llegó otra respuesta.' : 'Llegó otro correo sobre esta decisión. El equipo lo está revisando.' }) }; };
+  const paraEnlacePatrocinador = d => ({ ...d, peticiones: Object.fromEntries(Object.entries(d.peticiones || {}).map(([k, p]) => [k, conAcuse(d, p)])), decisiones: Object.fromEntries(Object.entries(d.decisiones || {}).map(([k, { cita_correo, ...x }]) => [k, x])), mensajes: {}, propuestas: {}, historial: {}, avisos: {}, permisos: {} });
 
   return { correoConfirmacion, correoCorreccion, loConfirmado, seCorrigio, condicionTexto, fechaLarga, REGLA_CORREO, letraDe, fechaEn, condicionDe, otrasPeticiones, respuestasDe, tardias, remiteDe, citaDe, ESQUEMA, COLS, TOPE_TEXTO, tipoDe, leerCampo, escribirCampo, huella, idNatural, semanaActual, semanaDeFecha, pedirModelos, elegirModelos, pedirIA, leerIA, tapar, sinHtml, limpiarCorreo, respuestaDirecta, esRespuesta, fuenteDe, proponer, leerTabla, reconocerTabla, estadoDeTrabajo, fechaIso, importar, compararTabla, Conector, leerEntrada, paraTeams, paraSlack, avisosPorEnviar, mensajesPropios, datosQueFaltan, hechosDeLaSemana, hechosParaPatrocinio, queCambio, enTexto, instruccionResumen, revisarResumen, entradaFija, correo, correoCiclo, renglonAviso, correoDatos, correoPeticion, correoResumen, paraEnlacePatrocinador };
 })();
