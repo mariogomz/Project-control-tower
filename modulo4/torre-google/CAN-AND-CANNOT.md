@@ -70,7 +70,7 @@ For whoever runs the course. Written 27 December 2026.
 | Read that reply, link it to the request and tell the team | T | A person registers the decision |
 | Confirm to the sponsor what was registered, and mail the before and after when it is corrected | T | Sent automatically once a person registers or corrects it |
 | Say when someone other than the person asked replied, and leave "who decided" blank | T | Compares the sender with the saved contact addresses; it does not prove identity |
-| Spot a condition ("solo si…", "siempre que…") and its date in a reply | T | Fixed phrases, not AI; a person confirms or edits it |
+| Spot a condition ("solo si…", "siempre que…") and its date in a reply | T | Fixed phrases, not AI; a person confirms or edits it, and can add who follows it up and mark it as met |
 | Show replies that arrive after the decision was registered, marked "En disputa" | T | Nothing changes until a person corrects it or marks it as seen |
 | Hand a decision to someone else, with its limit, and mail it to them | T | A person does it; the tower never reassigns by itself |
 | Give the sponsor a read-only link without messages, history or proposals | T | |
@@ -128,7 +128,6 @@ For whoever runs the course. Written 27 December 2026.
 - Break a delivery down by site, region or store.
 - Track money by line item, or separate committed, invoiced and paid.
 - Work by day. Everything is measured in project weeks.
-- Give conditions attached to an approval their own owner and date.
 - Approve many proposals in one click.
 - Export to PowerPoint, PDF or Power BI. The Sheet can be downloaded, but its cells are text.
 
