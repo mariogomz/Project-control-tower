@@ -34,4 +34,14 @@ module.exports = async ({ que, g, f, base, op, equipo, foto = async () => {} }) 
   que('propone con títulos en inglés', [await vale('Article'), await vale('Writer'), await vale('Publish on'), await vale('Stage'), await vale('% done')].join() === 'hito,dueno,fecha,estado,avance', await texto());
   await f.getByLabel('Qué quiere decir Drafting').selectOption('en_curso'); await f.getByLabel('Qué quiere decir Published').selectOption('hecho'); await boton('Usar estas columnas').click(); que('y las usa', await espera(/2 entregas: 2 nuevas/)); await foto(g, 'tabla-blog');
   await guardar(); x = await datos(); que('recuerda las columnas aunque no haya ficha', x.ficha?.columnas?.length === 1 && Object.values(x.hitos).length === 2, JSON.stringify(x)); await f.locator('nav a', { hasText: 'Inicio' }).first().click(); que('y la torre sigue pidiendo tu proyecto', await espera(/bloque POS/));
+
+  // «Vuelve a intentarlo en 15 segundos» se quita solo
+  await op('pasar', { minutos: 1 }).catch(() => {}); await f.locator('nav a', { hasText: 'Mensajes' }).first().click(); await boton(/^Leer ahora/).click(); await f.getByRole('button', { name: 'Leer ahora' }).and(f.locator(':enabled')).first().waitFor(); await boton('Leer ahora').click();
+  que('leer dos veces seguidas pide esperar', await espera(/Vuelve a intentarlo en \d+ segundos/)); { const fin = Date.now() + 20000; while (Date.now() < fin && /Vuelve a intentarlo/.test(await texto())) await g.waitForTimeout(500); } que('y el aviso se quita solo', !/Vuelve a intentarlo/.test(await texto()), (await texto()).slice(0, 300));
+
+  // la dirección sin clave: el botón solo aparece si este navegador ya guardó su enlace
+  const c2 = await g.context().browser().newContext(), n = await c2.newPage(), u = new URL(equipo), v = n.frameLocator('#f'); await n.goto(u.origin + u.pathname); await v.getByText('Este navegador todavía no tiene tu enlace').waitFor();
+  que('sin enlace guardado no hay botón que no hace nada', !await v.getByRole('link', { name: 'Abrir la torre' }).isVisible() && !await v.getByText('Abrir la torre', { exact: true }).isVisible());
+  await n.goto(equipo); await v.locator('nav a').first().waitFor(); await n.goto(u.origin + u.pathname); const abre = v.getByRole('link', { name: 'Abrir la torre' }); await abre.waitFor({ timeout: 8000 }).catch(() => {}); que('con enlace guardado, sí', await abre.isVisible() && !await v.getByText('Ábrela una vez').isVisible());
+  await abre.click().catch(() => {}); await v.locator('nav a').first().waitFor({ timeout: 8000 }).catch(() => {}); que('y abre la torre', await v.locator('nav a').count() > 3); await c2.close();
 };

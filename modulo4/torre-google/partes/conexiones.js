@@ -18,6 +18,8 @@ async function alServidor(que, mas, dice) {
   let r = null;
   try { r = await Servidor.pedir(que, mas); if (r.estado) Enchufes.estado = r.estado; if (r.hecho) Enchufes.hecho = [r.hecho].flat(); if (que === 'leerAhora') Enchufes.leyo = { bien: true, dice: r.cuenta || r.hecho.map(x => sinPunto(x)).join('. ') + '.', mas: r.cuenta ? r.hecho.filter(x => !/^Leyó todo y no hay/.test(x)) : [] }; if (dice) decir(dice(r)); }
   catch (e) { Enchufes.hecho = []; if (que === 'leerAhora') Enchufes.leyo = { bien: false, dice: e.message }; decir(e.message, true); }
+  // «Vuelve a intentarlo en 15 segundos» se quita solo cuando pasan
+  const dicho = Enchufes.leyo; if (r?.espera) setTimeout(() => { if (Enchufes.leyo === dicho) { Enchufes.leyo = null; Enchufes.hecho = []; if (['mensajes', 'conexiones'].includes(S.vista)) pintar(); } }, r.espera * 1000);
   Enchufes.ocupado = '';
   if (['leerAhora', 'leerMensaje', 'enviarPeticion'].includes(que)) await Almacen.cargar(true).catch(() => {});
   pintar(); return r;
