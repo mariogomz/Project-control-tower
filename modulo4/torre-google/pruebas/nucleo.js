@@ -99,5 +99,25 @@ con('correos al equipo y a quien patrocina', () => {
   si('el primer correo se presenta', /ya vigila/.test(uno.asunto), uno.asunto); si('el segundo no', !/ya vigila/.test(dos.asunto), dos.asunto);
   si('un aviso no repite su título', uno.texto.split('\n').every(l => { const f = l.replace(/^\W+/, '').split(/[.:] /).filter(z => z.length > 25); return new Set(f).size === f.length; }), uno.texto);
 });
+con('la semana actual y el correo de la semana', () => {
+  const d0 = { ficha: { proyecto: 'X', inicio: '2027-01-04', semanas: 10 }, mediciones: { '3-I1': { semana: 3, indicador: 'I1', valor: 1 } }, gasto: { 9: { semana: 9, planeado: 500, gastado: null } } };
+  es('el gasto planeado a futuro no adelanta la semana', N.semanaActual(d0, '2027-01-20'), 3);
+  d0.gasto[5] = { semana: 5, planeado: 500, gastado: 400 }; es('lo gastado sí', N.semanaActual(d0, '2027-01-20'), 5);
+  d0.ficha.versiones = [{ version: 2, semana: 3, nueva_semana: 12 }]; es('mover la salida alarga el proyecto', [N.semanaActual(d0, '2027-06-01'), N.semanaDeFecha(d0, '2027-06-01', '2027-06-01')], [12, 12]);
+  const d = copia(faro), D1 = Object.values(d.decisiones)[0]; d.decisiones = { D1: { ...D1, id: 'D1', semana: 1, decision: 'Contratar a un proveedor.' } };
+  const h1 = N.hechosDeLaSemana(d, 1), t1 = N.enTexto(h1); si('la decisión de la semana 1 sale en el correo', /Qué pasó esta semana\n- Se decidió: Contratar/.test(t1) && /¿Quién decide\?\n- Ya se decidió: Contratar a un proveedor\./.test(t1), t1);
+  si('una entrada que niega la decisión no sale', !N.revisarResumen('El proyecto sigue igual que antes. No hubo cambios ni decisiones esta semana.', h1));
+  si('sin cambios, esa frase sí puede salir', !!N.revisarResumen('El proyecto sigue igual que antes. No hubo cambios ni decisiones esta semana.', { ...h1, cambio: [] }));
+  const a = N.hechosDeLaSemana(faro, 6), previo = { semana: 6, renglones: a.renglones }, b = N.hechosDeLaSemana(faro, 6, previo);
+  si('el mismo correo no se repite: dice que nada cambió', /sin cambios desde el correo anterior/.test(b.titulo) && /No cambió nada/.test(N.entradaFija(b)) && /semana 7/.test(N.entradaFija(b)), b.titulo);
+  const e = copia(faro); e.gasto['6'].gastado += 10000; e.cambios.C9 = { id: 'C9', semana: 6, solicitud: 'Agregar Autos Plus', estado: 'rechazado', semana_decision: 6 }; const c = N.hechosDeLaSemana(e, 6, previo);
+  si('lo nuevo desde el correo anterior va primero', /nuevo desde el correo anterior/.test(c.bloques[0].q) && /328,000/.test(c.bloques[0].r.join(' ')) && /Solicitud rechazada: Agregar Autos Plus/.test(c.bloques[0].r.join(' ')), c.bloques[0]);
+  si('en otra semana se compara con la semana pasada', N.hechosDeLaSemana(faro, 7, previo).bloques[0].q === 'Qué cambió desde la semana pasada');
+  const s = { ficha: { proyecto: 'X', semanas: 10 }, indicadores: { I1: { id: 'I1', nombre: 'Altas', sentido: 'sube', linea_base: 0, meta: 100, ambar: 80, rojo: 60, acumula: 'si', semana_meta: 10 } }, mediciones: { '3-I1': { semana: 3, indicador: 'I1', valor: 30 }, '4-I1': { semana: 4, indicador: 'I1', valor: 32 } }, hitos: { H1: { id: 'H1', hito: 'Tablero', semana_plan: null } } };
+  const t = N.enTexto(N.hechosDeLaSemana(s, 4)); si('lo acumulado se compara con lo de esa semana', /Altas: 32 \(antes 30, avanzó menos de lo que tocaba; tocaba 40 en la semana 4; meta final 100\)/.test(t), t); si('una entrega sin semana se dice', /Tablero: todavía sin semana en el plan\./.test(t) && !/undefined|null/.test(t), t);
+  const m = N.mensajesPropios('Bitácora de visitas', [{ texto: 'hola', de: 'Ana' }]).bien[0]; es('la fuente propia conserva su nombre', m.canal, 'Bitácora de visitas');
+  const cor = N.correoCiclo(faro, 6, { nuevos: [], propuestas: [{ tipo: 'riesgo', objetivo: 'R1', datos: {}, semana: 6, cita: 'Dicen que se van', fuente: 'Correo' }], enlace: 'https://x' }).texto; si('un solo punto antes de la cita', !/[^.]\.\.(?!\.)/.test(cor), cor);
+  const q = copia(faro), r = N.importar(q, N.reconocerTabla(N.leerTabla('Riesgo\tProbabilidad\tImpacto\nSe cae el proveedor\tMedia\tAlto')), 6), dudas = JSON.stringify(r.dudas || r); si('las dos palabras del riesgo se dicen', /probabilidad «Media» e impacto «Alto»/.test(dudas), dudas);
+});
 con('huella', () => { const r = faro.riesgos.R1 || Object.values(faro.riesgos)[0]; es('la huella no depende del orden', N.huella('riesgos', r), N.huella('riesgos', Object.fromEntries(Object.entries(r).reverse()))); si('cambia si cambia el dato', N.huella('riesgos', r) !== N.huella('riesgos', { ...r, riesgo: 'otro' })); });
 console.log(`${bien} bien · ${mal} fallas`); process.exit(mal ? 1 : 0);

@@ -90,7 +90,7 @@ function guardarMensajes_(lista) {
       const texto = Nucleo.tapar(l.texto);
       if (!texto) continue;
       const cuando = isNaN(new Date(m.cuando)) || !m.cuando ? ahora_() : new Date(m.cuando).toISOString();
-      const id = `${m.canal}-${m.externo || Nucleo.huella('mensajes', { texto, asunto: l.asunto, cuando: cuando.slice(0, 10) })}`.replace(/\s+/g, '').slice(0, 120);
+      const id = `${Motor.llano(m.canal).slice(0, 20)}-${m.externo || Nucleo.huella('mensajes', { texto, asunto: l.asunto, cuando: cuando.slice(0, 10) })}`.replace(/\s+/g, '').slice(0, 120);
       if (vistos.has(id) || hay[id] || nuevos.some(x => x.id === id)) continue;
       nuevos.push({ id, cuando, canal: m.canal, de: l.de, direccion: l.direccion, ojo: l.ojo, asunto: Nucleo.tapar(l.asunto), texto, semana: Nucleo.semanaDeFecha(d, hoy_(new Date(cuando)), hoy_()), estado: 'nuevo', propuestas: 0, intentos: 0, detalle: [m.nota, l.cortado ? 'Era muy largo: la torre leyó la primera parte.' : ''].filter(Boolean).join(' ') });
     }
@@ -320,14 +320,16 @@ function pedirDatos() { unaVezAlDia_('DIA_DATOS', 4, pedirDatos_); }
 
 function armarResumen_(para) {
   const d = datos_(); if (!d.ficha.proyecto) throw new Error('Todavía no hay un proyecto en la torre.');
-  const ayer = new Date(Date.now() - 86400000), w = Nucleo.semanaDeFecha(d, hoy_(ayer), hoy_()), h = para === 'patrocinador' ? Nucleo.hechosParaPatrocinio(d, w) : Nucleo.hechosDeLaSemana(d, w);
+  const ayer = new Date(Date.now() - 86400000), w = Nucleo.semanaDeFecha(d, hoy_(ayer), hoy_()), previo = interno_('correo_previo_' + para), h = para === 'patrocinador' ? Nucleo.hechosParaPatrocinio(d, w, previo) : Nucleo.hechosDeLaSemana(d, w, previo);
   let entrada = Nucleo.entradaFija(h), conIA = false;
-  try { const t = Nucleo.revisarResumen(ia_(Nucleo.instruccionResumen(h), { json: false }), h); if (t) { entrada = t; conIA = true; } } catch (e) { /* sin IA sale igual, con los hechos */ }
-  return { ...Nucleo.correoResumen(h, entrada, para === 'patrocinador' ? enlace_('CLAVE_PATROCINADOR') : puerta_()), semana: w, entrada, conIA };
+  if (!h.sinNovedad) try { const t = Nucleo.revisarResumen(ia_(Nucleo.instruccionResumen(h), { json: false }), h); if (t) { entrada = t; conIA = true; } } catch (e) { /* sin IA sale igual, con los hechos */ }
+  return { ...Nucleo.correoResumen(h, entrada, para === 'patrocinador' ? enlace_('CLAVE_PATROCINADOR') : puerta_()), semana: w, entrada, conIA, renglones: h.renglones };
 }
 // Si alguien lo leyó antes de mandarlo, sale justo lo que leyó.
 function enviarResumen_(para, leido) {
   const v = leido && interno_('resumen_' + para), c = v && v.texto === leido ? v : armarResumen_(para), a = mandarCorreo_(para === 'patrocinador' ? prop_('CORREO_PATROCINADOR') : prop_('AVISAR_A'), c);
+  // para que el siguiente diga qué hay de nuevo y no repita lo mismo
+  if (c.renglones) ponerInterno_('correo_previo_' + para, { semana: c.semana, renglones: c.renglones });
   return `Mandó el resumen de la semana ${c.semana} a ${a.join(', ')}.`;
 }
 // contactos: pestaña opcional con nombre y correo. Sin ella todo va a quien recibe los avisos.
