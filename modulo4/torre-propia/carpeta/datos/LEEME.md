@@ -1,0 +1,1 @@
+Pongan aquí lo que ya tienen de su proyecto: acta, plan, riesgos, presupuesto, lo que hicieron en los módulos 1 a 3. Sirve cualquier formato. Quiten antes nombres de clientes, contraseñas y todo lo que no mostrarían en clase.

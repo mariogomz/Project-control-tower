@@ -23,7 +23,7 @@ Quien construye dirige proyectos y no programa. Cuéntale en español llano qué
 - Si falta un dato, la torre dice cuál falta. No se inventa, no se pone cero, no se pinta verde.
 - Si algo falla, se ve en la página y dice qué hacer. Un mensaje no se pierde nunca.
 - Las llaves no se escriben en los archivos ni se piden en esta conversación. Van en el menú de la hoja.
-- Solo se construyen `Codigo.gs` y `Pagina.html`. Lo de `prueba/`, `referencia/` y `Ejemplo.gs` ya está hecho.
+- Solo se construyen `Codigo.gs` y `Pagina.html`. Lo de `prueba/`, `referencia/` y `Ejemplo.gs` ya está hecho; `Proyecto.gs` lo escribe la skill `entrevista`.
 
 ## Para terminar
 

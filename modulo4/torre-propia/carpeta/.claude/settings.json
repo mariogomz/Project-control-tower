@@ -1,0 +1,5 @@
+{
+  "permissions": {
+    "deny": ["Edit(./referencia/**)", "Edit(./prueba/**)", "Edit(./Ejemplo.gs)", "Bash(rm:*)", "Bash(git push:*)"]
+  }
+}

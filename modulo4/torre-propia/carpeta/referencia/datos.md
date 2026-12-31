@@ -34,7 +34,7 @@ La primera fila son los encabezados, escritos así. Cada `id` es una letra y un 
 
 ## Propiedades del proyecto
 
-`LLAVE_IA`, `CLAVE_EQUIPO`, `CLAVE_PATROCINADOR`, `CLAVE_PUERTA`, `URL_PAGINA`. Las claves las crea `preparar` si no existen.
+`LLAVE_IA`, `CLAVE_EQUIPO`, `CLAVE_PATROCINADOR`, `CLAVE_PUERTA`, `URL_PAGINA`. Las claves las crea `preparar` si no existen. El enlace de cada quien es `URL_PAGINA?clave=SU_CLAVE`: así va en el menú y en los correos.
 
 ## Funciones
 
@@ -47,12 +47,19 @@ Desde el menú «Torre» o un reloj:
 | `ponerLlave()` | Pide la llave de la IA con un `prompt` y la guarda. |
 | `ponerEnlace()` | Pide la dirección que termina en `/exec` y la guarda en `URL_PAGINA`. |
 | `verEnlaces()` | Muestra el enlace del equipo y el del patrocinador. |
-| `cargarEjemplo()` | Llena las pestañas con `EJEMPLO`. Se niega si ya hay indicadores. Pone `inicio` para que hoy caiga en la semana 10. |
+| `cargarEjemplo()` | Llena las pestañas con `EJEMPLO`. Se niega si ya hay indicadores. Pone `inicio` para que hoy caiga en la semana 10 y el correo de esta cuenta donde falte uno de los dos. |
+| `cargarProyecto()` | Lo mismo con `PROYECTO`, el proyecto de este equipo (`Proyecto.gs`, misma forma que `EJEMPLO`). No toca las fechas. Si todavía es `null`, dice que falta la entrevista. |
 | `revisarMensajes()` | El recorrido de cada cinco minutos: correos nuevos, IA, propuestas y avisos. |
 | `resumenSemanal()` | El correo del lunes. Si ya salió esa semana, no lo repite. |
 | `probarIA()` | Pasa `DIEZ_MENSAJES` por la IA sin registrar nada y llena la pestaña Pruebas. `bien` es `sí` o `no`. |
 
-De internet: `doGet(e)` da la página; la clave llega en `e.parameter.clave`. En `Pagina.html` va `<meta name="clave" content="PON_LA_CLAVE">` y `doGet` cambia `PON_LA_CLAVE` por la clave que llegó; la página la lee de ahí. `doPost(e)` recibe `{clave, id, de, asunto, texto}` en el cuerpo, compara con `CLAVE_PUERTA`, guarda el mensaje como `nuevo` y contesta `{"ok":true}`.
+De internet: `doGet(e)` da la página; la clave llega en `e.parameter.clave`. En `Pagina.html` va `<meta name="clave" content="PON_LA_CLAVE">` y `doGet` cambia `PON_LA_CLAVE` por la clave que llegó; la página la lee de ahí. Justo después va esta línea, tal cual, para poder usar la página en la computadora con el Google de práctica (publicada en Google no hace nada):
+
+```html
+<script>location.protocol!=='https:'&&document.write('<script src="prueba/pagina.js"><\/script>')</script>
+```
+
+`doPost(e)` recibe `{clave, id, de, asunto, texto}` en el cuerpo, compara con `CLAVE_PUERTA`, guarda el mensaje como `nuevo` y contesta `{"ok":true}`.
 
 Desde la página, con `google.script.run`. **Todas devuelven texto JSON**, `{"ok":true, …}` o `{"ok":false, "error":"qué pasó y qué hacer"}`:
 
@@ -62,7 +69,7 @@ Desde la página, con `google.script.run`. **Todas devuelven texto JSON**, `{"ok
 | `pegarMensaje(clave, de, texto)` | equipo | Lo guarda y lo lee en ese momento. |
 | `releerMensaje(clave, id)` | equipo | Vuelve a leer uno que falló. |
 | `resolverPropuesta(clave, id, aprobar, quien, porQue, datos)` | equipo | `aprobar` es `true` o `false`. `datos` son los campos que la persona corrigió; puede venir vacío. Pide siempre `quien`, y `porQue` al rechazar. |
-| `guardar(clave, pestana, registro)` | equipo | Agrega, o corrige si trae `id`. `pestana` con su nombre: `Riesgos`. Una petición nueva manda su correo al patrocinador. |
+| `guardar(clave, pestana, registro)` | equipo | Agrega, o corrige si trae `id`. `pestana` con su nombre: `Riesgos`. Las que no tienen `id` se corrigen por su primera columna: `guardar(clave, 'Ficha', {campo:'techo', valor:500000})`. Una petición nueva manda su correo al patrocinador. |
 | `responder(clave, id, opcion, quien, porQue)` | los dos | Cierra la petición y crea la decisión con el mismo `sobre`. |
 
 Y una que no toca nada de Google: `calcular(datos, semana)`. Está en `reglas.md`.

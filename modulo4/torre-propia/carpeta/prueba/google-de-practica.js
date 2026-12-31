@@ -13,7 +13,7 @@
   // Cada llamada empieza de cero, como en Google: lo que se guarda en una variable no sobrevive.
   const correrEnNode = (M, servicios, fn, args) => {
     const vm = require('vm'), ctx = vm.createContext(servicios);
-    for (const n of ['Codigo.gs', 'Ejemplo.gs']) if (M.archivos[n] !== undefined) vm.runInContext(M.archivos[n], ctx, { filename: n });
+    for (const n of ['Codigo.gs', 'Ejemplo.gs', 'Proyecto.gs']) if (M.archivos[n] !== undefined) vm.runInContext(M.archivos[n], ctx, { filename: n });
     if (typeof ctx[fn] !== 'function') throw new Error(`Script function not found: ${fn}`);
     ctx.__a = JSON.stringify(args); return vm.runInContext(`${fn}(...JSON.parse(__a))`, ctx, { timeout: 60000 });
   };
@@ -22,7 +22,7 @@
     try {
       const w = marco.contentWindow, d = w.document; let roto = null;
       w.onerror = m => { roto = m; return false; };
-      for (const n of ['Codigo.gs', 'Ejemplo.gs']) await new Promise((si, no) => { const s = d.createElement('script'); s.src = new URL(n, M.base).href; s.onload = si; s.onerror = () => no(new Error('No se pudo abrir ' + n)); if (n === 'Codigo.gs') for (const k of Object.keys(servicios)) w[k] = servicios[k]; d.head.appendChild(s); });
+      for (const n of ['Codigo.gs', 'Ejemplo.gs', 'Proyecto.gs']) await new Promise((si, no) => { const s = d.createElement('script'); s.src = new URL(n, M.base).href; s.onload = si; s.onerror = () => n === 'Proyecto.gs' ? si() : no(new Error('No se pudo abrir ' + n)); if (n === 'Codigo.gs') for (const k of Object.keys(servicios)) w[k] = servicios[k]; d.head.appendChild(s); });
       if (typeof w[fn] !== 'function') throw new Error(roto ? `Codigo.gs no se pudo leer: ${roto}` : `Script function not found: ${fn}`);
       for (const k of ['fetch', 'XMLHttpRequest', 'setTimeout', 'setInterval', 'URL', 'URLSearchParams', 'TextEncoder', 'localStorage', 'btoa', 'atob']) try { Object.defineProperty(w, k, { value: undefined }); } catch (x) { }
       w.__a = JSON.stringify(args); return w.eval(`${fn}(...JSON.parse(__a))`);
