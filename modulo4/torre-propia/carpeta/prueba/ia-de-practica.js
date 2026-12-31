@@ -29,7 +29,7 @@
       if (this.llave) return this.deVerdad(url, p);
       const liso = t => String(t).replace(/\s+/g, ' '), d = liso(dicho);
       const caso = this.casos.find(c => d.includes(liso(c.texto).slice(0, 120)));
-      const texto = this.modo === 'basura' ? '{"propuestas":[{"tipo":"medi' : JSON.stringify({ propuestas: caso?.propuestas || [p('sin_lugar', '', {}, '', 'La IA de práctica solo conoce los diez mensajes del ejemplo. Con tu llave lee cualquiera.')] });
+      const texto = this.modo === 'basura' ? '{"propuestas":[{"tipo":"medi' : JSON.stringify({ propuestas: caso?.propuestas || [G.Practica.propuesta('sin_lugar', '', {}, '', 'La IA de práctica solo conoce los diez mensajes del ejemplo. Con tu llave lee cualquiera.')] });
       return { estado: 200, cuerpo: JSON.stringify({ choices: [{ message: { role: 'assistant', content: texto }, finish_reason: 'stop' }] }) };
     }
     deVerdad(url, p) { // solo en el navegador; la llave vive en esta ventana y no se guarda

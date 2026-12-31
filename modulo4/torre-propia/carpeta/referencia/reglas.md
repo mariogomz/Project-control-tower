@@ -34,7 +34,7 @@ No usa la fecha de hoy ni servicios de Google. Solo cuenta lo que tiene semana m
 
 - **Tamaño** es probabilidad × impacto: de 1 a 5 bajo, de 6 a 14 medio, de 15 a 25 alto. Con impacto 5 nunca es bajo. Si falta uno, sin evaluar.
 - Un riesgo `materializado` es `critica`. Uno alto y `abierto` sin `dueno` o sin `respuesta` es `atencion`.
-- **Señales.** Una sola no avisa. Dos `en_contra` sobre el mismo registro es `atencion`; tres o más, `critica`. Cuentan las que llegaron después de la última decisión sobre él. No suenan las de un riesgo `mitigado` o `cerrado`. Suenan con la clave de lo que señalan.
+- **Señales.** Una sola no avisa. Dos `en_contra` sobre el mismo registro es `atencion`; tres o más, `critica`. Cuentan solo las de una semana posterior a la de la última decisión sobre él. No suenan las de un riesgo `mitigado` o `cerrado`. Suenan con la clave de lo que señalan.
 
 ## ¿Qué cambia? — `C`
 
@@ -46,7 +46,7 @@ Una petición `abierta` es `atencion`; si ya pasó su `para_semana`, `critica`. 
 
 ## Atendida
 
-Una alerta de `I`, `H`, `R`, `C` o `dinero` va con `atendida: true` si hay una decisión con esa clave en `sobre`, de las últimas cuatro semanas, que todavía no llega a su semana `revisar`. Se sigue viendo con la decisión al lado: decidir no arregla el número.
+Una alerta de `I`, `H`, `R`, `C` o `dinero` va con `atendida: true` si hay una decisión con esa clave en `sobre`, de esta semana o de las cuatro anteriores, que todavía no llega a su semana `revisar`. Se sigue viendo con la decisión al lado: decidir no arregla el número.
 
 ## Color de cada pregunta y del proyecto
 

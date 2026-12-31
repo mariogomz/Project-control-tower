@@ -8,11 +8,11 @@ Prueba los modelos en este orden y quédate con el primero que contesta: `gemini
 
 | Qué contesta | Qué se hace |
 |---|---|
-| 404, 429, 500 o más, o no contesta | Siguiente modelo. Si ninguno contesta, el mensaje se queda en `nuevo` para la próxima vuelta. |
+| 404, 429, 500 o más, o no contesta | Siguiente modelo. Si ninguno contesta, cuenta como un fallo del mensaje. |
 | 400, 401 o 403 | No insistas. «La llave de la IA no sirve: ponla otra vez en el menú Torre.» |
 | Texto cortado, vacío o que no es JSON | Cuenta como fallo de ese mensaje. |
 
-Cada fallo suma en `intentos` y el motivo queda en `detalle`. Al tercero pasa a `error` y se avisa al equipo. El plan gratis aguanta unas 15 peticiones por minuto: lee como máximo 5 mensajes por vuelta.
+Cada fallo suma uno en `intentos` y el motivo queda en `detalle`: con uno o dos el mensaje sigue en `nuevo` y se intenta en la próxima vuelta; al tercero pasa a `error`, se avisa al equipo y se ve en Hoy. Sin llave guardada los mensajes esperan en `nuevo` sin gastar intentos, y Hoy dice que falta la llave. Una falla con un mensaje no detiene a los demás de la misma vuelta. El plan gratis aguanta unas 15 peticiones por minuto: lee como máximo 5 mensajes por vuelta.
 
 ## La instrucción
 
@@ -70,7 +70,7 @@ La IA se equivoca con seguridad. Cada propuesta pasa por aquí, y la que no pasa
 
 Lo que falta no se descarta: se muestra con su `pregunta` y no se aprueba hasta que alguien lo complete.
 
-Si el mensaje no es de alguien en `Personas`, sus propuestas dicen «Remitente desconocido». Compara la dirección completa, no el nombre que se ve.
+Si el mensaje no es de alguien en `Personas`, sus propuestas llevan «Remitente desconocido» en `motivo` y se ve en la lista. Compara la dirección completa, no el nombre que se ve.
 
 ## Cómo se sabe si la instrucción sirve
 

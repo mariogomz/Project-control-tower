@@ -12,9 +12,9 @@
   const saca = () => { try { return JSON.parse(sessionStorage.getItem(CAJA), (k, v) => v && v.__fecha !== undefined ? new Date(v.__fecha) : v); } catch (x) { return null; } };
   let M, ia, nota = () => { };
   const lista = (async () => {
-    await trae(base + 'google-de-practica.js'); await trae(base + 'ia-de-practica.js'); await trae(raiz + 'Ejemplo.gs');
+    await trae(base + 'google-de-practica.js'); await trae(base + 'ia-de-practica.js'); await trae(raiz + 'Ejemplo.gs'); await trae(raiz + 'Proyecto.gs');
     const P = window.Practica, mensajes = (0, eval)('DIEZ_MENSAJES'); window.__mensajes = mensajes;
-    ia = new P.IA(mensajes); ia.llave = window.name.startsWith('llave:') ? window.name.slice(6) : null;
+    ia = new P.IA(mensajes); ia.llave = window.name.startsWith('llave:') ? window.name.slice(6) : null; ia.modo = sessionStorage.getItem(CAJA + ':ia');
     M = new P.Mundo({ base: raiz, red: (u, p, m) => ia.red(u, p, m) }); M.alPreguntar = (tipo, titulo, texto) => tipo === 'prompt' ? prompt(texto || titulo) : confirm([titulo, texto].filter(Boolean).join('\n')) ? 'YES' : 'NO';
     const antes = saca(); if (antes) M.e = antes; else await nueva(true);
     return M;
@@ -36,11 +36,11 @@
   const barra = { cuenta() { } };
   document.addEventListener('DOMContentLoaded', () => {
     const caja = document.createElement('div'), s = caja.attachShadow({ mode: 'open' }), e = clave === CLAVES.CLAVE_EQUIPO; caja.id = 'barra-de-practica'; caja.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483647;max-width:calc(100vw - 16px)';
-    s.innerHTML = `<style>*{box-sizing:border-box;font:13px/1.4 system-ui,sans-serif}details{background:#222;color:#fff;border-radius:10px;padding:6px 10px;max-width:560px}summary{cursor:pointer}p{margin:6px 0}button,select,textarea{font:inherit;color:#111;background:#fff;border:0;border-radius:6px;padding:6px 9px;margin:3px 4px 3px 0;max-width:100%}button{cursor:pointer}textarea{width:100%;height:70px}#c{max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}a{color:#9cf}.mal{color:#ffb4a8}</style><details><summary>Google de práctica <span id="n"></span></summary><p><select id="m"></select><button id="llega">Que llegue</button></p><p id="p" hidden><textarea id="t" placeholder="Escribe el mensaje que llega"></textarea></p><p><button data-min="5">Pasan 5 minutos</button><button data-min="1440">Pasa un día</button><button id="correos">Correos que mandó la torre</button></p><p><button id="papel">${e ? 'Ver como patrocinador' : 'Ver como equipo'}</button><button id="ej">Empezar con el ejemplo</button><button id="cero">Empezar con la hoja vacía</button><button id="llave">Usar mi llave de IA</button></p><p id="c"></p></details>`;
+    s.innerHTML = `<style>*{box-sizing:border-box;font:13px/1.4 system-ui,sans-serif}details{background:#222;color:#fff;border-radius:10px;padding:6px 10px;max-width:560px}summary{cursor:pointer}p{margin:6px 0}button,select,textarea{font:inherit;color:#111;background:#fff;border:0;border-radius:6px;padding:6px 9px;margin:3px 4px 3px 0;max-width:100%}button{cursor:pointer}textarea{width:100%;height:70px}#c{max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}a{color:#9cf}.mal{color:#ffb4a8}</style><details><summary>Google de práctica <span id="n"></span></summary><p><select id="m"></select><button id="llega">Que llegue</button></p><p id="p" hidden><textarea id="t" placeholder="Escribe el mensaje que llega"></textarea></p><p><button data-min="5">Pasan 5 minutos</button><button data-min="1440">Pasa un día</button><button id="correos">Correos que mandó la torre</button></p><p><button id="papel">${e ? 'Ver como patrocinador' : 'Ver como equipo'}</button><button id="ej">Empezar con el ejemplo</button><button id="cero">Empezar con la hoja vacía</button><button id="llave">Usar mi llave de IA</button><button id="mudo">Que la IA falle</button></p><p id="c"></p></details>`;
     const $ = i => s.getElementById(i), dice = t => { $('c').textContent = t; }; document.body.appendChild(caja);
     nota = (t, mal) => { $('c').className = mal ? 'mal' : ''; dice(t); if (mal) s.querySelector('details').open = true; };
     const ir = c => { location.search = '?clave=' + encodeURIComponent(c); }, hace = f => () => enFila(async () => { try { dice('Un momento…'); await lista; await f(); } catch (x) { nota(x.message, true); } });
-    lista.then(() => { $('m').innerHTML = '<option value="">Un mensaje que yo escribo</option>'; window.__mensajes.forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = `${m.id} · ${m.texto.replace(/\s+/g, ' ').slice(0, 48)}…`; $('m').appendChild(o); }); $('m').value = 'm1'; barra.cuenta(); });
+    lista.then(() => { $('m').innerHTML = '<option value="">Un mensaje que yo escribo</option>'; window.__mensajes.forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = `${m.id} · ${m.texto.replace(/\s+/g, ' ').slice(0, 48)}…`; $('m').appendChild(o); }); $('m').value = 'm1'; $('mudo').textContent = ia.modo ? 'Que la IA vuelva' : 'Que la IA falle'; barra.cuenta(); });
     $('m').onchange = () => { $('p').hidden = !!$('m').value; };
     $('llega').onclick = hace(() => { const m = window.__mensajes.find(x => x.id === $('m').value) || { de: 'Dirección de Siniestros <siniestros@faro.example>', texto: $('t').value }; M.llega({ asunto: 'Avance', ...m }); guarda(M); dice('Llegó a la bandeja. La torre lo lee en su próxima vuelta: «Pasan 5 minutos».'); });
     s.querySelectorAll('[data-min]').forEach(b => { b.onclick = hace(async () => { const h = await M.pasar(Number(b.dataset.min)); guarda(M); const mal = h.find(x => / falló: /.test(x)); if (mal) return nota(mal, true); location.reload(); }); });
@@ -48,6 +48,7 @@
     $('papel').onclick = () => ir(e ? CLAVES.CLAVE_PATROCINADOR : CLAVES.CLAVE_EQUIPO);
     $('ej').onclick = hace(async () => { await nueva(true); location.reload(); }); $('cero').onclick = hace(async () => { await nueva(false); location.reload(); });
     $('llave').onclick = () => { const k = prompt('Pega tu llave. Se queda en esta ventana y no se guarda en ningún archivo.'); if (k) { window.name = 'llave:' + k.trim(); location.reload(); } };
-    barra.cuenta = () => { $('n').textContent = M ? `· ${ia.llave ? 'IA de verdad' : 'IA de práctica'} · ${M.e.enviados.length} correos` : ''; };
+    $('mudo').onclick = hace(() => { ia.modo = ia.modo ? null : 'caida'; ia.modo ? sessionStorage.setItem(CAJA + ':ia', ia.modo) : sessionStorage.removeItem(CAJA + ':ia'); $('mudo').textContent = ia.modo ? 'Que la IA vuelva' : 'Que la IA falle'; barra.cuenta(); });
+    barra.cuenta = () => { $('n').textContent = M ? `· ${ia.modo ? 'la IA no contesta' : ia.llave ? 'IA de verdad' : 'IA de práctica'} · ${M.e.enviados.length} correos` : ''; };
   });
 })();

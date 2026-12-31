@@ -15,7 +15,7 @@
     const vm = require('vm'), ctx = vm.createContext(servicios);
     for (const n of ['Codigo.gs', 'Ejemplo.gs', 'Proyecto.gs']) if (M.archivos[n] !== undefined) vm.runInContext(M.archivos[n], ctx, { filename: n });
     if (typeof ctx[fn] !== 'function') throw new Error(`Script function not found: ${fn}`);
-    ctx.__a = JSON.stringify(args); return vm.runInContext(`${fn}(...JSON.parse(__a))`, ctx, { timeout: 60000 });
+    ctx.__a = JSON.stringify(args); return vm.runInContext(`${fn}(...JSON.parse(__a))`, ctx, { timeout: (G.Practica && G.Practica.paciencia) || 60000 });
   };
   const correrEnNavegador = async (M, servicios, fn, args) => {
     const marco = document.createElement('iframe'); marco.style.display = 'none'; (document.body || document.documentElement).appendChild(marco);
@@ -147,6 +147,7 @@
         ContentService: { MimeType: { JSON: 'application/json', TEXT: 'text/plain' }, createTextOutput: t => { const o = { contenido: t, setMimeType: m => { o.tipo = m; return o; }, getContent: () => t }; return o; } },
         LockService: { getDocumentLock: () => servicios.LockService.getScriptLock(), getScriptLock: () => ({ waitLock: () => { cuenta(); if (M.ocupado) throw new Error('Lock timeout: another process was holding the lock for too long.'); }, tryLock: () => !M.ocupado, hasLock: () => !M.ocupado, releaseLock: () => { } }) },
         Utilities: { formatDate: (d, z, f) => formatear(d, z, f), getUuid: () => revuelto(M.e.cuenta + ':' + M.e.ahora + ':' + M.e.n++).replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*$/, '$1-$2-4$3-a$4-$5'), sleep: ms => { M.e.ahora += ms; }, base64Encode: s => btoa(unescape(encodeURIComponent(s))) },
+        CacheService: (() => { const c = { get: k => { const x = (M.e.cache || {})[k]; return x && x.hasta > M.e.ahora ? x.v : null; }, put: (k, v, s = 600) => { (M.e.cache = M.e.cache || {})[k] = { v: String(v), hasta: M.e.ahora + s * 1000 }; }, remove: k => { delete (M.e.cache || {})[k]; } }; return { getScriptCache: () => c, getUserCache: () => c, getDocumentCache: () => c }; })(),
         Session: { getTemporaryActiveUserKey: () => 'x', getEffectiveUser: () => ({ getEmail: () => M.e.cuenta }), getActiveUser: () => ({ getEmail: () => origen === 'web' ? '' : M.e.cuenta }), getScriptTimeZone: () => M.e.zona },
       };
       for (const k of Object.keys(servicios)) if (k !== 'Date' && k !== 'console') servicios[k] = conocido(k, servicios[k]);

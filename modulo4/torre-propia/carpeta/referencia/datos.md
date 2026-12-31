@@ -30,7 +30,7 @@ La primera fila son los encabezados, escritos así. Cada `id` es una letra y un 
 - **Valores**: `sentido` de un indicador es `sube` o `baja`. `sentido` de una señal, `en_contra`, `a_favor` o `no_se`. Entrega: `pendiente`, `en_curso`, `hecha`. Riesgo: `abierto`, `mitigado`, `materializado`, `cerrado`. Cambio: `solicitado`, `aprobado`, `rechazado`, `pospuesto`. Petición: `abierta`, `respondida`. Mensaje: `nuevo`, `leido`, `error`. Propuesta: `pendiente`, `aprobada`, `rechazada`.
 - `sobre` lleva uno o varios id separados por coma: `R4` o `C1,I2`. `opciones` va una por línea. `datos` es texto JSON. `mensaje` es el id del mensaje.
 - En Mensajes, `id` es el que da Gmail para los correos, o el que manda la herramienta por la puerta. `canal` es `correo`, `pegado` o `puerta`.
-- Mediciones, gastos, señales y decisiones solo se agregan. Si hay dos datos del mismo indicador y semana, vale el último.
+- Mediciones, gastos, señales y decisiones solo se agregan: corregir es agregar otra fila. Si hay dos datos del mismo indicador y semana, vale el último; un gasto se ajusta con un monto negativo. En Decisiones solo se puede llenar `sirvio` después.
 
 ## Propiedades del proyecto
 
@@ -65,7 +65,7 @@ Desde la página, con `google.script.run`. **Todas devuelven texto JSON**, `{"ok
 
 | Función | Quién | Qué hace |
 |---|---|---|
-| `leerTodo(clave)` | los dos | `{ok, papel, semana, datos, calculo}`. `papel` es `equipo` o `patrocinador`. `datos` trae cada pestaña en minúsculas (`ficha` como objeto, las demás como listas). `calculo` es lo que devuelve `calcular`. Al patrocinador le llegan solo `ficha` sin correos, `peticiones` y `decisiones`. |
+| `leerTodo(clave)` | los dos | `{ok, papel, semana, datos, calculo}`. `papel` es `equipo` o `patrocinador`. `datos` trae cada pestaña en minúsculas (`ficha` como objeto, las demás como listas). `calculo` es lo que devuelve `calcular`. Al patrocinador le llegan en `datos` solo `ficha` sin correos, `peticiones` y `decisiones`, y en `calculo` solo `semana`, `estado` y `frases`. |
 | `pegarMensaje(clave, de, texto)` | equipo | Lo guarda y lo lee en ese momento. |
 | `releerMensaje(clave, id)` | equipo | Vuelve a leer uno que falló. |
 | `resolverPropuesta(clave, id, aprobar, quien, porQue, datos)` | equipo | `aprobar` es `true` o `false`. `datos` son los campos que la persona corrigió; puede venir vacío. Pide siempre `quien`, y `porQue` al rechazar. |
@@ -73,6 +73,17 @@ Desde la página, con `google.script.run`. **Todas devuelven texto JSON**, `{"ok
 | `responder(clave, id, opcion, quien, porQue)` | los dos | Cierra la petición y crea la decisión con el mismo `sobre`. |
 
 Y una que no toca nada de Google: `calcular(datos, semana)`. Está en `reglas.md`.
+
+## Casos que siempre aparecen
+
+- **Texto que empieza con `=`, `+` o `'`**: se guarda y se vuelve a leer igual a como llegó. Vale para todo lo que se escribe en la hoja, no solo para los correos.
+- **Correo largo, con respuesta citada o adjuntos**: se guarda sin la parte citada; si pasa de 40,000 letras se corta; `detalle` dice qué se cortó y cuántos adjuntos no se leyeron.
+- **Hasta dónde busca correos**: los últimos 7 días, o desde la última vuelta si la torre estuvo apagada más tiempo.
+- **El mismo texto pegado dos veces el mismo día** se rechaza y se dice. Un aviso por la puerta sin `id` recibe uno.
+- **Cambiar el objetivo de una propuesta** no se puede: se rechaza y se agrega a mano.
+- **Alertas que ya estaban al cargar los datos** no mandan correo; solo las que aparecen después.
+- **Fallas de la torre** (sin llave, un reloj que no corre, un correo que no salió): van a Avisos con clave `falla:…` y se ven en Hoy con lo que hay que hacer.
+- **Cargar datos** se niega si cualquier pestaña de registros ya tiene filas. Si `inicio` no es lunes, no se guarda y se propone el lunes de esa semana.
 
 ## Qué registra cada propuesta al aprobarse
 
