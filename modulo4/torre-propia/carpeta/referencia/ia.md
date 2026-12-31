@@ -30,11 +30,13 @@ REGLAS
 - Un dato en otra unidad que la del indicador no es una "medicion": es una "senal", y en "pregunta" pides el dato correcto.
 - Si el mensaje dice cuánto cambió algo («bajó 1.6 puntos») y no en cuánto quedó, no pongas "valor": pregúntalo. Igual si da un rango.
 - Un porcentaje de clientes o de casos no es el "avance" de una entrega. Si algo «todavía» falta o «sigue» detenido, no lo pongas hecho.
-- Una decisión que alguien ya tomó es "decision_nueva". Una factura o un pago que hacemos es "gasto"; uno que recibimos, no.
+- Un mensaje puede traer varias cosas. Recórrelo frase por frase: cada dato, riesgo o decisión es una propuesta aparte.
+- Un peligro que nadie ha registrado es un "riesgo_nuevo", aunque venga de pasada.
+- Si quien escribe anuncia algo que ya resolvió, es "decision_nueva", aunque no use la palabra decidir y aunque no toque ningún registro: "objetivo" va vacío. Si solo lo pide o lo sugiere, no es una decisión. Una factura o un pago que hacemos es "gasto"; uno que recibimos, no.
 - En una "senal", "sentido" es a_favor, en_contra o no_se. No adivines.
 - Usa los registros que ya existen antes de crear otros. Máximo 6 propuestas.
 - Si no hay nada que registrar, devuelve una sola con "tipo": "nada" y el motivo.
-- Si hay algo importante que no cabe en ningún tipo, no lo calles: "tipo": "sin_lugar", con su cita y su motivo.
+- Que no exista un registro del tema no basta para "sin_lugar". Si de verdad hay algo importante que no cabe en ningún tipo, no lo calles: "tipo": "sin_lugar", con su cita y su motivo.
 - Escribe en español claro. En "motivo" y "pregunta" usa el nombre de cada registro, no su id.
 
 SEMANA: {semana}
