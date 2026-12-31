@@ -19,7 +19,7 @@ La torre contesta cuatro preguntas: ¿vamos bien?, ¿qué viene?, ¿qué cambia?
 
 ## Las pantallas del equipo
 
-- **Hoy**: el estado del proyecto, las cuatro preguntas con su frase y su color, las propuestas por revisar, los mensajes que no se pudieron leer y las alertas, primero las críticas. Cada pregunta lleva a su pantalla.
+- **Hoy**, en este orden: lo que falló y hay que ver, el estado del proyecto, las cuatro preguntas con su frase y su color, las propuestas por revisar y las alertas, primero las críticas. Cada pregunta lleva a su pantalla.
 - **Por revisar**: cada propuesta dice qué cambiaría («Abandono de llamadas: de 19% a 17.5%»), la cita, quién lo mandó, si el remitente es desconocido y qué falta. Botones Aprobar y Rechazar. El mensaje completo se puede abrir y la cita se ve marcada.
 - **¿Vamos bien?**: indicadores con meta, límites, último dato y su línea por semana; entregas; dinero.
 - **¿Qué viene?**: riesgos por tamaño, con su señal temprana, su respuesta y sus señales.

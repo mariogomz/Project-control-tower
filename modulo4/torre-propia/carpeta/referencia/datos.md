@@ -47,7 +47,7 @@ Desde el menú «Torre» o un reloj:
 | `ponerLlave()` | Pide la llave de la IA con un `prompt` y la guarda. |
 | `ponerEnlace()` | Pide la dirección que termina en `/exec` y la guarda en `URL_PAGINA`. |
 | `verEnlaces()` | Muestra el enlace del equipo y el del patrocinador. |
-| `cargarEjemplo()` | Llena las pestañas con `EJEMPLO`. Se niega si ya hay indicadores. Pone `inicio` para que hoy caiga en la semana 10 y el correo de esta cuenta donde falte uno de los dos. |
+| `cargarEjemplo()` | Llena las pestañas con `EJEMPLO`. Se niega si alguna pestaña de registros ya tiene filas. Pone `inicio` para que hoy caiga en la semana 10 y el correo de esta cuenta donde falte uno de los dos. |
 | `cargarProyecto()` | Lo mismo con `PROYECTO`, el proyecto de este equipo (`Proyecto.gs`, misma forma que `EJEMPLO`). No toca las fechas. Si todavía es `null`, dice que falta la entrevista. |
 | `revisarMensajes()` | El recorrido de cada cinco minutos: correos nuevos, IA, propuestas y avisos. |
 | `resumenSemanal()` | El correo del lunes. Si ya salió esa semana, no lo repite. |
@@ -65,7 +65,7 @@ Desde la página, con `google.script.run`. **Todas devuelven texto JSON**, `{"ok
 
 | Función | Quién | Qué hace |
 |---|---|---|
-| `leerTodo(clave)` | los dos | `{ok, papel, semana, datos, calculo}`. `papel` es `equipo` o `patrocinador`. `datos` trae cada pestaña en minúsculas (`ficha` como objeto, las demás como listas). `calculo` es lo que devuelve `calcular`. Al patrocinador le llegan en `datos` solo `ficha` sin correos, `peticiones` y `decisiones`, y en `calculo` solo `semana`, `estado` y `frases`. |
+| `leerTodo(clave)` | los dos | `{ok, papel, semana, datos, calculo}`. `papel` es `equipo` o `patrocinador`. `datos` trae cada pestaña en minúsculas (`ficha` como objeto, las demás como listas). `calculo` es lo que devuelve `calcular`. Al patrocinador le llegan en `datos` solo `ficha` sin correos, `peticiones` y `decisiones`, y en `calculo` solo `semana`, `estado` y `respuestas`. |
 | `pegarMensaje(clave, de, texto)` | equipo | Lo guarda y lo lee en ese momento. |
 | `releerMensaje(clave, id)` | equipo | Vuelve a leer uno que falló. |
 | `resolverPropuesta(clave, id, aprobar, quien, porQue, datos)` | equipo | `aprobar` es `true` o `false`. `datos` son los campos que la persona corrigió; puede venir vacío. Pide siempre `quien`, y `porQue` al rechazar. |
@@ -83,7 +83,7 @@ Y una que no toca nada de Google: `calcular(datos, semana)`. Está en `reglas.md
 - **Cambiar el objetivo de una propuesta** no se puede: se rechaza y se agrega a mano.
 - **Alertas que ya estaban al cargar los datos** no mandan correo; solo las que aparecen después.
 - **Fallas de la torre** (sin llave, un reloj que no corre, un correo que no salió): van a Avisos con clave `falla:…` y se ven en Hoy con lo que hay que hacer.
-- **Cargar datos** se niega si cualquier pestaña de registros ya tiene filas. Si `inicio` no es lunes, no se guarda y se propone el lunes de esa semana.
+- **Ficha y Personas** se corrigen desde la página, igual que los demás registros. Si `inicio` no es lunes, no se guarda y se propone el lunes de esa semana.
 
 ## Qué registra cada propuesta al aprobarse
 

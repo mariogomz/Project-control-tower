@@ -13,7 +13,7 @@
   },
   alertas: [{ clave, gravedad: 'critica' | 'atencion', titulo, detalle, atendida }],
   indicadores: { I1: { color, valor, semana, tendencia } },   // tendencia: mejora, empeora, igual o null
-  dinero: { gastado, avance, rinde, costo_final }             // null cuando falta un dato
+  dinero: { gastado, avance, rinde, costo_final }             // null: todo `dinero`, cuando falta un dato
 }
 ```
 
@@ -50,6 +50,6 @@ Una alerta de `I`, `H`, `R`, `C` o `dinero` va con `atendida: true` si hay una d
 
 ## Color de cada pregunta y del proyecto
 
-Una crítica sin atender la pinta de rojo. Una crítica atendida o una `atencion`, de ámbar. Si no hay, verde. `vamos` es gris si ningún indicador tiene color. El estado del proyecto es el peor de los cuatro; si `vamos` es gris y ninguna es roja, es gris.
+Una crítica sin atender la pinta de rojo. Una crítica atendida o una `atencion`, de ámbar. Si no hay, verde. `vamos` es gris si ningún indicador tiene color y nada suyo está en rojo, y `viene` es gris si no hay ningún riesgo registrado: una lista vacía no es una buena noticia. El estado del proyecto es el peor de los cuatro, sin contar un `viene` gris; si `vamos` es gris y ninguna es roja, es gris.
 
 **La frase** nombra lo peor primero y cabe en una línea: «Fuera de tolerancia: Abandono de llamadas (19%, límite 17%).» Con todo bien: «Todo en tolerancia.» En gris dice qué falta: «Todavía no se puede saber: ningún indicador tiene dato.» En pantalla, verde se lee «En tolerancia», ámbar «Atención», rojo «Fuera de tolerancia» y gris «Todavía no se puede saber».
